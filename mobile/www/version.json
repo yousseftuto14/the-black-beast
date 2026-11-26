@@ -1,13 +1,13 @@
 {
-  "version": "1.6.1",
-  "build": 48,
+  "version": "1.7.0",
+  "build": 49,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Detection immediate des mises a jour au retour sur l onglet",
-    "Fiabilite renforcee pour les membres deja connectes",
-    "Analyse complete systematique apres chaque travail"
+    "Constructeur de deck avec synergies et equilibre",
+    "Alerte sonore et vibration a la fin des mises a jour",
+    "Musique d ambiance inchangee"
   ]
 }

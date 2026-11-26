@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.6.1', maintenance: false,
+      version: '1.7.0', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -23,6 +23,7 @@
     tournamentView: 'community',
     locked: new Set(),
     excluded: new Set(),
+    deckBuild: [],
     members: [],
     messages: [],
     lastMessageId: 0,
@@ -143,10 +144,16 @@
     $('#splash').classList.add('hidden');
     $('#app').classList.remove('hidden');
     updateNet();
+    if (localStorage.getItem('cr_update_done')) {
+      localStorage.removeItem('cr_update_done');
+      if (window.CRSound) CRSound.updateDone();
+      else if (navigator.vibrate) navigator.vibrate([200, 120, 200, 120, 320]);
+    }
     refreshHome();
     state.locked = new Set(splitList($('#lock-input').value));
     state.excluded = new Set(splitList($('#exclude-input').value));
     renderPicker();
+    renderDeckBuilder();
     renderStrategyGuide();
     startPolling();
     checkMaintenance();
@@ -331,6 +338,7 @@
       if (left <= 0) {
         clearInterval(updateTimer);
         updateTimer = null;
+        localStorage.setItem('cr_update_done', '1');
         location.reload();
       }
     }, 1000);
@@ -558,10 +566,92 @@
     return {
       elixir: E.elixir(key),
       level: owned.level || 0,
+      id: cat.id || 0,
       rarity: cat.rarity || '',
       type: E.isSpell(key) ? 'spell' : E.isBuilding(key) ? 'building' : 'troop'
     };
   }
+  function deckCardInfo(k) {
+    const form = /_evo$/.test(k) ? 'Évolution' : /_hero$/.test(k) ? 'Héros' : 'Normal';
+    const base = E.baseKey(k);
+    const cat = (D.catalog || []).find(c => E.key(c.name) === base) || {};
+    const fr = (window.CR_FR || {})[base] || cat.name || base;
+    const prefix = form === 'Évolution' ? 'EVO' : form === 'Héros' ? 'HER' : 'CRD';
+    return {
+      k, base, form, cat,
+      label: fr + (form === 'Normal' ? '' : ' ' + form),
+      code: prefix + '-' + String(cat.id || '0000'),
+      elixir: E.elixir(base),
+      rarity: cat.rarity || '',
+      roles: (E.rule(base).r || []).slice(),
+      archetypes: (E.rule(base).a || []).slice()
+    };
+  }
+
+  function renderDeckBuilder() {
+    const box = $('#deck-builder'), out = $('#deck-analysis');
+    if (!box || !out) return;
+    const cards = state.deckBuild.map(deckCardInfo);
+    box.innerHTML = cards.length ? cards.map((c, i) => `
+      <div class="deck-slot" data-k="${esc(c.k)}" title="Retirer ${esc(c.label)}">
+        <span class="deck-index">${i + 1}</span>
+        <img src="assets/cards/${c.k}.png" alt="" onerror="this.style.display='none'">
+        <div class="deck-slot-info"><b>${esc(c.label)}</b><small>${esc(c.code)} · ${c.elixir} el · ${esc(c.rarity || '—')}</small></div>
+        <span class="deck-remove">✕</span>
+      </div>`).join('')
+      : '<div class="deck-empty">Cliquez sur <b>Construire</b>, puis sur les cartes à assembler.</div>';
+
+    if (!cards.length) { out.innerHTML = ''; return; }
+    if (cards.length === 1) {
+      out.innerHTML = `<div class="deck-score"><span class="ds-grade">1</span><div><b>${esc(cards[0].label)}</b><br><small>Ajoutez une deuxième carte pour révéler les synergies et l'équilibre.</small></div></div>`;
+      return;
+    }
+    const bases = cards.map(c => c.base);
+    const pairs = E.synergyPairs(bases);
+    const roles = new Set();
+    cards.forEach(c => c.roles.forEach(r => roles.add(r)));
+    const avg = cards.reduce((s, c) => s + c.elixir, 0) / cards.length;
+    const attack = cards.filter(c => c.roles.some(r => ['win_condition', 'tank', 'chip', 'support'].indexOf(r) >= 0)).length;
+    const defense = cards.filter(c => c.roles.some(r => ['defense', 'building', 'air_defense', 'spell'].indexOf(r) >= 0)).length;
+    let score = 58 + Math.min(20, pairs.length * 9);
+    if (roles.has('win_condition')) score += 9;
+    if (roles.has('spell')) score += 6;
+    if (roles.has('air_defense')) score += 6;
+    if (roles.has('defense')) score += 4;
+    score += avg <= 3.6 ? 7 : avg <= 4.2 ? 3 : -5;
+    if (cards.some(c => c.form !== 'Normal')) score += 4;
+    score = Math.max(0, Math.min(100, score));
+    const grade = score >= 85 ? 'A' : score >= 72 ? 'B' : score >= 58 ? 'C' : 'D';
+    const advice = [];
+    if (!roles.has('win_condition')) advice.push('Ajoutez une win condition pour donner un objectif clair à ce deck.');
+    if (!roles.has('spell')) advice.push('Un sort (Boule de feu, La bûche, Zap) sécurise vos échanges.');
+    if (!roles.has('air_defense')) advice.push('Prévoyez une défense anti-air (Mousquetaire, Archers, Bats).');
+    if (avg >= 4.3) advice.push('Courbe élevée : une carte à 1-2 élixir accélérera votre cycle.');
+    if (!advice.length) advice.push('Association solide : les rôles se complètent et la courbe est fluide.');
+
+    const syn = pairs.length ? pairs.map(([a, b]) => {
+      const ca = deckCardInfo(a), cb = deckCardInfo(b);
+      const shared = ca.archetypes.filter(x => cb.archetypes.indexOf(x) >= 0);
+      const why = shared.length ? 'même archétype ' + E.archLabel(shared[0])
+        : 'rôles complémentaires (' + (ca.roles[0] || 'soutien') + ' + ' + (cb.roles[0] || 'soutien') + ')';
+      return `<div class="synergy-row">⚡ <b>${esc(ca.label)}</b> + <b>${esc(cb.label)}</b> — ${esc(why)}</div>`;
+    }).join('') : '<div class="synergy-row">Aucune paire de synergie directe : complétez avec une carte de soutien.</div>';
+
+    const curve = [1, 2, 3, 4, 5, 6, 7, 8].map(n => {
+      const count = cards.filter(c => c.elixir === n).length;
+      return `<div class="curve-col"><i style="height:${Math.min(100, count * 30)}%"></i><small>${n}</small></div>`;
+    }).join('');
+
+    out.innerHTML = `
+      <div class="deck-score"><span class="ds-grade grade-${grade}">${grade}</span>
+        <div><b>Équilibre ${score >= 72 ? 'excellent' : score >= 58 ? 'bon' : 'à renforcer'} — ${score}/100</b><br>
+        <small>${cards.length} cartes · ${avg.toFixed(2)} élixir en moyenne · ${attack} attaque / ${defense} défense</small></div></div>
+      <div class="section-title">SYNERGIES</div>${syn}
+      <div class="section-title">COURBE D'ÉLIXIR</div><div class="deck-curve">${curve}</div>
+      <div class="section-title">POUR UN ÉQUILIBRE PARFAIT</div>
+      ${advice.map(a => `<div class="advice"><i>✦</i>${esc(a)}</div>`).join('')}`;
+  }
+
   function renderPicker() {
     const el = $('#card-picker');
     const icons = window.CR_ICONS || [];
@@ -626,6 +716,13 @@
     const card = e.target.closest('.pick-card');
     if (!card) return;
     const k = card.dataset.k;
+    if (state.pickMode === 'build') {
+      const at = state.deckBuild.indexOf(k);
+      if (at >= 0) state.deckBuild.splice(at, 1);
+      else if (state.deckBuild.length < 8) state.deckBuild.push(k);
+      renderDeckBuilder();
+      return;
+    }
     if (state.pickMode === 'lock') {
       state.excluded.delete(k);
       state.locked.has(k) ? state.locked.delete(k) : state.locked.add(k);
@@ -639,7 +736,15 @@
     state.pickMode = btn.dataset.pick;
     $$('.seg-btn[data-pick]').forEach(b => b.classList.toggle('active', b === btn));
     renderPicker();
+    renderDeckBuilder();
   }));
+  $('#deck-builder').addEventListener('click', e => {
+    const slot = e.target.closest('.deck-slot');
+    if (!slot) return;
+    const at = state.deckBuild.indexOf(slot.dataset.k);
+    if (at >= 0) state.deckBuild.splice(at, 1);
+    renderDeckBuilder();
+  });
   $('#lock-input').addEventListener('change', () => {
     state.locked = new Set(splitList($('#lock-input').value));
     renderPicker();

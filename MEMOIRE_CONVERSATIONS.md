@@ -156,3 +156,22 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - `sw.js` : `sounds.js`, `travail.html` et `travail_live.json` ajoutés au SHELL hors ligne.
 - Règle 56 ajoutée : analyse complète obligatoire à la fin de chaque projet/tâche (9 points), avant de déclarer terminé.
 - Version publique : **1.6.1 (build 48)**.
+
+### Suite — constructeur de deck et alerte de fin de mise à jour (même session)
+
+**Demandes**
+- Sélectionner une carte doit l'afficher dans une colonne de création de deck, avec code, synergie entre cartes, équilibre parfait pour 2/3/4 cartes (évolution ou héros), graphisme soigné et millimétré.
+- À chaque mise à jour : une notification sonore distincte **une fois la mise à jour complétée**, 3 alertes avec la même sonorité, plus vibration du téléphone.
+- Précision de Youssef : **ne pas toucher à la musique d'ambiance officielle** — c'est seulement une autre notification.
+
+**Actions**
+- `index.html` : bouton « Construire » dans la barre du sélecteur, colonne `#deck-builder` et panneau `#deck-analysis` sous le sélecteur.
+- `app.js` : `state.deckBuild` (8 cartes max) ; `deckCardInfo()` (code `CRD-/EVO-/HER-` + id, élixir, rareté, rôles, archétypes) ; `renderDeckBuilder()` (synergies via `Engine.synergyPairs`, score /100, courbe d'élixir, conseils) ; clic sur une carte en mode Construire = ajout/retrait ; clic sur une carte du deck = retrait.
+- `app.css` : style complet de la colonne et de l'analyse (cartes, grade, barres de courbe, synergies).
+- `sounds.js` : `updateDone()` — 3 signaux espacés de 0,62 s avec la même tonalité + `navigator.vibrate([200,120,200,120,320])`. Musique inchangée.
+- `app.js` : drapeau `cr_update_done` posé avant le rechargement automatique, consommé au démarrage pour jouer l'alerte + vibration.
+- Règle 57 ajoutée à la MD.
+- Version publique : **1.7.0 (build 49)** (nouvelle fonctionnalité).
+
+**En attente**
+- Youssef a aussi évoqué des comptes membres avec mot de passe et une liste des membres en ligne avec date/heure de connexion. À clarifier avant implémentation (sécurité, règle 8 « pseudo seulement », portée admin ou publique).

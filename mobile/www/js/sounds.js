@@ -64,6 +64,21 @@
     note(2093, 0.30, c.currentTime + 0.17, 'triangle', 0.03);
   }
 
+  /* Alerte « mise à jour terminée » : 3 signaux avec la même sonorité, sans toucher
+     à la musique d'ambiance, avec vibration si l'appareil la prend en charge. */
+  function updateDone() {
+    if (!sfxOn) return;
+    const c = ensure(); if (!c) return;
+    const base = c.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const t = base + i * 0.62;
+      note(1318, 0.13, t, 'sine', 0.085);
+      note(1760, 0.20, t + 0.08, 'sine', 0.08);
+      note(2093, 0.26, t + 0.16, 'triangle', 0.028);
+    }
+    try { if (navigator.vibrate) navigator.vibrate([200, 120, 200, 120, 320]); } catch (e) {}
+  }
+
   /* Tonalités qui se succèdent : la musique change de couleur sans jamais s'arrêter. */
   const TONALITES = [
     { root: 60, deg: [0, 2, 4, 7, 9, 12, 14, 16] },  /* Do majeur */
@@ -139,7 +154,7 @@
   function toggleMusic() { return setMusic(!musicOn); }
 
   window.CRSound = {
-    init: ensure, click, update, toggleSfx, toggleMusic,
+    init: ensure, click, update, updateDone, toggleSfx, toggleMusic,
     setSfx, setMusic, setVolume,
     isMusicOn: () => musicOn, isSfxOn: () => sfxOn, getVolume: () => volume,
     startMusicIfWanted: () => { if (musicOn) startMusic(); }
