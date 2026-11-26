@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.6.0', maintenance: false,
+      version: '1.6.1', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -170,6 +170,29 @@
         }
       } catch (e) { /* hors ligne : on garde la version courante */ }
     }, 60000);
+
+    // Contrôle immédiat au retour sur l'onglet : un membre déjà connecté
+    // doit voir la mise à jour dès qu'il revient, sans attendre le prochain tour.
+    const checkOnFocus = async () => {
+      if (document.hidden) return;
+      try {
+        const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
+        if (!res.ok) return;
+        const manifest = await res.json();
+        const live = String(manifest.version || '');
+        const seen = localStorage.getItem('cr_seen_version') || '';
+        const notice = String(manifest.noticeId || '');
+        const seenNotice = localStorage.getItem('cr_seen_notice') || '';
+        if ((live && seen && live !== seen) || (notice && seenNotice !== notice)) {
+          localStorage.setItem('cr_seen_version', live);
+          localStorage.setItem('cr_seen_notice', notice);
+          showUpdateNotice(manifest, true);
+          startUpdateRefresh();
+        }
+      } catch (e) { /* hors ligne : le prochain contrôle réessaiera */ }
+    };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkOnFocus(); });
+    window.addEventListener('focus', checkOnFocus);
 
     // Espace de travail privé : maintenance automatique pendant la session,
     // désactivation après 5 minutes sans activité.

@@ -135,3 +135,24 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - `app.js` : branchement du panneau (ouverture/fermeture, remplissage des valeurs, mise à jour en direct).
 - Règle 55 mise à jour dans la MD.
 - Version publique : **1.6.0 (build 47)** (mineure, nouvelle fonctionnalité membre).
+
+### Suite — analyse complète et fiabilité pour les membres connectés (même session)
+
+**Demande** : un ami connecté n'a pas vu les changements en temps réel. Faire une analyse complète maintenant, et toujours refaire la même analyse à la fin de chaque projet. L'inscrire dans la MD.
+
+**Analyse effectuée (résultats)**
+- Local et Render : **v1.6.0 / build 47 / noticeId `2026-11-26-v1.6.0-b47`** — identiques ✅.
+- `/api/live/status` : `synced: true` ✅.
+- `deploy_ready` : git propre, dernier commit `df69779` poussé ✅.
+- `pytest` : 39 tests ✅ ; `py_compile` et `node --check` ✅.
+- Service worker : cache `blackbeast-v1.6.0` ✅ ; `app.js` : poll 60 s et signal `noticeId` présents ✅.
+- `robocopy /L` : source et sauvegarde identiques, aucune différence ✅ (lecture seule, pas de seconde sauvegarde).
+- Aucune erreur console ✅.
+
+**Cause probable pour l'ami** : un membre qui garde la page ouverte ne détecte le changement qu'au prochain poll de 60 s ; si le serveur est momentanément injoignable (Render en veille) ou si l'onglet est en arrière-plan, le contrôle est silencieusement ignoré et l'écran reste ancien jusqu'à un rechargement manuel.
+
+**Renforcement appliqué**
+- `app.js` : nouveau contrôle immédiat `checkOnFocus()` sur `visibilitychange` et `focus` — dès que le membre revient sur l'onglet, la version est comparée et le rechargement automatique se déclenche si nécessaire.
+- `sw.js` : `sounds.js`, `travail.html` et `travail_live.json` ajoutés au SHELL hors ligne.
+- Règle 56 ajoutée : analyse complète obligatoire à la fin de chaque projet/tâche (9 points), avant de déclarer terminé.
+- Version publique : **1.6.1 (build 48)**.
