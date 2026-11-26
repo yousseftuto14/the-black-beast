@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.1.5 (build 83).**
+> **Version courante : 2.1.6 (build 84).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -146,6 +146,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 91. **Rythme de travail et transparence** : plusieurs demandes successives n'entraînent jamais de précipitation ni de désordre ; les modifications sont appliquées les unes après les autres, dans l'ordre, avec vérification après chacune. La mémoire est mise à jour à chaque tâche terminée, la page de suivi affiche en direct ce qui est fini et ce qui reste en cours, et un contrôle qualité vérifie l'absence de régression. Les suggestions d'amélioration sont proposées à chaque réponse.
 
 92. **Sélection d'interface pour diagnostic** : le mode `?annotate=1` permet de glisser sur une zone ; le rapport (sélecteur, texte, position, dimensions) est automatiquement enregistré dans `localStorage.cr_annotation`, en plus d'être affiché et copiable. L'assistant peut ainsi lire précisément la zone signalée par Youssef et corriger uniquement cette partie, sans déplacer le reste. Cette méthode est à utiliser dès qu'un défaut de cadrage ou d'alignement est signalé.
+
+93. **Mise à jour APK native et stabilité de la grille** : le bouton « Mettre à jour » déclenche `DownloadManager` depuis l'application (plus d'ouverture dans Chrome), puis `installUpdate()` lance l'installation de l'APK téléchargé via `FileProvider`. Le numéro de version affiché par le pont natif vient de `BuildConfig.VERSION_NAME` : il change avec l'APK installé. Les cellules du deck utilisent `aspect-ratio:1`, `min-height:0`, `overflow:hidden`, image absolue et nom en surimpression : leur taille reste identique après chaque ajout de carte. Deux boutons compacts ▦/▤ permettent de choisir le format horizontal ou vertical.
 
 ## SOMMAIRE
 

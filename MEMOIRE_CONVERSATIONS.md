@@ -460,3 +460,8 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 
 Youssef a sélectionné `div.deck-cell.empty` (x=200, y=272, 465×235) : la zone concernée est la grille du deck en cours. Le rapport est désormais enregistré automatiquement dans `localStorage.cr_annotation` et lisible par l'assistant. Règle 92 ajoutée.
 **Version publique** : **2.1.5 (build 83)**.
+
+### Suite — mise à jour native et grille stable (même session)
+
+Reproduction du défaut : cellule 77,8 px → 84 px puis hauteur 90 px pour 84 px de large (nom dans le flux). Correction MDN : `aspect-ratio:1`, `min-height:0`, `overflow:hidden`, image absolue `object-fit:contain`, nom en surimpression. Ajout des boutons ▦/▤, de `downloadStatus()`/`installUpdate()` avec `FileProvider`, interception de `/download/app.apk`, version native via `BuildConfig.VERSION_NAME`. Règle 93 ajoutée.
+**Version publique** : **2.1.6 (build 84)**.

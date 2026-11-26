@@ -82,6 +82,15 @@ public class MainActivity extends Activity {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme();
                 if ("http".equals(scheme) || "https".equals(scheme)) {
+                    if (uri.getPath() != null && uri.getPath().endsWith("/download/app.apk")) {
+                        try {
+                            JSONObject o = new JSONObject();
+                            o.put("url", uri.toString());
+                            new Bridge().call("downloadUpdate", o.toString());
+                            Toast.makeText(MainActivity.this, "Téléchargement de la mise à jour lancé", Toast.LENGTH_SHORT).show();
+                        } catch (Exception ignored) {}
+                        return true;
+                    }
                     if (uri.toString().contains("127.0.0.1") || uri.toString().contains("localhost")) {
                         return false;
                     }
@@ -209,6 +218,8 @@ public class MainActivity extends Activity {
                     case "goOffline": return loadTarget(false);
                     case "openAppSettings": return openAppSettings();
                     case "downloadUpdate": return downloadUpdate(p);
+                    case "downloadStatus": return downloadStatus();
+                    case "installUpdate": return installUpdate();
                     default: return "{\"error\":\"Methode inconnue\"}";
                 }
             } catch (Exception e) {
@@ -228,7 +239,48 @@ public class MainActivity extends Activity {
                 DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
                 if (dm == null) return "{\"error\":\"Gestionnaire de téléchargement indisponible\"}";
                 long id = dm.enqueue(req);
+                prefs.edit().putLong("updateDownloadId", id).apply();
                 return "{\"ok\":true,\"id\":" + id + "}";
+            } catch (Exception e) {
+                return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
+            }
+        }
+
+        /** État du téléchargement : 0 en attente, 1 en cours, 2 terminé, -1 échec. */
+        private String downloadStatus() {
+            try {
+                long id = prefs.getLong("updateDownloadId", -1);
+                if (id < 0) return "{\"status\":0}";
+                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                DownloadManager.Query q = new DownloadManager.Query();
+                q.setFilterById(id);
+                android.database.Cursor c = dm.query(q);
+                if (c == null || !c.moveToFirst()) return "{\"status\":0}";
+                int colStatus = c.getColumnIndex(DownloadManager.COLUMN_STATUS);
+                int status = c.getInt(colStatus);
+                c.close();
+                if (status == DownloadManager.STATUS_SUCCESSFUL) return "{\"status\":2}";
+                if (status == DownloadManager.STATUS_FAILED) return "{\"status\":-1}";
+                return "{\"status\":1}";
+            } catch (Exception e) {
+                return "{\"status\":0,\"error\":\"" + escape(e.getMessage()) + "\"}";
+            }
+        }
+
+        /** Lance l'installation de l'APK téléchargé depuis l'application, sans navigateur. */
+        private String installUpdate() {
+            try {
+                java.io.File file = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOWNLOADS), "the-golden-beast-update.apk");
+                if (!file.exists()) return "{\"error\":\"APK introuvable\"}";
+                Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                        MainActivity.this, getPackageName() + ".fileprovider", file);
+                Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+                intent.setData(uri);
+                intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                intent.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
+                startActivity(intent);
+                return "{\"ok\":true}";
             } catch (Exception e) {
                 return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
             }
@@ -255,7 +307,7 @@ public class MainActivity extends Activity {
 
         private String getConfig() throws Exception {
             JSONObject o = new JSONObject();
-            o.put("version", "2.1.4");
+            o.put("version", BuildConfig.VERSION_NAME);
             o.put("maintenance", false);
             o.put("offline", !networkAvailable());
             o.put("serverUrl", prefs.getString("serverUrl", "http://127.0.0.1:5001"));

@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.1.4', maintenance: false,
+      version: '2.1.6', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -450,8 +450,32 @@
     const panel = $('#update-panel');
     if (panel) panel.classList.remove('hidden');
   });
+  function startNativeUpdate() {
+    const r = native('downloadUpdate', { url: location.origin + '/download/app.apk' });
+    if (!r || r.error) { toast('Téléchargement indisponible.'); return false; }
+    toast('Téléchargement en cours…');
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries++;
+      const s = native('downloadStatus', {}) || {};
+      if (s.status === 2) {
+        clearInterval(timer);
+        const ins = native('installUpdate', {});
+        toast(ins && ins.error ? ins.error : 'Installation lancée.');
+      } else if (s.status === -1 || tries > 120) {
+        clearInterval(timer);
+        toast('Échec du téléchargement.');
+      }
+    }, 1000);
+    return true;
+  }
+  const upDownload = $('#up-download');
+  if (upDownload) upDownload.addEventListener('click', () => { startNativeUpdate(); });
+
   const upNow = $('#up-now');
-  if (upNow) upNow.addEventListener('click', () => { showUpdateCta(); startUpdateRefresh(); });
+  if (upNow) upNow.addEventListener('click', () => {
+    if (!startNativeUpdate()) { showUpdateCta(); startUpdateRefresh(); }
+  });
   const upCopy = $('#up-copy');
   if (upCopy) upCopy.addEventListener('click', async () => {
     const url = location.origin + '/download/app.apk';

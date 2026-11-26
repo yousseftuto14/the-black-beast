@@ -30,6 +30,10 @@ Cette règle s'applique à **chaque demande de Youssef**, y compris les signalem
 - Vérifier par simulation avec `robocopy ... /L` que source et sauvegarde sont identiques.
 - Réponse fluide et concrète : modifications/réparations, synchronisation local/Render, sauvegarde Bureau, page personnelle ouverte.
 
+## Mise à jour native
+
+Le bouton de mise à jour utilise le téléchargement et l'installation Android natifs, jamais le navigateur. Vérifier que `BuildConfig.VERSION_NAME` pilote la version affichée et que la grille du deck reste carrée après chaque ajout.
+
 ## Diagnostic par sélection
 
 Demander à Youssef d'utiliser `?annotate=1` et de sélectionner la zone concernée ; lire `localStorage.cr_annotation` dans la page pour obtenir le sélecteur, la position et les dimensions avant toute correction.

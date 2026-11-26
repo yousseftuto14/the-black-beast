@@ -1,8 +1,8 @@
 {
-  "title": "Diagnostic précis des affichages — v2.1.5",
+  "title": "Mise à jour et affichage stable — v2.1.6",
   "notes": [
-    "La sélection d'une zone du site est désormais enregistrée automatiquement pour un diagnostic exact.",
-    "Les corrections sont appliquées uniquement à la zone signalée, sans déplacer le reste de l'interface.",
-    "La stabilité et le cadrage des écrans sont vérifiés après chaque intervention."
+    "La mise à jour se télécharge et s'installe depuis l'application, sans passer par le navigateur.",
+    "Les cartes sélectionnées gardent une taille fixe et un affichage net à chaque ajout.",
+    "Le format des cartes peut être choisi en horizontal ou en vertical."
   ]
 }

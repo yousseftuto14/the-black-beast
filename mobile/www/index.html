@@ -146,7 +146,7 @@
       <div class="up-count" id="up-count">6 s</div>
       <div class="up-actions">
         <button class="btn primary" id="up-now">Mettre à jour maintenant</button>
-        <a class="btn outline" href="/download/app.apk">📥 Installer la mise à jour (APK)</a>
+        <button class="btn outline" id="up-download">📥 Installer la mise à jour (APK)</button>
       </div>
       <div class="up-note">Le nom et l'icône affichés sur le bureau viennent de l'APK installé, pas du site : ils ne changeront qu'après installation de la nouvelle version. C'est pour cela que l'ancien nom reste visible après une simple mise à jour du contenu.</div>
       <div class="section-title">REMPLACER L'ANCIENNE APPLICATION</div>
@@ -445,6 +445,10 @@
             </div>
             <div id="card-picker" class="card-picker"></div>
             <div class="section-title">MON DECK EN COURS</div>
+            <div class="deck-layout-compact">
+              <button class="layout-icon active" data-deck-layout="horizontal" title="Format horizontal 4 × 2">▦</button>
+              <button class="layout-icon" data-deck-layout="vertical" title="Format vertical 2 × 4">▤</button>
+            </div>
             <div id="deck-limits" class="deck-limits"></div>
             <div class="deck-layout-row"><small>Disposition</small>
               <button class="seg-btn active" data-deck-layout="horizontal">4 × 2</button>

@@ -691,5 +691,13 @@
     "notes": [
       "Rapport de selection enregistre automatiquement"
     ]
+  },
+  {
+    "version": "2.1.6",
+    "date": "2026-11-26",
+    "notes": [
+      "Mise a jour APK native sans navigateur",
+      "Grille du deck stable et compacte"
+    ]
   }
 ]
