@@ -1,6 +1,6 @@
 {
-  "tache": "Restauration au dernier état fonctionnel (v2.1.6)",
-  "detail": "Restauration du code source et de l'APK à l'état v2.1.6 (build 84) — dernier état où l'application fonctionnait. Le refactor et les modifications récentes ont été annulés. Mémoire et documentation conservées (append-only).",
-  "statut": "terminé",
-  "date": "2026-11-26"
+  "tache": "Reprise complete - reconciliation + authentification email/Google",
+  "detail": "Lot 0 termine (maintenance Render alignee, MD synchronises, cahier reconcilie, non-regression sociale renforcee). Authentification par couches livree : identites, magic link SMTP avec jeton hashe et usage unique, reinitialisation par lien, Google OAuth/OIDC pret a activer. Version 2.2.0 build 85, 43 tests verts. En cours : synchronisation deploy_ready, deploiement et verification final.",
+  "statut": "en cours",
+  "date": "2026-11-27"
 }

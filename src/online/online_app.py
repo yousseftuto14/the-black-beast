@@ -13,6 +13,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import secrets
 import socket
 import sqlite3
@@ -20,7 +21,7 @@ import time
 import uuid
 import urllib.parse
 import urllib.request
-from flask import request
+from flask import redirect, request
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +37,8 @@ RATINGS_PATH = DATA_DIR / "ratings.json"
 SHARE_REQUESTS_PATH = DATA_DIR / "share_requests.json"
 AMR_PATH = DATA_DIR / "amr_league.json"
 RESET_CODES_PATH = DATA_DIR / "reset_codes.json"
+AUTH_TOKENS_PATH = DATA_DIR / "auth_tokens.json"
+AUTH_AUDIT_PATH = DATA_DIR / "auth_audit.json"
 _TRANSLATION_CACHE: dict[str, Any] = {}
 LANGUAGES = {
     "fr": "Français", "en": "English", "es": "Español", "ar": "العربية",
@@ -174,6 +177,139 @@ def _send_reset_email(to: str, code: str) -> bool:
         return True
     except Exception:
         return False
+
+
+# ------------------------------------------- authentification email / Google (ajout sans refonte)
+AUTH_TOKEN_TTL = 600
+AUTH_TICKET_TTL = 300
+
+
+def _norm_email(value: Any) -> str:
+    return str(value or "").strip().lower()[:254]
+
+
+def _email_ok(email: str) -> bool:
+    return "@" in email and "." in email.split("@")[-1] and len(email) >= 6
+
+
+def _load_json_list(path: Path) -> list[dict[str, Any]]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _save_json_list(path: Path, data: list[dict[str, Any]]) -> None:
+    DATA_DIR.mkdir(exist_ok=True)
+    path.write_text(json.dumps(data[-500:], ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _auth_token_hash(raw: str) -> str:
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _auth_issue(nick: str, email: str, purpose: str, device_id: str = "",
+                extra: dict[str, Any] | None = None) -> str:
+    """Crée un jeton opaque : seul son empreinte SHA-256 est conservée."""
+    raw = secrets.token_urlsafe(32)
+    record = {
+        "hash": _auth_token_hash(raw), "nick": nick, "email": email,
+        "purpose": purpose, "deviceId": device_id[:80], "attempts": 0,
+        "created": time.time(),
+        "expires": time.time() + (AUTH_TICKET_TTL if purpose == "reset_ticket" else AUTH_TOKEN_TTL),
+        "used": False,
+    }
+    if extra:
+        record.update(extra)
+    tokens = _load_json_list(AUTH_TOKENS_PATH)
+    tokens.append(record)
+    _save_json_list(AUTH_TOKENS_PATH, tokens)
+    return raw
+
+
+def _auth_consume(raw: str, purpose: str) -> dict[str, Any] | None:
+    """Jeton à usage unique,non expiré, avec au maximum 3 tentatives."""
+    h = _auth_token_hash(str(raw or ""))
+    tokens = _load_json_list(AUTH_TOKENS_PATH)
+    record = next((t for t in tokens if t.get("hash") == h and t.get("purpose") == purpose), None)
+    if not record or record.get("used") or float(record.get("expires", 0)) <= time.time():
+        return None
+    if int(record.get("attempts", 0)) >= 3:
+        return None
+    record["used"] = True
+    _save_json_list(AUTH_TOKENS_PATH, tokens)
+    return record
+
+
+def _auth_audit(event: str, nick: str = "", detail: str = "") -> None:
+    logs = _load_json_list(AUTH_AUDIT_PATH)
+    logs.append({
+        "event": event, "nick": nick, "detail": detail[:120],
+        "ip": hashlib.sha256(str(request.remote_addr or "").encode()).hexdigest()[:12],
+        "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+    })
+    _save_json_list(AUTH_AUDIT_PATH, logs)
+
+
+def _smtp_ready() -> bool:
+    return bool(os.getenv("CR_SMTP_HOST") and os.getenv("CR_SMTP_USER") and os.getenv("CR_SMTP_PASSWORD"))
+
+
+def _send_auth_mail(to: str, subject: str, body: str) -> bool:
+    try:
+        import smtplib
+        from email.message import EmailMessage
+        host = os.getenv("CR_SMTP_HOST", "")
+        port = int(os.getenv("CR_SMTP_PORT", "587"))
+        user = os.getenv("CR_SMTP_USER", "")
+        password = os.getenv("CR_SMTP_PASSWORD", "")
+        if not (host and user and password and to):
+            return False
+        msg = EmailMessage()
+        msg["Subject"] = subject
+        msg["From"] = user
+        msg["To"] = to
+        msg.set_content(body)
+        with smtplib.SMTP(host, port) as smtp:
+            smtp.starttls()
+            smtp.login(user, password)
+            smtp.send_message(msg)
+        return True
+    except Exception:
+        return False
+
+
+def _auth_link_and_mail(nick: str, email: str, purpose: str, device_id: str = "") -> tuple[str, bool]:
+    """Crée le lien magique et tente l'envoi. Le jeton brut n'est jamais journalisé."""
+    raw = _auth_issue(nick, email, purpose, device_id)
+    link = _public_server_base() + "/mobile/?auth_token=" + urllib.parse.quote(raw) + "&purpose=" + purpose
+    if purpose == "reset":
+        subject = "The Golden Beast — réinitialiser votre mot de passe"
+        body = ("Bonjour,\n\nUtilisez ce lien pour choisir un nouveau mot de passe :\n" + link
+                + "\n\nCe lien expire dans 10 minutes et ne peut être utilisé qu'une seule fois.\n\n"
+                "L'équipe The Golden Beast")
+    elif purpose == "verify":
+        subject = "The Golden Beast — vérifiez votre adresse email"
+        body = ("Bonjour,\n\nConfirmez votre adresse email pour activer la connexion par mail :\n" + link
+                + "\n\nCe lien expire dans 10 minutes et ne peut être utilisé qu'une seule fois.\n\n"
+                "L'équipe The Golden Beast")
+    else:
+        subject = "The Golden Beast — votre lien de connexion"
+        body = ("Bonjour,\n\nUtilisez ce lien pour vous connecter à The Golden Beast :\n" + link
+                + "\n\nCe lien expire dans 10 minutes et ne peut être utilisé qu'une seule fois.\n\n"
+                "L'équipe The Golden Beast")
+    sent = _send_auth_mail(email, subject, body)
+    _auth_audit("email_link_" + purpose, nick, "envoyé" if sent else "en attente SMTP")
+    return raw, sent
+
+
+def _google_ready() -> bool:
+    return bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET"))
+
+
+def _public_server_base() -> str:
+    return os.getenv("CR_PUBLIC_SERVER_URL", "").strip().rstrip("/") or _public_server_url()
 
 
 def _member_token_nick() -> str:
@@ -456,6 +592,22 @@ def _db() -> sqlite3.Connection:
     account_columns = {row["name"] for row in conn.execute("PRAGMA table_info(member_accounts)").fetchall()}
     if "email" not in account_columns:
         conn.execute("ALTER TABLE member_accounts ADD COLUMN email TEXT NOT NULL DEFAULT ''")
+    if "email_verified" not in account_columns:
+        conn.execute("ALTER TABLE member_accounts ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0")
+    # Identités fédérées : un email vérifié ou un compte Google = un seul membre.
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS member_identities (
+               provider TEXT NOT NULL,
+               subject TEXT NOT NULL,
+               nick TEXT NOT NULL,
+               email TEXT NOT NULL DEFAULT '',
+               verified INTEGER NOT NULL DEFAULT 0,
+               created_at REAL NOT NULL,
+               last_login REAL NOT NULL DEFAULT 0,
+               PRIMARY KEY (provider, subject)
+           )"""
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_member_identities_nick ON member_identities(nick)")
     conn.execute("CREATE TABLE IF NOT EXISTS bans (nick TEXT PRIMARY KEY, created_at REAL NOT NULL)")
     conn.execute("CREATE TABLE IF NOT EXISTS mutes (nick TEXT PRIMARY KEY, until REAL NOT NULL)")
 
@@ -869,7 +1021,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.1.6", "maintenance": False}
+            manifest = {"version": "2.2.0", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1219,26 +1371,49 @@ def create_online_app() -> Any:
         if len(password) < 6:
             return jsonify({"error": "Mot de passe trop court (6 caractères minimum)."}), 400
         conn = _db()
+        email = _norm_email(payload.get("email", ""))
+        if email and not _email_ok(email):
+            conn.close()
+            return jsonify({"error": "Adresse email invalide."}), 400
         if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
             conn.close()
             return jsonify({"error": "Ce pseudo est banni du serveur."}), 403
         if conn.execute("SELECT 1 FROM member_accounts WHERE nick=?", (nick,)).fetchone():
             conn.close()
             return jsonify({"error": "Ce pseudo existe déjà. Connectez-vous."}), 409
+        if email:
+            taken = conn.execute(
+                "SELECT nick FROM member_identities WHERE subject=? AND verified=1 "
+                "AND provider IN ('email','google') AND nick<>? LIMIT 1", (email, nick)
+            ).fetchone()
+            if taken:
+                conn.close()
+                return jsonify({"error": "Cette adresse email est déjà associée à un compte."}), 409
         salt = secrets.token_hex(16)
         token = secrets.token_urlsafe(32)
         now = time.time()
         conn.execute(
-            "INSERT INTO member_accounts(nick,salt,pw_hash,created_at,last_login) VALUES(?,?,?,?,?)",
-            (nick, salt, _password_hash(password, salt), now, now),
+            "INSERT INTO member_accounts(nick,salt,pw_hash,created_at,last_login,email,email_verified) "
+            "VALUES(?,?,?,?,?,?,0)",
+            (nick, salt, _password_hash(password, salt), now, now, email),
         )
+        if email:
+            conn.execute(
+                "INSERT OR REPLACE INTO member_identities(provider,subject,nick,email,verified,created_at) "
+                "VALUES('email',?,?,?,0,?)", (email, nick, email, now)
+            )
         conn.execute(
             "INSERT INTO member_sessions(token,nick,created_at,expires_at) VALUES(?,?,?,?)",
             (token, nick, now, now + _MEMBER_SESSION_DAYS * 86400),
         )
         conn.commit()
         conn.close()
-        return jsonify({"ok": True, "nick": nick, "token": token, "level": _role_level(nick)}), 201
+        result = {"ok": True, "nick": nick, "token": token, "level": _role_level(nick)}
+        if email:
+            raw_verify, _ = _auth_link_and_mail(nick, email, "verify")
+            if _token_admin(request):
+                result["devToken"] = raw_verify
+        return jsonify(result), 201
 
     @app.post("/api/member/login")
     def member_login():
@@ -1263,6 +1438,259 @@ def create_online_app() -> Any:
         conn.commit()
         conn.close()
         return jsonify({"ok": True, "nick": nick, "token": token, "level": _role_level(nick)})
+
+    # -------------------------------------------------- authentification email (magic link)
+    @app.get("/api/auth/config")
+    def auth_config():
+        """Methods disponibles : le front n'affiche que ce qui est réellement actif."""
+        methods = ["password"]
+        if _smtp_ready():
+            methods.append("email")
+        if _google_ready():
+            methods.append("google")
+        return jsonify({"ok": True, "methods": methods,
+                        "email": _smtp_ready(), "google": _google_ready()})
+
+    @app.post("/api/auth/email/request")
+    def auth_email_request():
+        """Envoie un lien à usage unique dans la boîte mail du membre."""
+        payload = request.get_json(silent=True) or {}
+        email = _norm_email(payload.get("email", ""))
+        purpose = str(payload.get("purpose", "login"))
+        if purpose not in ("login", "reset", "verify"):
+            return jsonify({"error": "Objet de demande invalide."}), 400
+        if not _email_ok(email):
+            return jsonify({"error": "Adresse email invalide."}), 400
+        device_id = str(payload.get("deviceId", "")).strip()[:80]
+        tokens = _load_json_list(AUTH_TOKENS_PATH)
+        if any(str(t.get("email", "")).lower() == email and t.get("purpose") == purpose
+               and float(t.get("created", 0)) > time.time() - 60 for t in tokens):
+            return jsonify({"error": "Un lien a déjà été envoyé. Réessayez dans une minute."}), 429
+
+        conn = _db()
+        ident = conn.execute(
+            "SELECT nick FROM member_identities WHERE subject=? "
+            "AND provider IN ('email','google') AND (verified=1 OR ?='verify') LIMIT 1",
+            (email, purpose)
+        ).fetchone()
+        nick = str(ident["nick"]) if ident else ""
+        if not nick:
+            row = conn.execute(
+                "SELECT nick FROM member_accounts WHERE lower(email)=? "
+                "AND (email_verified=1 OR ?='verify') LIMIT 1", (email, purpose)
+            ).fetchone()
+            nick = str(row["nick"]) if row else ""
+        banned = bool(nick and conn.execute(
+            "SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)
+        ).fetchone())
+        conn.close()
+        if banned:
+            return jsonify({"error": "Ce compte est banni du serveur."}), 403
+
+        # Réponse identique pour une adresse inconnue : aucune fuite d'information.
+        if not nick:
+            return jsonify({"ok": True, "sent": False,
+                            "message": "Si cette adresse est associée à un compte, un lien a été envoyé."})
+
+        raw, sent = _auth_link_and_mail(nick, email, purpose, device_id)
+        # Sans SMTP, le lien brut n'est visible que du développeur authentifié.
+        return jsonify({"ok": True, "sent": sent,
+                        "devToken": raw if (not sent and _token_admin(request)) else None})
+
+    @app.post("/api/auth/email/verify")
+    def auth_email_verify():
+        payload = request.get_json(silent=True) or {}
+        raw = str(payload.get("token", "")).strip()
+        purpose = str(payload.get("purpose", "login"))
+        if purpose not in ("login", "reset", "verify"):
+            return jsonify({"error": "Objet invalide."}), 400
+        record = _auth_consume(raw, purpose)
+        if not record:
+            return jsonify({"error": "Lien invalide, expiré ou déjà utilisé."}), 400
+        device_id = str(payload.get("deviceId", "")).strip()[:80]
+        if record.get("deviceId") and device_id and record["deviceId"] != device_id:
+            return jsonify({"error": "Ce lien appartient à un autre appareil."}), 403
+        nick = str(record["nick"])
+        conn = _db()
+        if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
+            conn.close()
+            return jsonify({"error": "Ce compte est banni du serveur."}), 403
+        if purpose == "verify":
+            conn.execute("UPDATE member_accounts SET email_verified=1 WHERE nick=?", (nick,))
+            conn.execute(
+                "UPDATE member_identities SET verified=1 WHERE nick=? AND subject=? "
+                "AND provider IN ('email','google')", (nick, str(record["email"]))
+            )
+            conn.commit()
+            conn.close()
+            _auth_audit("email_verified", nick)
+            return jsonify({"ok": True, "verified": True, "nick": nick})
+        if purpose == "login":
+            token = secrets.token_urlsafe(32)
+            now = time.time()
+            conn.execute(
+                "INSERT INTO member_sessions(token,nick,created_at,expires_at) VALUES(?,?,?,?)",
+                (token, nick, now, now + _MEMBER_SESSION_DAYS * 86400)
+            )
+            conn.execute("UPDATE member_accounts SET last_login=? WHERE nick=?", (now, nick))
+            conn.execute("UPDATE member_identities SET last_login=? WHERE nick=?", (now, nick))
+            conn.commit()
+            conn.close()
+            _auth_audit("email_login", nick)
+            return jsonify({"ok": True, "nick": nick, "token": token, "level": _role_level(nick)})
+        ticket = _auth_issue(nick, str(record["email"]), "reset_ticket")
+        conn.close()
+        _auth_audit("email_reset_link_ok", nick)
+        return jsonify({"ok": True, "nick": nick, "purpose": "reset", "resetTicket": ticket})
+
+    @app.post("/api/auth/email/reset")
+    def auth_email_reset():
+        payload = request.get_json(silent=True) or {}
+        ticket = str(payload.get("ticket", "")).strip()
+        password = str(payload.get("password", ""))
+        if len(password) < 6:
+            return jsonify({"error": "Mot de passe trop court (6 caractères minimum)."}), 400
+        record = _auth_consume(ticket, "reset_ticket")
+        if not record:
+            return jsonify({"error": "Lien de réinitialisation invalide ou expiré."}), 400
+        nick = str(record["nick"])
+        conn = _db()
+        salt = secrets.token_hex(16)
+        conn.execute("UPDATE member_accounts SET salt=?,pw_hash=? WHERE nick=?",
+                     (salt, _password_hash(password, salt), nick))
+        conn.execute("DELETE FROM member_sessions WHERE nick=?", (nick,))
+        conn.commit()
+        conn.close()
+        _auth_audit("email_password_changed", nick)
+        return jsonify({"ok": True, "nick": nick})
+
+    # ------------------------------------------- Google OAuth / OIDC (prêt à l'emploi)
+    @app.get("/api/auth/google/url")
+    def auth_google_url():
+        if not _google_ready():
+            return jsonify({"error": "Connexion Google non configurée sur ce serveur."}), 503
+        state = secrets.token_urlsafe(24)
+        verifier = secrets.token_urlsafe(48)
+        challenge = base64.urlsafe_b64encode(
+            hashlib.sha256(verifier.encode()).digest()
+        ).rstrip(b"=").decode()
+        tokens = _load_json_list(AUTH_TOKENS_PATH)
+        tokens.append({"hash": _auth_token_hash(state), "purpose": "google_state",
+                       "verifier": verifier, "created": time.time(),
+                       "expires": time.time() + 600, "used": False})
+        _save_json_list(AUTH_TOKENS_PATH, tokens)
+        params = {
+            "client_id": os.getenv("GOOGLE_CLIENT_ID", ""),
+            "redirect_uri": _public_server_base() + "/api/auth/google/callback",
+            "response_type": "code",
+            "scope": "openid email profile",
+            "state": state,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "prompt": "select_account",
+        }
+        return jsonify({"ok": True, "url": "https://accounts.google.com/o/oauth2/v2/auth?"
+                        + urllib.parse.urlencode(params)})
+
+    @app.get("/api/auth/google/callback")
+    def auth_google_callback():
+        error_url = "/mobile/?auth_error=google"
+        code = str(request.args.get("code", ""))
+        state = str(request.args.get("state", ""))
+        if not code or not state or not _google_ready():
+            return redirect(error_url)
+        tokens = _load_json_list(AUTH_TOKENS_PATH)
+        record = next((t for t in tokens if t.get("purpose") == "google_state"
+                       and t.get("hash") == _auth_token_hash(state)
+                       and not t.get("used") and float(t.get("expires", 0)) > time.time()), None)
+        if not record:
+            return redirect(error_url)
+        record["used"] = True
+        _save_json_list(AUTH_TOKENS_PATH, tokens)
+        redirect_uri = _public_server_base() + "/api/auth/google/callback"
+        body = urllib.parse.urlencode({
+            "code": code, "client_id": os.getenv("GOOGLE_CLIENT_ID", ""),
+            "client_secret": os.getenv("GOOGLE_CLIENT_SECRET", ""),
+            "redirect_uri": redirect_uri, "grant_type": "authorization_code",
+            "code_verifier": record.get("verifier", ""),
+        }).encode()
+        try:
+            req = urllib.request.Request(
+                "https://oauth2.googleapis.com/token", data=body,
+                headers={"Content-Type": "application/x-www-form-urlencoded"})
+            with urllib.request.urlopen(req, timeout=12) as response:
+                token_data = json.loads(response.read().decode())
+            id_token = str(token_data.get("id_token", ""))
+            if not id_token:
+                return redirect(error_url)
+            info_url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + urllib.parse.quote(id_token)
+            with urllib.request.urlopen(info_url, timeout=12) as response:
+                claims = json.loads(response.read().decode())
+            if (str(claims.get("aud")) != os.getenv("GOOGLE_CLIENT_ID", "")
+                    or str(claims.get("iss")) not in ("accounts.google.com", "https://accounts.google.com")
+                    or float(claims.get("exp", 0)) <= time.time()
+                    or str(claims.get("email_verified")).lower() != "true"):
+                return redirect(error_url)
+        except Exception:
+            return redirect(error_url)
+
+        sub = str(claims.get("sub", ""))[:120]
+        email = _norm_email(claims.get("email", ""))
+        if not sub or not _email_ok(email):
+            return redirect(error_url)
+        conn = _db()
+        if conn.execute("SELECT 1 FROM bans WHERE nick IN "
+                        "(SELECT nick FROM member_identities WHERE provider='google' AND subject=?)",
+                        (sub,)).fetchone():
+            conn.close()
+            return redirect(error_url)
+        ident = conn.execute("SELECT nick FROM member_identities WHERE provider='google' AND subject=?",
+                             (sub,)).fetchone()
+        nick = str(ident["nick"]) if ident else ""
+        now = time.time()
+        if not nick:
+            row = conn.execute("SELECT nick FROM member_accounts WHERE lower(email)=? LIMIT 1",
+                               (email,)).fetchone()
+            if row:
+                nick = str(row["nick"])
+                conn.execute("UPDATE member_accounts SET email_verified=1,email=? WHERE nick=?", (email, nick))
+            else:
+                base = re.sub(r"[^a-z0-9_]", "", email.split("@")[0].lower())[:20] or "membre"
+                nick = base
+                suffix = 1
+                while conn.execute("SELECT 1 FROM member_accounts WHERE nick=?", (nick,)).fetchone():
+                    suffix += 1
+                    nick = f"{base}{suffix}"
+                salt = secrets.token_hex(16)
+                conn.execute(
+                    "INSERT INTO member_accounts(nick,salt,pw_hash,created_at,last_login,email,email_verified) "
+                    "VALUES(?,?,?,?,?,?,1)",
+                    (nick, salt, _password_hash(secrets.token_urlsafe(24), salt), now, now, email)
+                )
+            conn.execute(
+                "INSERT OR REPLACE INTO member_identities(provider,subject,nick,email,verified,created_at,last_login) "
+                "VALUES('google',?,?,?,1,?,?)", (sub, nick, email, now, now)
+            )
+        token = secrets.token_urlsafe(32)
+        conn.execute("INSERT INTO member_sessions(token,nick,created_at,expires_at) VALUES(?,?,?,?)",
+                     (token, nick, now, now + _MEMBER_SESSION_DAYS * 86400))
+        conn.execute("UPDATE member_accounts SET last_login=? WHERE nick=?", (now, nick))
+        conn.execute("UPDATE member_identities SET last_login=? WHERE nick=?", (now, nick))
+        conn.commit()
+        conn.close()
+        ticket = _auth_issue(nick, email, "google_ticket",
+                             extra={"sessionToken": token, "level": _role_level(nick)})
+        _auth_audit("google_login", nick)
+        return redirect("/mobile/?google_ticket=" + urllib.parse.quote(ticket))
+
+    @app.post("/api/auth/google/finish")
+    def auth_google_finish():
+        ticket = str((request.get_json(silent=True) or {}).get("ticket", "")).strip()
+        record = _auth_consume(ticket, "google_ticket")
+        if not record or not record.get("sessionToken"):
+            return jsonify({"error": "Connexion Google invalide ou expirée."}), 400
+        return jsonify({"ok": True, "nick": record["nick"],
+                        "token": record["sessionToken"], "level": record.get("level", 0)})
 
     @app.post("/api/member/forgot")
     def member_forgot():
@@ -2137,7 +2565,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.1.6",
+            "version": "2.2.0",
         })
 
     @app.get("/api/admin/members")

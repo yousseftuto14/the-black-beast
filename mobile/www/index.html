@@ -591,20 +591,32 @@
           <input id="nick-input" type="text" placeholder="Votre pseudo" autocomplete="username">
           <label>Mot de passe</label>
           <input id="password-input" type="password" placeholder="Votre mot de passe" autocomplete="current-password">
+          <label>Email (connexion par lien)</label>
+          <input id="email-input" type="email" placeholder="votre@email.com" autocomplete="email">
           <div class="input-row">
             <button class="btn primary" id="btn-join">Se connecter</button>
             <button class="btn tiny outline" id="btn-register">Créer un compte</button>
           </div>
+          <div class="input-row auth-row">
+            <button class="btn tiny outline hidden" id="btn-email-login">📧 Recevoir un lien par email</button>
+            <button class="btn tiny outline hidden" id="btn-google-login">🔵 Se connecter avec Google</button>
+          </div>
+          <div id="auth-hint" class="auth-hint"></div>
           <div id="member-session" class="member-session hidden"></div>
           <button class="btn tiny outline" id="btn-forgot">🔑 Mot de passe oublié ?</button>
           <div id="forgot-box" class="hidden">
             <input id="forgot-nick" type="text" placeholder="Votre pseudo">
             <button class="btn tiny" id="btn-forgot-send">Envoyer le code</button>
+            <button class="btn tiny outline hidden" id="btn-forgot-email">📧 Réinitialiser par email</button>
             <div class="input-row">
               <input id="forgot-code" type="text" placeholder="Code à 6 chiffres">
               <input id="forgot-pass" type="password" placeholder="Nouveau mot de passe">
             </div>
             <button class="btn tiny primary" id="btn-forgot-confirm">Confirmer le nouveau mot de passe</button>
+          </div>
+          <div id="reset-email-box" class="hidden">
+            <input id="reset-email-pass" type="password" placeholder="Nouveau mot de passe">
+            <button class="btn tiny primary" id="btn-reset-email-confirm">Valider le nouveau mot de passe</button>
           </div>
           <button class="btn tiny outline" id="btn-dev-request">🔑 Demander un accès développeur</button>
           <button class="btn tiny outline hidden" id="btn-show-hidden">👁 Éléments masqués (0)</button>

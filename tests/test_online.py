@@ -16,6 +16,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "MAINTENANCE_PATH", tmp_path / "maintenance.json")
     monkeypatch.setattr(mod, "ADMINS_PATH", tmp_path / "admins.json")
     monkeypatch.setattr(mod, "RESET_CODES_PATH", tmp_path / "reset_codes.json")
+    monkeypatch.setattr(mod, "AUTH_TOKENS_PATH", tmp_path / "auth_tokens.json")
+    monkeypatch.setattr(mod, "AUTH_AUDIT_PATH", tmp_path / "auth_audit.json")
     monkeypatch.setattr(mod, "SHARE_REQUESTS_PATH", tmp_path / "share_requests.json")
     monkeypatch.setattr(mod, "RATINGS_PATH", tmp_path / "ratings.json")
     monkeypatch.setattr(mod, "AMR_PATH", tmp_path / "amr_league.json")
@@ -135,3 +137,61 @@ def test_admin_ban_and_mute(tmp_path, monkeypatch):
     assert state.status_code == 403
     res = c.post("/api/online/admin/promote", json={"admin": "Youssef", "target": "Ami"})
     assert res.status_code == 200
+
+
+
+def test_email_verification_and_magic_login(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    reg = c.post("/api/member/register", json={
+        "nick": "MailUser", "password": "Secret123", "email": "mail@example.com"
+    }, headers=headers)
+    assert reg.status_code == 201, reg.get_json()
+    verify_token = reg.get_json()["devToken"]
+
+    assert c.get("/api/auth/config").get_json()["methods"] == ["password"]
+    ok = c.post("/api/auth/email/verify", json={"token": verify_token, "purpose": "verify"})
+    assert ok.status_code == 200 and ok.get_json()["verified"] is True
+    assert c.post("/api/auth/email/verify", json={"token": verify_token, "purpose": "verify"}).status_code == 400
+
+    req = c.post("/api/auth/email/request", json={
+        "email": "mail@example.com", "purpose": "login"
+    }, headers=headers)
+    assert req.status_code == 200, req.get_json()
+    token = req.get_json()["devToken"]
+    assert token
+    login = c.post("/api/auth/email/verify", json={"token": token, "purpose": "login"})
+    assert login.status_code == 200, login.get_json()
+    assert login.get_json()["nick"] == "MailUser"
+    assert c.post("/api/auth/email/verify", json={"token": token, "purpose": "login"}).status_code == 400
+
+
+def test_email_link_can_reset_password(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    reg = c.post("/api/member/register", json={
+        "nick": "ResetMail", "password": "Ancien123", "email": "reset@example.com"
+    }, headers=headers).get_json()
+    c.post("/api/auth/email/verify", json={"token": reg["devToken"], "purpose": "verify"})
+
+    req = c.post("/api/auth/email/request", json={
+        "email": "reset@example.com", "purpose": "reset"
+    }, headers=headers).get_json()
+    verified = c.post("/api/auth/email/verify", json={
+        "token": req["devToken"], "purpose": "reset"
+    }).get_json()
+    ticket = verified["resetTicket"]
+    changed = c.post("/api/auth/email/reset", json={
+        "ticket": ticket, "password": "Nouveau123"
+    })
+    assert changed.status_code == 200, changed.get_json()
+    assert c.post("/api/auth/email/reset", json={"ticket": ticket, "password": "Autre123"}).status_code == 400
+    assert c.post("/api/member/login", json={"nick": "ResetMail", "password": "Nouveau123"}).status_code == 200
+
+
+def test_google_login_disabled_without_credentials(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    assert c.get("/api/auth/google/url").status_code == 503
+    assert c.post("/api/auth/google/finish", json={"ticket": "inconnu"}).status_code == 400

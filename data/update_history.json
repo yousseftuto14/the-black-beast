@@ -699,5 +699,14 @@
       "Mise a jour APK native sans navigateur",
       "Grille du deck stable et compacte"
     ]
+  },
+  {
+    "version": "2.2.0",
+    "date": "2026-11-27",
+    "notes": [
+      "Connexion par lien email vérifié",
+      "Réinitialisation du mot de passe par lien sécurisé",
+      "Connexion avec Google prête à activer"
+    ]
   }
 ]

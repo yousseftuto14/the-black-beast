@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.1.6', maintenance: false,
+      version: '2.2.0', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -179,6 +179,8 @@
         paintMemberSession();
       }).catch(() => paintMemberSession());
     } else paintMemberSession();
+    loadAuthConfig();
+    handleAuthQuery();
     renderLiveJoins();
     refreshHome();
     state.locked = new Set(splitList($('#lock-input').value));
@@ -1510,11 +1512,15 @@
   async function memberAuth(mode) {
     const nick = $('#nick-input').value.trim();
     const password = $('#password-input').value;
+    const email = ($('#email-input') || {}).value.trim();
     if (!nick || !password) return toast('Pseudo et mot de passe requis.');
+    if (mode === 'register' && email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return toast('Adresse email invalide.');
+    }
     try {
       const res = await fetch(serverBase().replace(/\/$/, '') + '/api/member/' + mode, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nick, password })
+        body: JSON.stringify({ nick, password, email })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Erreur de connexion');
@@ -1525,7 +1531,9 @@
       $('#nick-input').value = data.nick;
       native('saveNick', { nick: data.nick });
       paintMemberSession();
-      toast(mode === 'register' ? 'Compte créé. Bienvenue !' : 'Connexion réussie.');
+      toast(mode === 'register'
+        ? (email ? 'Compte créé. Confirmez votre adresse avec le lien reçu.' : 'Compte créé. Bienvenue !')
+        : 'Connexion réussie.');
       poll();
     } catch (e) { toast(e.message); }
   }
@@ -1566,6 +1574,138 @@
       toast('Mot de passe réinitialisé. Connectez-vous.');
       forgotBox.classList.add('hidden');
       $('#forgot-code').value = ''; $('#forgot-pass').value = '';
+    } catch (e) { toast(e.message); }
+  });
+
+  /* ---------- Connexion par email (lien magique) et Google (prêt à l'emploi) ---------- */
+  let pendingResetTicket = '';
+  function applyAuthSession(data, message) {
+    state.memberToken = data.token;
+    state.nickname = data.nick;
+    localStorage.setItem('cr_member_token', data.token);
+    localStorage.setItem('cr_nick', data.nick);
+    const nickInput = $('#nick-input');
+    if (nickInput) nickInput.value = data.nick;
+    native('saveNick', { nick: data.nick });
+    paintMemberSession();
+    toast(message || 'Connexion réussie.');
+    poll();
+  }
+
+  async function loadAuthConfig() {
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/auth/config', { cache: 'no-store' });
+      if (!res.ok) return;
+      const cfg = await res.json();
+      const emailBtn = $('#btn-email-login');
+      const googleBtn = $('#btn-google-login');
+      const forgotEmail = $('#btn-forgot-email');
+      if (emailBtn) emailBtn.classList.toggle('hidden', !cfg.email);
+      if (forgotEmail) forgotEmail.classList.toggle('hidden', !cfg.email);
+      if (googleBtn) googleBtn.classList.toggle('hidden', !cfg.google);
+      const hint = $('#auth-hint');
+      if (hint && !cfg.email) hint.textContent = 'La connexion par email sera disponible prochainement.';
+    } catch (e) { /* serveur indisponible : on garde l'interface telle quelle */ }
+  }
+
+  async function requestEmailLink(purpose) {
+    const email = ($('#email-input') || {}).value.trim() || ($('#forgot-nick') || {}).value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Entrez une adresse email valide.');
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/auth/email/request', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, purpose, deviceId: state.deviceId })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return toast(d.error || 'Envoi impossible');
+      if (d.devToken) {
+        toast('Lien disponible pour le développeur.');
+        handleAuthToken(d.devToken, purpose);
+      } else if (d.sent) {
+        toast('Lien envoyé dans votre boîte mail.');
+      } else {
+        toast(d.message || 'Demande enregistrée.');
+      }
+    } catch (e) { toast(e.message); }
+  }
+
+  async function handleAuthToken(token, purpose) {
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/auth/email/verify', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, purpose, deviceId: state.deviceId })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return toast(d.error || 'Lien invalide');
+      if (purpose === 'verify') {
+        toast('Adresse email confirmée. Vous pouvez maintenant demander un lien de connexion.');
+      } else if (purpose === 'reset') {
+        pendingResetTicket = d.resetTicket;
+        const box = $('#reset-email-box');
+        if (box) box.classList.remove('hidden');
+        toast('Choisissez votre nouveau mot de passe.');
+      } else {
+        applyAuthSession(d, 'Connexion par email réussie.');
+      }
+    } catch (e) { toast(e.message); }
+  }
+
+  async function handleAuthQuery() {
+    const params = new URLSearchParams(location.search);
+    const token = params.get('auth_token');
+    const purpose = params.get('purpose') || 'login';
+    const googleTicket = params.get('google_ticket');
+    if (params.get('auth_error')) toast('Connexion Google interrompue.');
+    if (token) {
+      history.replaceState({}, document.title, location.pathname);
+      handleAuthToken(token, purpose);
+    }
+    if (googleTicket) {
+      history.replaceState({}, document.title, location.pathname);
+      try {
+        const res = await fetch(serverBase().replace(/\/$/, '') + '/api/auth/google/finish', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticket: googleTicket })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) return toast(d.error || 'Connexion Google impossible');
+        applyAuthSession(d, 'Connexion avec Google réussie.');
+      } catch (e) { toast(e.message); }
+    }
+  }
+
+  const emailLoginBtn = $('#btn-email-login');
+  if (emailLoginBtn) emailLoginBtn.addEventListener('click', () => requestEmailLink('login'));
+  const forgotEmailBtn = $('#btn-forgot-email');
+  if (forgotEmailBtn) forgotEmailBtn.addEventListener('click', () => requestEmailLink('reset'));
+  const resetEmailConfirm = $('#btn-reset-email-confirm');
+  if (resetEmailConfirm) resetEmailConfirm.addEventListener('click', async () => {
+    const password = ($('#reset-email-pass') || {}).value;
+    if (!pendingResetTicket) return toast('Ouvrez d’abord le lien reçu par email.');
+    if (password.length < 6) return toast('Mot de passe : 6 caractères minimum.');
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/auth/email/reset', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticket: pendingResetTicket, password })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return toast(d.error || 'Réinitialisation impossible');
+      pendingResetTicket = '';
+      const box = $('#reset-email-box');
+      if (box) box.classList.add('hidden');
+      $('#reset-email-pass').value = '';
+      toast('Mot de passe modifié. Connectez-vous.');
+    } catch (e) { toast(e.message); }
+  });
+  const googleLoginBtn = $('#btn-google-login');
+  if (googleLoginBtn) googleLoginBtn.addEventListener('click', async () => {
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/auth/google/url', { cache: 'no-store' });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.url) return toast(d.error || 'Google non disponible');
+      const opened = native('openExternal', { url: d.url });
+      if (!opened || opened.error) window.open(d.url, '_blank', 'noopener');
+      else toast('Terminez la connexion dans la fenêtre ouverte.');
     } catch (e) { toast(e.message); }
   });
 

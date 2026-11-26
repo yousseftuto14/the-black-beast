@@ -217,6 +217,7 @@ public class MainActivity extends Activity {
                     case "goOnline": return loadTarget(true);
                     case "goOffline": return loadTarget(false);
                     case "openAppSettings": return openAppSettings();
+                    case "openExternal": return openExternal(p);
                     case "downloadUpdate": return downloadUpdate(p);
                     case "downloadStatus": return downloadStatus();
                     case "installUpdate": return installUpdate();
@@ -298,6 +299,20 @@ public class MainActivity extends Activity {
                 }
             });
             return "{\"ok\":true}";
+        }
+
+        /** Ouvre un flux OAuth dans le navigateur système (Google interdit l'OAuth en WebView). */
+        private String openExternal(JSONObject p) {
+            String url = p.optString("url", "");
+            if (!url.startsWith("https://")) return "{\"error\":\"URL invalide\"}";
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+                return "{\"ok\":true}";
+            } catch (Exception e) {
+                return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
+            }
         }
 
         private String nativeNotify(JSONObject p) {

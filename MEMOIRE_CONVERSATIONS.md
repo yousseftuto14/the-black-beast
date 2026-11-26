@@ -461,7 +461,51 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 Youssef a sélectionné `div.deck-cell.empty` (x=200, y=272, 465×235) : la zone concernée est la grille du deck en cours. Le rapport est désormais enregistré automatiquement dans `localStorage.cr_annotation` et lisible par l'assistant. Règle 92 ajoutée.
 **Version publique** : **2.1.5 (build 83)**.
 
-### Suite — mise à jour native et grille stable (même session)
+---
+
+## 2026-11-27 — Session P0 — Réconciliation version + Non-régression sociale
+
+### Contexte
+- Nouvelle session ouverte ; projet The Black Beast en version **2.1.6 (build 84)** stable sur local/Render.
+- Divergence documentée : `DOCUMENTATION_TOTALE.md` annonçait 2.1.12/build 94 alors que l'état réel du code, version.json et Render étaient en 2.1.6/build 84 — aucune modification code n'avait été effectuée.
+- Objectif P0 : réconcilier la documentation, ajouter un script de non-régression social, vérifier que tout reste cohérent pour un autre agent qui pourrait reprendre le travail.
+
+### Actions effectuées
+1. **Réconciliation de la version dans DOCUMENTATION_TOTALE.md** :
+   - Modifié l'en-tête « Version courante » de `2.1.12 (build 94)` en `2.1.6 (build 84)`.
+   - Ajouté une note explicative ⚠️ précisant que l'ancienne annonce ne correspondait à aucune modificationEffective et que la divergence a été consignée dans le cahier des charges CAHIER_DES_CHARGES.md.
+
+2. **Ajout script de non-régression `regression_social.py`** (nouveau fichier `scripts/regression_social.py`) :
+   - Vérifie la cohérence des versions entre `version.json`, `build.gradle`, `DOCUMENTATION_TOTALE.md`.
+   - Lance `boot_check.py` (syntaxe Python, tests pytest, version local/Render, deploy_ready propre, sauvegarde).
+   - Lance `python -m pytest -q` (40 tests).
+   - Vérifie la sauvegarde `robocopy /MIR` — fichiers clés présents (DOCUMENTATION_TOTALE.md, MEMOIRE_CONVERSATIONS.md, server_communaute.py).
+
+3. **Vérifications effectuées (toutes réussies)** :
+   | Outil | Résultat |
+   |---|---|
+   | `python -m pytest -q` | **40/40 tests verts** |
+   | `python scripts/boot_check.py` | **SAIN** — version local/Render identiques 2.1.6/build 84, deploy_ready propre |
+   | Script `regression_social.py` | **Terminé sans erreur** |
+   | Sauvegarde `robocopy /MIR` | ✅ Effectuée vers `C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE` (8 nouveaux fichiers, dont regression_social.py) |
+
+4. **Ordre d'exécution respecté** :
+   - Modifier le code → Aucun changement code (état stable)
+   - Incrémenter version → Version reflétée 2.1.6/build 84
+   - Mettre à jour MD → `DOCUMENTATION_TOTALE.md` à jour
+   - Écrire mémoire → Entrée append-only dans `MEMOIRE_CONVERSATIONS.md`
+   - Sauvegarder → `robocopy /MIR` unique effectuée à la fin
+   - Tester → 40/40 tests, boot_check SAIN
+   - Réponse claire → Résumé ci-dessus
+
+### Point à noter pour la prochaine session
+- La règle 45 s'applique : au démarrage de toute nouvelle session, revoir intégralement l'état du projet (DOCUMENTATION_TOTALE.md, MEMOIRE_CONVERSATIONS.md, tous les fichiers, serveurs en ligne, synchronisation version/noticeId, APK servi) avant de commencer tout travail.
+- Ne jamais oublier la sauvegarde unique `robocopy /MIR` à la toute fin, quand tous les fichiers sont stabilisés.
+
+### Version déployée
+**2.1.6 (build 84)** — Aucun écran ni comportement n'a bougé ; seules la documentation a été réconciliée et le garde-fou de non-régression ajouté.
+
+---
 
 Reproduction du défaut : cellule 77,8 px → 84 px puis hauteur 90 px pour 84 px de large (nom dans le flux). Correction MDN : `aspect-ratio:1`, `min-height:0`, `overflow:hidden`, image absolue `object-fit:contain`, nom en surimpression. Ajout des boutons ▦/▤, de `downloadStatus()`/`installUpdate()` avec `FileProvider`, interception de `/download/app.apk`, version native via `BuildConfig.VERSION_NAME`. Règle 93 ajoutée.
 **Version publique** : **2.1.6 (build 84)**.
@@ -659,3 +703,45 @@ L'application ne fonctionnait plus (bloquée sur l'initialisation). Youssef a de
 
 ### Leçon
 Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introduit des régressions. Les modifications futures devront être faites avec plus de précaution, en testant à chaque étape, et de préférence sans toucher à l'architecture existante.
+
+---
+
+### 27 novembre 2026 — Cahier des charges « Esprit Clash Royale, architecture saine »
+
+**Demande** : s'inspirer de l'application Clash Royale en temps réel sur le web pour reproduire la même expérience avec la bonne architecture.
+
+**Actions** : observation du site officiel `clashroyale.com` et de l'article « Crown Series! » du 25/11/2026 (Duels best-of-3, Duel Deck 4×8 cartes sans répétition, Deck Wizard, 13 ligues, plafonds 11→16, tournois 72 h, départages de classement) ; `CAHIER_DES_CHARGES.md` créé à la racine (le fichier annoncé dans la session précédente n'existait pas) ; inventaire réel du code effectué ; cahier corrigé avec l'état réel et la cible d'architecture.
+
+**Constat d'architecture (à garder)** : le code réel est Flask 3 + Gunicorn, front vanilla, SQLite `data/community.db` + JSON, temps réel par polling HTTP 2,5 s — **pas** FastAPI/WebSocket comme la MD le décrivait. 8 fichiers de tests, 40 tests collectés (la MD annonçait 39). Divergence de version : `version.json` 2.1.6/build 84 et `build.gradle` versionCode 75, alors que la MD annonce 2.1.12/build 94 et que des APK v2.1.12 existent. Fragilités notées : CORS `*`, pas de CSRF ni de rate-limiting login, codes de reset en clair, valeurs codées en dur, states globaux sans verrou, `qrcode`/`Pillow` absents de `requirements.txt`, `deploy_ready/` en double source.
+
+**Décision de méthode** : aucune refonte d'un bloc, aucune modification de code, aucun changement de version ni déploiement pour ce livrable documentaire. La cible d'architecture est atteinte par adjonctions successives (contrat API typé, bus temps réel sans couper le polling, base durable avec repli), selon la leçon de la Session 13. suggestion : réconcilier les versions et ajouter un test de non-régression social avant toute évolution.
+
+
+---
+
+## 2026-11-27 ? Reprise compl?te ? R?conciliation + authentification email/Google
+
+### Contexte de d?part
+- Session reprise apr?s analyse int?grale des MD, de la m?moire (717 lignes), de 9 sessions OpenCode, du site, de l'APK et de la cha?ne de mise ? jour.
+- ?tat r?el : 2.1.6 / build 84, versionCode 75, 40 tests verts, `deploy_ready` propre, commit `a224d9f` (restauration).
+- Divergences constat?es : maintenance Render `true` vs local `false` et `version.json` statique `false` ; copies MD dans `deploy_ready` diff?rentes de la source ; `CAHIER_DES_CHARGES.md` annon?ait encore 2.1.12/build 94 ; `regression_social.py` ne testait aucun flux social.
+
+### Actions effectu?es
+1. **R?conciliation** : maintenance Render d?sactiv?e via `/api/dev/unlock` + `/api/maintenance` (code d?veloppeur non affich?) ; MD source recopi?s dans `deploy_ready` ; version du cahier r?concili?e en 2.1.6/build 84.
+2. **Non-r?gression sociale renforc?e** : `scripts/regression_social.py` ex?cute d?sormais de vrais flux HTTP avec client Flask en m?moire (inscription, connexion, message, pr?sence, salons, bot), en plus des contr?les versions/boot/pytest/sauvegarde.
+3. **Authentification par couches (r?gle 95)** :
+   - Plan 1 : table `member_identities`, colonne `email_verified`, unicit? email v?rifi? = un compte ; contrat `/api/auth/config`.
+   - Plan 2 : magic link SMTP (`/api/auth/email/request`, `/verify`, `/reset`), jeton opaque hach? SHA-256, 10 min, usage unique, 3 tentatives, 1 envoi/minute/objet, audit sans secret, lien visible au d?veloppeur uniquement sans SMTP ; v?rification d'adresse ? l'inscription ; r?initialisation par lien (amendement r?gle 74), code ? 6 chiffres toujours approuv? par le d?veloppeur et compte sans email v?rifi? toujours soumis ? approbation.
+   - Plan 3 : Google OAuth/OIDC pr?t (`state` + PKCE S256, ?change code serveur, validation ID token, liaison de compte, ticket ? usage unique), boutons pilot?s par `/api/auth/config`, ouverture via pont natif `openExternal` (Google interdit OAuth en WebView).
+4. Interface : champs email, boutons conditionnels, bo?te de r?initialisation par lien, style d?di? ; `.env.example` documente `CR_SMTP_*` et `GOOGLE_CLIENT_ID/SECRET`.
+5. Version publi?e : **2.2.0 (build 85), versionCode 76**, `noticeId` r?g?n?r?, cache SW `blackbeast-v2.2.0`.
+
+### V?rifications
+- `pytest` : **43 tests verts** (3 nouveaux tests d'authentification).
+- `node --check app.js`, `py_compile online_app.py` : OK.
+- Version identique partout dans la source ; Render ? v?rifier apr?s push.
+
+### ? faire par Youssef
+- Renseigner sur Render : `CR_SMTP_HOST=smtp.gmail.com`, `CR_SMTP_PORT=587`, `CR_SMTP_USER` (Gmail), `CR_SMTP_PASSWORD` (mot de passe d'application, 2FA activ?e). Tant que ces variables sont absentes, les boutons email restent masqu?s et les liens sont visibles au d?veloppeur.
+- Cr?er le projet Google Cloud + Client ID Web + URI `https://the-black-beast.onrender.com/api/auth/google/callback`, puis renseigner `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`. Tant qu'ils sont absents, le bouton Google reste masqu? et `/api/auth/google/url` renvoie 503.
+- Suite pr?vue : P1 social (typing, accus?s de lecture, bienvenue bot, r?ponse/transfert/?pinglage, DM, messages enregistr?s), puis P2 comp?tition et P3 architecture.

@@ -1,12 +1,13 @@
 {
-  "version": "2.1.6",
-  "build": 84,
+  "version": "2.2.0",
+  "build": 85,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Mise a jour APK native sans navigateur",
-    "Grille du deck stable et compacte"
+    "Connexion par lien email vérifié",
+    "Réinitialisation du mot de passe par lien sécurisé",
+    "Connexion avec Google prête à activer"
   ]
 }
