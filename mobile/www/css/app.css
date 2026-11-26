@@ -237,8 +237,23 @@ body.dev-visible .updates-bell { right: 152px; }
 .maintenance-full .maint-orbit.orbit-right { right: 14px; animation-direction: reverse; }
 @keyframes spin { to { transform: rotate(360deg); } }
 body.maintenance-lock .screen:not([data-screen="online"]) { display: none !important; }
-body.maintenance-lock .bottom-nav button:not([data-go="online"]) { opacity: .3; pointer-events: none; }
+body.maintenance-lock .bottom-nav button:not([data-go="online"]) { opacity: .25; pointer-events: none; }
 body.maintenance-lock .updates-bell, body.maintenance-lock #btn-dev { display: none !important; }
+body.maintenance-lock .screen[data-screen="online"] .page-head,
+body.maintenance-lock .screen[data-screen="online"] .form-card,
+body.maintenance-lock .screen[data-screen="online"] #admin-panel,
+body.maintenance-lock .screen[data-screen="online"] #online-members,
+body.maintenance-lock .screen[data-screen="online"] .seg { display: none !important; }
+body.maintenance-lock .screen[data-screen="online"] { padding-top: 196px; }
+body.maintenance-lock #online-chat {
+  background: linear-gradient(160deg, #fffdf7, #fff5df);
+  border: 2px solid var(--gold-dark); border-radius: 20px; padding: 14px;
+  box-shadow: 0 14px 36px rgba(31,91,150,.24), inset 0 0 0 4px rgba(255,255,255,.5);
+  max-height: calc(100dvh - 220px); display: flex; flex-direction: column;
+}
+body.maintenance-lock #chat-messages { flex: 1; min-height: 150px; }
+body.maintenance-lock .chat-compose { position: sticky; bottom: 0; background: #fffdf7; padding-top: 8px; }
+body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
 
 /* Barre de progression de mise à jour */
 .update-progress {

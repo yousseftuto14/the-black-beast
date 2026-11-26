@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.4.4 (build 31).**
+> **Version courante : 1.4.5 (build 32).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -41,7 +41,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 32. **Autorisations des chefs** : le développeur accorde individuellement, dans son mode développeur, le droit d'envoyer un fichier et/ou une note vocale aux chefs (niveaux 1 à 4). Par défaut tout est refusé. Les boutons correspondants sont masqués chez les membres et le serveur refuse l'envoi sans autorisation. Les membres voient une interface propre, sans configuration.
 33. **Sujet personnel — avertissement APK** : ne jamais afficher dans les notifications de mise à jour ni dans les « Nouveautés » des membres tout ce qui concerne l'avertissement d'installation Android, la signature, le Play Store ou les virus. Ces sujets restent strictement entre l'utilisateur et l'assistant. Le serveur filtre ces mots dans `_public_notes()` avant toute diffusion.
 34. **Déploiement continu** : l'utilisateur a autorisé le déploiement automatique après chaque modification. À chaque changement : incrémenter la version via `scripts/publish_release.py`, tester, sauvegarder, synchroniser `deploy_ready`, pousser sur GitHub et vérifier que `https://the-black-beast.onrender.com/api/version` renvoie la nouvelle version. Aucune action demandée à l'utilisateur, aucun APK à réinstaller.
-35. **Expérience de mise à jour** : quand une nouvelle version ou un nouveau `noticeId` est détecté, afficher une barre de progression dorée de 60 secondes avec compte à rebours et bouton « Actualiser maintenant », puis recharger. Pendant une maintenance avec verrouillage, afficher une bannière calligraphique animée et garder la messagerie accessible (les autres écrans sont masqués).
+35. **Expérience de mise à jour** : quand une nouvelle version ou un nouveau `noticeId` est détecté, afficher une barre de progression dorée de 60 secondes avec compte à rebours, puis recharger automatiquement sans bouton manuel. Pendant une maintenance avec verrouillage, afficher une bannière calligraphique animée et garder uniquement la messagerie accessible (les autres écrans sont masqués).
+36. **Résumé obligatoire après chaque modification dans le terminal** : à chaque fois que l'assistant modifie le projet, il doit terminer par un petit résumé clair indiquant (1) ce qui a été changé, (2) si le travail est bien fait et vérifié (tests, aperçu), (3) si la sauvegarde `robocopy` vers `C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE` a bien été faite, (4) la version déployée. Ce résumé est exigé même pour les toutes petites modifications.
 
 ## SOMMAIRE
 

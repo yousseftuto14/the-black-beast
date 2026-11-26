@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.4.4', maintenance: false,
+      version: '1.4.5', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -227,14 +227,17 @@
   }
 
   function updateMaintEta(payload) {
-    const el = $('#maint-eta');
-    if (!el) return;
     const active = !!(payload && payload.maintenance);
-    if (!active) { el.classList.add('hidden'); return; }
-    const seconds = Number(payload.eta_seconds || 0);
+    const seconds = Number(payload && payload.eta_seconds || 0);
     const minutes = Math.ceil(seconds / 60);
-    el.textContent = seconds > 60 ? '≈ ' + minutes + ' min restantes' : (seconds > 0 ? '≈ bientôt terminé' : '≈ en cours');
-    el.classList.remove('hidden');
+    const text = seconds > 60 ? '≈ ' + minutes + ' min restantes' : (seconds > 0 ? '≈ bientôt terminé' : '≈ en cours');
+    ['#maint-eta', '#maint-eta-lock'].forEach(sel => {
+      const el = $(sel);
+      if (!el) return;
+      if (!active) { el.classList.add('hidden'); return; }
+      el.textContent = text;
+      el.classList.remove('hidden');
+    });
   }
 
   // Le propriétaire conserve l'interface pendant la maintenance : seul le
