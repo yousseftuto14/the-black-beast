@@ -219,3 +219,41 @@ def test_arena_antidote_delete_leave_and_clear(tmp_path, monkeypatch):
     assert c.get("/api/brackets").get_json() == []
 
     assert c.post("/api/brackets/admin/clear-all", json={}).status_code == 403
+
+
+
+def test_admin_cannot_kick_or_block_self(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    c.get("/api/online/state?nick=Youssef&after=0")
+    c.get("/api/online/state?nick=Ami&after=0")
+
+    blocked = c.post("/api/admin/kick", json={"admin": "Youssef", "nick": "Youssef"}, headers=headers)
+    assert blocked.status_code == 403, blocked.get_json()
+    assert "vous-meme" in blocked.get_json()["error"].lower() or "propre session" in blocked.get_json()["error"].lower()
+
+    blocked2 = c.post("/api/online/admin/kick", json={"admin": "Youssef", "target": "Youssef"}, headers=headers)
+    assert blocked2.status_code == 403
+    for action in ("ban", "mute"):
+        assert c.post("/api/online/admin/" + action, json={"admin": "Youssef", "target": "Youssef"}, headers=headers).status_code == 403
+
+    ok = c.post("/api/online/admin/kick", json={"admin": "Youssef", "target": "Ami"}, headers=headers)
+    assert ok.status_code == 200, ok.get_json()
+
+
+def test_presence_ping_refresh_and_reset(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    c.get("/api/online/state?nick=Ami&after=0")
+    assert c.post("/api/online/ping", json={"nick": "Ami"}).status_code == 200
+
+    r = c.post("/api/online/admin/presence/refresh", json={"admin": "Youssef"}, headers=headers)
+    assert r.status_code == 200, r.get_json()
+    assert r.get_json()["count"] >= 1
+    assert any(m["nick"] == "Ami" for m in r.get_json()["members"])
+
+    reset = c.post("/api/online/admin/presence/reset", json={"admin": "Youssef"}, headers=headers)
+    assert reset.status_code == 200
+    assert c.post("/api/online/admin/presence/refresh", json={}).status_code == 403

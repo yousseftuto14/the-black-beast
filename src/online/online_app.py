@@ -146,7 +146,15 @@ def _role_level(nick: str) -> int:
     return int(row["level"]) if row else 0
 
 
+def _is_self_target(actor: str, target: str) -> bool:
+    """Vrai si l'action administrative vise l'administrateur/développeur courant."""
+    a = str(actor or "").strip().lower()
+    t = str(target or "").strip().lower()
+    return bool(a and t and a == t)
+
+
 _MEMBER_SESSION_DAYS = 30
+PRESENCE_TTL = 45
 
 
 def _password_hash(password: str, salt: str) -> str:
@@ -1021,7 +1029,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.2.1", "maintenance": False}
+            manifest = {"version": "2.2.2", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1860,6 +1868,63 @@ def create_online_app() -> Any:
         conn.close()
         return jsonify({"ok": True})
 
+    @app.post("/api/online/ping")
+    def online_ping():
+        """Heartbeat léger : maintient la présence sans recharger le chat."""
+        nick = str((request.get_json(silent=True) or {}).get("nick", "")).strip()[:40]
+        if not nick:
+            return jsonify({"ok": True})
+        conn = _db()
+        if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
+            conn.close()
+            return jsonify({"error": "Ce pseudo est banni du serveur."}), 403
+        now = time.time()
+        row = conn.execute("SELECT first_seen FROM presence WHERE nick=?", (nick,)).fetchone()
+        first = (row["first_seen"] if row and row["first_seen"] else now)
+        conn.execute(
+            "INSERT INTO presence(nick,last_seen,first_seen) VALUES(?,?,?) "
+            "ON CONFLICT(nick) DO UPDATE SET last_seen=excluded.last_seen",
+            (nick, now, first)
+        )
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "at": now})
+
+    @app.post("/api/online/admin/presence/refresh")
+    def presence_refresh():
+        payload = request.get_json(silent=True) or {}
+        admin = str(payload.get("admin", "")).strip()
+        if not (_token_admin(request) or _role_level(admin) >= 4):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        now = time.time()
+        conn = _db()
+        rows = conn.execute(
+            "SELECT nick,last_seen,first_seen FROM presence WHERE last_seen>? ORDER BY last_seen DESC LIMIT 50",
+            (now - PRESENCE_TTL,)
+        ).fetchall()
+        conn.close()
+        members = [{
+            "nick": r["nick"],
+            "online": True,
+            "connected_at": time.strftime("%H:%M", time.localtime(r["first_seen"] or r["last_seen"])),
+            "connected_date": time.strftime("%d/%m/%Y", time.localtime(r["first_seen"] or r["last_seen"])),
+        } for r in rows]
+        return jsonify({"ok": True, "count": len(members), "members": members})
+
+    @app.post("/api/online/admin/presence/reset")
+    def presence_reset():
+        """Antidote : retire uniquement les présences périmées, sans toucher aux sessions."""
+        payload = request.get_json(silent=True) or {}
+        admin = str(payload.get("admin", "")).strip()
+        if not (_token_admin(request) or _role_level(admin) >= 4):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        conn = _db()
+        cur = conn.execute("DELETE FROM presence WHERE last_seen<?", (time.time() - PRESENCE_TTL,))
+        removed = cur.rowcount
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "removed": removed})
+
     @app.get("/api/online/state")
     def state():
         nick = str(request.args.get("nick", "")).strip()[:40]
@@ -1873,7 +1938,7 @@ def create_online_app() -> Any:
             previous = conn.execute(
                 "SELECT last_seen,first_seen FROM presence WHERE nick=?", (nick,)
             ).fetchone()
-            if previous and now - previous["last_seen"] <= 30:
+            if previous and now - previous["last_seen"] <= PRESENCE_TTL:
                 first_seen = previous["first_seen"] or previous["last_seen"]
             else:
                 # Nouvelle session après une absence.
@@ -1888,7 +1953,7 @@ def create_online_app() -> Any:
         members = []
         for row in conn.execute("SELECT nick,last_seen,first_seen FROM presence ORDER BY last_seen DESC LIMIT 50").fetchall():
             low = row["nick"].lower()
-            is_online = (now - row["last_seen"]) < 30
+            is_online = (now - row["last_seen"]) < PRESENCE_TTL
             first = row["first_seen"] or row["last_seen"]
             last_msg = conn.execute(
                 "SELECT MAX(created_at) FROM messages WHERE lower(nick)=?", (low,)
@@ -2038,6 +2103,8 @@ def create_online_app() -> Any:
         }.get(action, 5)
         if _role_level(admin) < required:
             return jsonify({"error": f"Grade {required} minimum requis pour « {action} »."}), 403
+        if action in ("kick", "ban", "mute") and _is_self_target(admin, target):
+            return jsonify({"error": "Vous ne pouvez pas effectuer cette action sur vous-même."}), 403
         conn = _db()
         low = target.lower()
         if action == "mute":
@@ -2054,6 +2121,9 @@ def create_online_app() -> Any:
         elif action == "unban":
             conn.execute("DELETE FROM bans WHERE nick=?", (low,))
             result = {"ok": True, "action": "unban", "target": target}
+        elif action == "kick":
+            conn.execute("DELETE FROM presence WHERE lower(nick)=?", (low,))
+            result = {"ok": True, "action": "kick", "target": target}
         elif action in ("promote", "demote"):
             # Promotion réservée à l'administrateur, maximum Chef IV (4) :
             # jamais de création d'administrateur (5). Rétrogradation = un grade à la fois.
@@ -2598,7 +2668,7 @@ def create_online_app() -> Any:
             return jsonify({"error": error}), 403
         conn = _db()
         members = conn.execute("SELECT COUNT(*) FROM presence").fetchone()[0]
-        online = conn.execute("SELECT COUNT(*) FROM presence WHERE last_seen>?", (time.time() - 30,)).fetchone()[0]
+        online = conn.execute("SELECT COUNT(*) FROM presence WHERE last_seen>?", (time.time() - PRESENCE_TTL,)).fetchone()[0]
         messages = conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
         archived = conn.execute("SELECT COUNT(*) FROM messages WHERE is_archived=1").fetchone()[0]
         tournaments = conn.execute("SELECT COUNT(*) FROM tournaments").fetchone()[0]
@@ -2612,7 +2682,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.2.1",
+            "version": "2.2.2",
         })
 
     @app.get("/api/admin/members")
@@ -2628,7 +2698,7 @@ def create_online_app() -> Any:
             low = row["nick"].lower()
             result.append({
                 "nick": row["nick"], "level": _role_level(row["nick"]),
-                "online": (now - row["last_seen"]) < 30,
+                "online": (now - row["last_seen"]) < PRESENCE_TTL,
                 "secondsAgo": int(now - row["last_seen"]),
                 "muted": bool(conn.execute("SELECT 1 FROM mutes WHERE nick=? AND until>?", (low, now)).fetchone()),
                 "banned": bool(conn.execute("SELECT 1 FROM bans WHERE nick=?", (low,)).fetchone()),
@@ -2719,7 +2789,10 @@ def create_online_app() -> Any:
         error = _check_admin(str(payload.get("admin", "")))
         if error:
             return jsonify({"error": error}), 403
+        actor = str(payload.get("admin", "")).strip()
         nick = str(payload.get("nick", "")).strip().lower()
+        if _is_self_target(actor, nick):
+            return jsonify({"error": "Vous ne pouvez pas expulser votre propre session."}), 403
         conn = _db()
         conn.execute("DELETE FROM presence WHERE lower(nick)=?", (nick,))
         conn.commit()

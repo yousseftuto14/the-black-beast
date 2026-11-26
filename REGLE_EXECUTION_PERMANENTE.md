@@ -70,6 +70,10 @@ Le bandeau de maintenance affiche uniquement « The Golden Beast est en maintena
 
 À chaque ajout de fonction, de données ou de contrôle (arène, tournoi, deck, message, compte), fournir **dans le même lot** le contrôle de suppression ou de réinitialisation correspondant, accessible dans le mode développeur, puis l'inscrire dans `DOCUMENTATION_TOTALE.md` et dans `MEMOIRE_CONVERSATIONS.md`. Exemple appliqué : les arènes ont désormais « 11 — ARÈNES (ANTIDOTE) » avec suppression d'une arène, retrait d'un joueur et effacement global. Aucun élément non ciblé ne bouge : le remède ne doit jamais devenir un nouveau poison.
 
+## Auto-protection de l'administrateur
+
+Aucune action de retrait (Kick, Ban, Mute) ne peut viser l'administrateur ou le développeur courant, ni côté interface ni côté API. La vérification est insensible à la casse et s'applique à toutes les routes administratives concernées. Le blocage doit toujours renvoyer un message clair. La présence en ligne est maintenue par un heartbeat régulier ; tout contrôle de présence ajouté doit pouvoir être actualisé et réinitialisé proprement, sans toucher aux sessions des autres membres.
+
 ---
 
 Règle permanente — ne jamais la contourner, même pour une petite demande.

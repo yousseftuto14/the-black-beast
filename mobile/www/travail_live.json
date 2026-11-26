@@ -1,6 +1,6 @@
 {
-  "tache": "Mise a jour visuelle, meta et antidote - v2.2.1",
-  "detail": "Termine : theme blanc casse reposant, titre Tableau de bord calligraphie propre, bandeau maintenance anime, decks sobres et strategies expliquees avec la meta de novembre 2026, blocs 9 decks compactes et courbe decalee, grille centree sans recouvrement, antidotes de suppression des arenes dans le mode developpeur, page A propos avec embleme dore. 44 tests verts, 0 erreur console, local et Render en 2.2.1/build 86.",
+  "tache": "Auto-protection admin et presence fiable - v2.2.2",
+  "detail": "Termine : blocage serveur et interface du self-kick/self-ban/self-mute, heartbeat 10 s avec TTL 45 s, point vert et pseudo en direct partout, carte developpeur 12 PRESENCE EN LIGNE avec actualisation/reinitialisation/retrait. 46 tests verts, local et Render en 2.2.2/build 87.",
   "statut": "terminé",
   "date": "2026-11-27"
 }

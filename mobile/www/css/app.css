@@ -1072,3 +1072,9 @@ body.on-decks #deck-builder.vertical { margin-left: auto; margin-right: auto; }
 /* Antidote : outils de suppression développeur */
 .antidote-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .antidote-row .btn.danger { font-size: 10px; }
+/* Présence en direct : point vert + pseudo */
+.presence-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #94a3b8; box-shadow: 0 0 0 0 rgba(148,163,184,.5); vertical-align: middle; }
+.presence-dot.online { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.18); animation: maintBlink 1.6s ease-out infinite; }
+.dev-presence-item { display: inline-flex; align-items: center; gap: 2px; padding: 4px 9px; border-radius: 99px; border: 1px solid rgba(18,146,74,.35); background: rgba(230,247,236,.8); font-size: 10px; font-weight: 700; color: #0d6b37; }
+.dev-presence-item small { font-weight: 500; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .presence-dot.online { animation: none; } }

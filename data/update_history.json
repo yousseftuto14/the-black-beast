@@ -717,5 +717,13 @@
       "Stratégies expliquées avec la méta actuelle",
       "Outils de suppression des arènes pour le développeur"
     ]
+  },
+  {
+    "version": "2.2.2",
+    "date": "2026-11-27",
+    "notes": [
+      "Securite renforcee : un administrateur ne peut plus agir sur sa propre session",
+      "Presence en direct plus fiable avec point vert et pseudo"
+    ]
   }
 ]

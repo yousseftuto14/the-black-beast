@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.1', maintenance: false,
+      version: '2.2.2', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -189,6 +189,8 @@
     renderDeckBuilder();
     renderStrategyGuide();
     startPolling();
+    presencePing();
+    setInterval(presencePing, 10000);
     checkMaintenance();
     setInterval(checkMaintenance, 10000);
     const tickClock = () => {
@@ -1621,6 +1623,15 @@
 
   /* ---------- Connexion par email (lien magique) et Google (prêt à l'emploi) ---------- */
   let pendingResetTicket = '';
+  async function presencePing() {
+    if (!state.nickname) return;
+    try {
+      await fetch(serverBase().replace(/\/$/, '') + '/api/online/ping', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nick: state.nickname })
+      });
+    } catch (e) { /* hors ligne : le prochain battement réessaiera */ }
+  }
   function applyAuthSession(data, message) {
     state.memberToken = data.token;
     state.nickname = data.nick;
@@ -1632,6 +1643,7 @@
     paintMemberSession();
     toast(message || 'Connexion réussie.');
     poll();
+    presencePing();
   }
 
   async function loadAuthConfig() {
@@ -2076,13 +2088,19 @@
   function renderLiveJoins() {
     const box = $('#dev-live-joins');
     if (!box || (state.devRole !== 'owner' && !(state.you && state.you.admin))) return;
-    box.innerHTML = state.liveJoins.length ? state.liveJoins.map(j => `
-      <div class="admin-row"><div><b>${esc(j.nick)}</b><br><small>${new Date(j.at).toLocaleTimeString('fr-FR')}</small></div>
+    box.innerHTML = state.liveJoins.length ? state.liveJoins.map(j => {
+      const self = String(j.nick || '').toLowerCase() === String(state.nickname || '').toLowerCase();
+      return `<div class="admin-row"><div><span class="presence-dot online"></span><b>${esc(j.nick)}</b><br><small>${new Date(j.at).toLocaleTimeString('fr-FR')}</small></div>
+        ${self ? '<span class="badge green">Votre session — retrait désactivé</span>' : `
         <button class="btn tiny" data-lj="mute" data-n="${esc(j.nick)}">Mute</button>
         <button class="btn tiny" data-lj="kick" data-n="${esc(j.nick)}">Kick</button>
-        <button class="btn tiny danger" data-lj="ban" data-n="${esc(j.nick)}">Ban</button></div>`).join('')
+        <button class="btn tiny danger" data-lj="ban" data-n="${esc(j.nick)}">Ban</button>`}</div>`;
+    }).join('')
       : '<small>En attente de connexions…</small>';
     box.querySelectorAll('[data-lj]').forEach(b => b.addEventListener('click', async () => {
+      if (String(b.dataset.n || '').toLowerCase() === String(state.nickname || '').toLowerCase()) {
+        return toast('Vous ne pouvez pas agir sur votre propre session.');
+      }
       try {
         await api('/api/online/admin/' + b.dataset.lj, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -2093,6 +2111,56 @@
       } catch (e) { toast(e.message); }
     }));
   }
+
+  /* ---------- Présence en direct (contrôle développeur + antidote) ---------- */
+  async function renderDevPresence() {
+    const box = $('#dev-presence-list');
+    if (!box) return;
+    if (!(state.devRole === 'owner' || (state.you && state.you.admin))) {
+      box.innerHTML = '<small>Réservé au développeur.</small>';
+      return;
+    }
+    try {
+      const d = await api('/api/online/admin/presence/refresh', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin: state.nickname })
+      });
+      box.innerHTML = d.count ? d.members.map(m => `
+        <span class="dev-presence-item"><span class="presence-dot online"></span>${esc(m.nick)}
+          <small>${esc(m.connected_date || '')} ${esc(m.connected_at || '')}</small></span>`).join('')
+        : '<small>Aucun membre en ligne.</small>';
+    } catch (e) { box.textContent = e.message; }
+  }
+  const btnPresRefresh = $('#dev-presence-refresh');
+  if (btnPresRefresh) btnPresRefresh.addEventListener('click', () => { renderDevPresence(); toast('Présence actualisée.'); });
+  const btnPresReset = $('#dev-presence-reset');
+  if (btnPresReset) btnPresReset.addEventListener('click', async () => {
+    try {
+      const d = await api('/api/online/admin/presence/reset', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin: state.nickname })
+      });
+      toast('Présence réinitialisée : ' + d.removed + ' entrée(s) périmée(s).');
+      renderDevPresence();
+    } catch (e) { toast(e.message); }
+  });
+  const btnPresRemove = $('#dev-presence-remove');
+  if (btnPresRemove) btnPresRemove.addEventListener('click', async () => {
+    const target = ($('#dev-presence-nick') || {}).value.trim();
+    if (!target) return toast('Indiquez le pseudo à retirer.');
+    if (target.toLowerCase() === String(state.nickname || '').toLowerCase()) {
+      return toast('Vous ne pouvez pas retirer votre propre session.');
+    }
+    try {
+      await api('/api/online/admin/kick', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin: state.nickname, target })
+      });
+      toast('Membre retiré : ' + target);
+      $('#dev-presence-nick').value = '';
+      renderDevPresence(); poll();
+    } catch (e) { toast(e.message); }
+  });
 
   async function renderResetRequests() {
     const box = $('#dev-reset-requests');
@@ -2183,6 +2251,10 @@
       renderShareRequests();
       renderResetRequests();
       renderAmrLeague();
+      if (Date.now() - (state.presenceChecked || 0) > 8000) {
+        state.presenceChecked = Date.now();
+        renderDevPresence();
+      }
       state.maintenance = !!data.maintenance;
       const adminMenu = $('#chat-admin');
       if (adminMenu) adminMenu.classList.remove('hidden');

@@ -777,3 +777,23 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 - Deux corrections nécessaires après la restauration v2.1.6 : `android.useAndroidX=true` dans `gradle.properties` et `buildFeatures { buildConfig = true }` dans `build.gradle` (sans cela, `BuildConfig.VERSION_NAME` ne compile pas).
 - `scripts/build_apk.ps1` interrompt désormais la copie si Gradle échoue (auparavant il copiait un APK périmé sous le nouveau nom).
 - APK copié dans `downloads/app.apk` et `deploy_ready/downloads/app.apk` ; commit `0a8a87d` poussé ; fichier servi par Render vérifié byte pour byte identique à l'APK compilé.
+
+---
+
+## 2026-11-27 — Auto-protection admin et présence fiable (v2.2.2)
+
+### Demandes
+- Empêcher totalement l'administrateur de se kick, se ban ou se mute lui-même (interface + backend), avec retour clair, sans toucher aux actions sur les autres membres.
+- Afficher en temps réel un point vert et le pseudo de connexion partout où la présence est visible ; fiabiliser heartbeat/session pour éviter les déconnexions fantômes.
+- Ajouter un contrôle développeur dédié à la présence (actualiser / réinitialiser / retirer un membre), conformément à la règle antidote.
+
+### Actions
+- Backend : helper `_is_self_target` ; blocage 403 sur `/api/admin/kick` et sur `kick`/`ban`/`mute` dans `/api/online/admin/<action>` ; implémentation du branche `kick` qui manquait.
+- Présence : constante `PRESENCE_TTL = 45`, endpoint léger `/api/online/ping` appelé toutes les 10 s par l'application ; carte développeur « 12 — PRÉSENCE EN LIGNE » avec `/api/online/admin/presence/refresh` et `/presence/reset` (retrait des seules entrées périmées).
+- Interface : point vert + pseudo dans la console admin, les connexions en direct et le nouveau panneau ; boutons Kick/Ban/Mute masqués sur la propre session (double garde-fou client + serveur).
+- Documentation : règle 98 dans `DOCUMENTATION_TOTALE.md`, section « Auto-protection de l'administrateur » dans `REGLE_EXECUTION_PERMANENTE.md`.
+- Version : **2.2.2 (build 87), versionCode 78**, `noticeId` régénéré, cache SW `blackbeast-v2.2.2`.
+
+### Vérifications
+- `pytest` : **46 tests verts** (dont auto-kick et présence) ; `node --check app.js/admin.js`, `py_compile` OK.
+- Immobilisme : aucun élément non ciblé déplacé ; seules les zones de présence et le nouveau panneau ont changé.

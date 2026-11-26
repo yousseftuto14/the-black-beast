@@ -182,17 +182,18 @@
   async function loadMembers() {
     try {
       const list = await api('/api/admin/members?' + qs());
+      const isSelf = m => String(m.nick || '').toLowerCase() === String(admin || '').toLowerCase();
       const label = { 0: 'Membre', 1: 'Chef I', 2: 'Chef II', 3: 'Chef III', 4: 'Chef IV', 5: 'Admin' };
       $('#members-body').innerHTML = list.length ? list.map(m => `
-        <tr><td><b>${esc(m.nick)}</b></td>
+        <tr><td><span class="presence-dot ${m.online ? 'online' : ''}" title="${m.online ? 'En ligne' : 'Hors ligne'}"></span><b>${esc(m.nick)}</b></td>
           <td><span class="badge ${m.level === 5 ? 'gold' : m.level > 0 ? 'green' : ''}">${label[m.level] || 'Membre'}</span></td>
           <td>${m.banned ? '<span class="badge red">Banni</span>' : m.online ? '<span class="badge green">En ligne</span>' : '<span class="badge">Vu ' + m.secondsAgo + 's</span>'} ${m.muted ? '<span class="badge red">Mute</span>' : ''}</td>
           <td>
-            <button class="btn small" data-a="mute" data-n="${esc(m.nick)}">Mute</button>
+            ${isSelf ? '' : `<button class="btn small" data-a="mute" data-n="${esc(m.nick)}">Mute</button>`}
             <button class="btn small" data-a="unmute" data-n="${esc(m.nick)}">Unmute</button>
-            <button class="btn small danger" data-a="ban" data-n="${esc(m.nick)}">Ban</button>
+            ${isSelf ? '' : `<button class="btn small danger" data-a="ban" data-n="${esc(m.nick)}">Ban</button>`}
             <button class="btn small" data-a="unban" data-n="${esc(m.nick)}">Unban</button>
-            <button class="btn small" data-a="kick" data-n="${esc(m.nick)}">Kick</button>
+            ${isSelf ? '' : `<button class="btn small" data-a="kick" data-n="${esc(m.nick)}">Kick</button>`}
           </td></tr>`).join('') : '<tr><td colspan="4">Aucun membre.</td></tr>';
       $$('#members-body button').forEach(b => b.addEventListener('click', async () => {
         const action = b.dataset.a, nick = b.dataset.n;
