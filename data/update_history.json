@@ -485,5 +485,14 @@
       "Trois ambiances musicales et annonce calligraphiee",
       "Diffusion console et manuel de reprise"
     ]
+  },
+  {
+    "version": "1.8.9",
+    "date": "2026-11-26",
+    "notes": [
+      "Son de suspense avant la mise a jour",
+      "Grille du deck fixe pendant le defilement",
+      "Selecteur de cartes compact comme Clash Royale"
+    ]
   }
 ]

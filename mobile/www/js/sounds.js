@@ -62,13 +62,24 @@
     note(1568, 0.035, c.currentTime + 0.012, 'sine', 0.014);
   }
 
-  /* Son de mise à jour : deux notes montantes, type « ting ». */
+  /* Petit motif de suspense : une mise à jour arrive, on attire l'attention. */
+  function suspense() {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime;
+    note(392, 0.22, t, 'triangle', 0.05);
+    note(466, 0.22, t + 0.16, 'triangle', 0.05);
+    note(554, 0.28, t + 0.32, 'triangle', 0.05);
+  }
+
+  /* Son de mise à jour : suspense puis la sonorité de base « ting ». */
   function update() {
     if (!sfxOn) return;
     const c = ensure(); if (!c) return;
-    note(1318, 0.14, c.currentTime, 'sine', 0.09);
-    note(1760, 0.22, c.currentTime + 0.085, 'sine', 0.085);
-    note(2093, 0.30, c.currentTime + 0.17, 'triangle', 0.03);
+    suspense();
+    const t = c.currentTime + 0.5;
+    note(1318, 0.14, t, 'sine', 0.09);
+    note(1760, 0.22, t + 0.085, 'sine', 0.085);
+    note(2093, 0.30, t + 0.17, 'triangle', 0.03);
   }
 
   /* Alerte « mise à jour terminée » : 3 signaux avec la même sonorité, sans toucher
@@ -76,7 +87,8 @@
   function updateDone() {
     if (!sfxOn) return;
     const c = ensure(); if (!c) return;
-    const base = c.currentTime;
+    suspense();
+    const base = c.currentTime + 0.5;
     for (let i = 0; i < 3; i++) {
       const t = base + i * 0.62;
       note(1318, 0.13, t, 'sine', 0.085);

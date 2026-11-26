@@ -1,13 +1,13 @@
 {
-  "version": "1.8.8",
-  "build": 58,
+  "version": "1.8.9",
+  "build": 59,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "AMR en temps reel avec resultats et liaisons",
-    "Trois ambiances musicales et annonce calligraphiee",
-    "Diffusion console et manuel de reprise"
+    "Son de suspense avant la mise a jour",
+    "Grille du deck fixe pendant le defilement",
+    "Selecteur de cartes compact comme Clash Royale"
   ]
 }

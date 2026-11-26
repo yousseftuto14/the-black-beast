@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.8.8', maintenance: false,
+      version: '1.8.9', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -492,6 +492,7 @@
   /* ---------- Navigation ---------- */
   function go(name) {
     $$('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === name));
+    document.body.classList.toggle('on-decks', name === 'decks');
     $$('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.go === name));
     window.scrollTo(0, 0);
     if (name === 'online') startPolling();
@@ -1582,7 +1583,17 @@
       if (!res.ok) return;
       state = await res.json();
     } catch (e) { return; }
-    const players = state.players || [], matches = state.matches || [];
+    const players = state.players || [];
+    const matches = (state.matches && state.matches.length) ? state.matches : [
+      { id: 'b1', round: 'Barrages', a: '', b: '', winner: '', score: '' },
+      { id: 'q1', round: 'Quarts', a: '', b: '', winner: '', score: '' },
+      { id: 'q2', round: 'Quarts', a: '', b: '', winner: '', score: '' },
+      { id: 'q3', round: 'Quarts', a: '', b: '', winner: '', score: '' },
+      { id: 'q4', round: 'Quarts', a: '', b: '', winner: '', score: '' },
+      { id: 's1', round: 'Demi-finales', a: '', b: '', winner: '', score: '' },
+      { id: 's2', round: 'Demi-finales', a: '', b: '', winner: '', score: '' },
+      { id: 'f1', round: 'Finale 👑', a: '', b: '', winner: '', score: '' }
+    ];
     standings.innerHTML = players.length
       ? players.map((p, i) => `<span class="amr-chip">${i + 1}. ${esc(p.nick)} · ${p.points || 0} pts${p.tag ? ' · ' + esc(p.tag) : ''}</span>`).join('')
       : '<small>Aucun joueur inscrit pour le moment.</small>';

@@ -267,6 +267,14 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Règles 70 et 71 ajoutées à la MD.
 - Version publique : **1.8.8 (build 58)**.
 
+### Suite — suspense sonore, bracket vide et grille fixe (même session)
+
+**Actions**
+- `sounds.js` : `suspense()` (392→466→554 Hz) joué avant le « ting » de base dans `update()` et `updateDone()`.
+- `app.js` : bracket AMR affiche un squelette complet même sans joueur inscrit.
+- `app.js` / `app.css` : classe `body.on-decks` ; grille du deck `position: fixed` pendant le défilement ; sélecteur compact 8 colonnes, images seules. Règles 70/71 mises à jour.
+- Version publique : **1.8.9 (build 59)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.
