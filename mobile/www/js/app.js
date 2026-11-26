@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.0.0', maintenance: false,
+      version: '2.0.1', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -29,6 +29,8 @@
     wizard: [],
     wizardIndex: 0,
     liveJoins: [],
+    generated: [],
+    swapTarget: null,
     lang: localStorage.getItem('cr_lang') || 'fr',
     deviceId: localStorage.getItem('cr_device_id') || (function () {
       const v = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -1146,6 +1148,110 @@
     if (c.evo && info.evo) return `${c.key}_evo.png`;
     return `${c.key}.png`;
   }
+  const frName = k => (window.CR_FR || {})[k] || (window.CR_FR || {})[E.baseKey(k)] ||
+    String(k).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  function deckLinkFor(cards) {
+    const ids = cards.map(c => (D.catalog || []).find(x => E.baseKey(E.key(x.name)) === E.baseKey(c.key)))
+      .filter(Boolean).map(x => x.id);
+    return 'https://link.clashroyale.com/deck/fr?deck=' + ids.join(';');
+  }
+  function renderGenerated() {
+    const box = $('#decks-results');
+    if (!box) return;
+    const decks = state.generated || [];
+    if (!decks.length) { box.innerHTML = ''; return; }
+    box.innerHTML = decks.map((d, i) => {
+      const sorted = d.cards.slice().sort((a, b) => E.elixir(a.key) - E.elixir(b.key));
+      const link = deckLinkFor(d.cards);
+      const avg = d.cards.reduce((s, c) => s + E.elixir(c.key), 0) / d.cards.length;
+      const curve = [1, 2, 3, 4, 5, 6, 7, 8].map(n =>
+        `<span style="height:${Math.max(5, sorted.filter(x => E.elixir(x.key) === n).length * 20)}px"></span>`).join('');
+      return `<div class="deck-card pro">
+        <div class="deck-hero">
+          <div class="deck-rank">${i + 1}</div>
+          <div class="deck-title"><b>${esc(d.name)}</b><small>${d.cards.length} cartes · ${avg.toFixed(2)} élixir moyen</small></div>
+          <div class="deck-grade">${d.score}<small>/100</small></div>
+          <button class="btn tiny danger" data-del-deck="${i}" title="Supprimer ce deck">✕</button>
+        </div>
+        <div class="deck-cards-grid">${sorted.map(c => `
+          <div class="dc" data-swap="${i}|${d.cards.indexOf(c)}" title="Cliquer pour remplacer ${esc(frName(c.key))}">
+            <img src="assets/cards/${iconFor(c)}" alt="${esc(frName(c.key))}" onerror="this.src='assets/cards/${c.key}.png';this.onerror=null">
+            <span>${E.elixir(c.key)}</span><b>${esc(frName(c.key))}</b></div>`).join('')}</div>
+        <div class="deck-curve">${curve}</div>
+        <p class="deck-plan">${esc(d.plan)}</p>
+        <details class="deck-details"><summary>📋 Détails, synergies et conseils</summary>
+          <div class="deck-section">SYNERGIES</div>
+          ${(d.synergies || []).map(s => `<div class="advice"><i class="pill green">+</i>${esc(s)}</div>`).join('')}
+          <div class="deck-section">FAIBLESSES</div>
+          ${(d.weaknesses || []).map(s => `<div class="advice"><i class="pill red">!</i>${esc(s)}</div>`).join('')}
+          <div class="deck-section">JUSTIFICATION DES 8 CARTES</div>
+          ${(d.detailed || []).map(s => `<div class="advice"><i>·</i>${esc(s)}</div>`).join('')}
+        </details>
+        <div class="deck-actions">
+          <button class="btn tiny primary" data-deeplink="${link}">Ouvrir dans Clash Royale</button>
+          <button class="btn tiny" data-copy-deck="${link}">Copier le lien</button>
+          <img class="deck-qr" src="${serverBase()}/api/deck/qr?url=${encodeURIComponent(link)}" alt="QR code du deck">
+        </div>
+      </div>`;
+    }).join('');
+    box.querySelectorAll('[data-del-deck]').forEach(b => b.addEventListener('click', () => {
+      state.generated.splice(Number(b.dataset.delDeck), 1);
+      renderGenerated();
+      toast('Deck supprimé.');
+    }));
+    box.querySelectorAll('[data-deeplink]').forEach(b => b.addEventListener('click', () => window.open(b.dataset.deeplink, '_blank')));
+    box.querySelectorAll('[data-copy-deck]').forEach(b => b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copyDeck); toast('Lien du deck copié.'); }
+      catch (e) { window.prompt('Copiez le lien :', b.dataset.copyDeck); }
+    }));
+    box.querySelectorAll('[data-swap]').forEach(b => b.addEventListener('click', () => {
+      const parts = b.dataset.swap.split('|');
+      openSwap(Number(parts[0]), Number(parts[1]));
+    }));
+  }
+  function openSwap(di, ci) {
+    const modal = $('#swap-modal');
+    if (!modal) return;
+    state.swapTarget = { di, ci };
+    const list = $('#swap-list');
+    const q = (($('#swap-search') || {}).value || '').trim().toLowerCase();
+    const seen = new Set();
+    const items = (D.catalog || []).filter(c => {
+      const k = E.key(c.name);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return !q || frName(k).toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
+    }).slice(0, 200);
+    if (list) list.innerHTML = items.map(c => {
+      const k = E.key(c.name);
+      return `<button data-pick-card="${k}"><img src="assets/cards/${k}.png" alt="" onerror="this.style.display='none'"><span>${esc(frName(k))}</span><small>${E.elixir(k)} el</small></button>`;
+    }).join('') || '<div class="empty">Aucune carte trouvée.</div>';
+    modal.classList.remove('hidden');
+  }
+  const swapClose = $('#swap-close');
+  if (swapClose) swapClose.addEventListener('click', () => $('#swap-modal').classList.add('hidden'));
+  const swapSearch = $('#swap-search');
+  if (swapSearch) swapSearch.addEventListener('input', () => {
+    if (state.swapTarget) openSwap(state.swapTarget.di, state.swapTarget.ci);
+  });
+  const swapList = $('#swap-list');
+  if (swapList) swapList.addEventListener('click', e => {
+    const b = e.target.closest('[data-pick-card]');
+    if (!b || !state.swapTarget) return;
+    const { di, ci } = state.swapTarget;
+    const k = b.dataset.pickCard;
+    const cat = (D.catalog || []).find(x => E.key(x.name) === k) || {};
+    if (state.generated && state.generated[di]) {
+      state.generated[di].cards[ci] = {
+        key: k, name: frName(k), level: 16,
+        evo: false, hero: false
+      };
+    }
+    $('#swap-modal').classList.add('hidden');
+    renderGenerated();
+    toast('Carte remplacée : ' + frName(k));
+  });
+
   function doGenerate() {
     const box = $('#decks-results');
     box.innerHTML = '<div class="card"><span class="spinner"></span> Génération des decks…</div>';
@@ -1155,55 +1261,10 @@
         lock: splitList($('#lock-input').value),
         exclude: splitList($('#exclude-input').value),
         strategy: $('#strategy-select').value,
-        count: 3
+        count: 9
       });
-      const deckLinks = decks.map(d => {
-        const ids = d.cards.map(c => {
-          const cat = (D.catalog || []).find(x => E.key(x.name) === c.key);
-          return cat ? cat.id : null;
-        }).filter(Boolean);
-        return 'https://link.clashroyale.com/deck/fr?deck=' + ids.join(';');
-      });
-      box.innerHTML = decks.map((d, i) => {
-        const sorted = d.cards.slice().sort((a, b) => E.elixir(a.key) - E.elixir(b.key));
-        const curve = [1, 2, 3, 4, 5, 6, 7, 8].map(n => {
-          const count = sorted.filter(x => E.elixir(x.key) === n).length;
-          return `<span style="height:${Math.max(5, count * 20)}px"></span>`;
-        }).join('');
-        return `<div class="deck-card pro">
-          <div class="deck-hero">
-            <div class="deck-rank">${i + 1}</div>
-            <div class="deck-title"><b>${esc(d.name)}</b><small>${d.cards.length} cartes · ${d.avg.toFixed(2)} élixir moyen</small></div>
-            <div class="deck-grade">${d.score}<small>/100</small></div>
-          </div>
-          <div class="deck-cards-grid">${sorted.map(c => `
-            <div class="dc"><img src="assets/cards/${iconFor(c)}" alt="${esc(c.name)}" onerror="this.src='assets/cards/${c.key}.png';this.onerror=null">
-              <span>${E.elixir(c.key)}</span><b>${esc(c.name)}</b></div>`).join('')}</div>
-          <div class="deck-curve">${curve}</div>
-          <p class="deck-plan">${esc(d.plan)}</p>
-          <details class="deck-details"><summary>📋 Détails, synergies et conseils</summary>
-            <div class="deck-section">SYNERGIES</div>
-            ${(d.synergies || []).map(s => `<div class="advice"><i class="pill green">+</i>${esc(s)}</div>`).join('')}
-            <div class="deck-section">FAIBLESSES</div>
-            ${(d.weaknesses || []).map(s => `<div class="advice"><i class="pill red">!</i>${esc(s)}</div>`).join('')}
-            <div class="deck-section">JUSTIFICATION DES 8 CARTES</div>
-            ${(d.detailed || []).map(s => `<div class="advice"><i>·</i>${esc(s)}</div>`).join('')}
-            ${d.skillNote ? `<div class="deck-section">NIVEAU DE JEU</div><div class="deck-plan">${esc(d.skillNote)}</div>` : ''}
-          </details>
-          <div class="deck-actions">
-            <button class="btn tiny primary" data-deeplink="${deckLinks[i]}">Ouvrir dans Clash Royale</button>
-            <button class="btn tiny" data-copy-deck="${deckLinks[i]}">Copier le lien</button>
-            <img class="deck-qr" src="${serverBase()}/api/deck/qr?url=${encodeURIComponent(deckLinks[i])}" alt="QR code du deck">
-          </div>
-        </div>`;
-      }).join('');
-      box.querySelectorAll('[data-deeplink]').forEach(b => b.addEventListener('click', () => {
-        window.open(b.dataset.deeplink, '_blank');
-      }));
-      box.querySelectorAll('[data-copy-deck]').forEach(b => b.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(b.dataset.copyDeck); toast('Lien du deck copié.'); }
-        catch (e) { window.prompt('Copiez le lien :', b.dataset.copyDeck); }
-      }));
+      state.generated = decks;
+      renderGenerated();
     } catch (e) {
       box.innerHTML = `<div class="card"><div class="advice"><i class="pill red">!</i>${esc(e.message)}</div></div>`;
     }

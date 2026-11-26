@@ -357,6 +357,16 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Règles 75 et 76 ajoutées à la MD.
 - Version publique : **2.0.0 (build 69)**.
 
+### Suite — 9 decks modifiables et noms français officiels (même session)
+
+**Demandes** : 9 decks au lieu de 3, supprimer un deck, remplacer une carte, noms de cartes en français corrects.
+**Actions**
+- `scripts/refresh_french.py` : récupère les 123 noms depuis l'API officielle (`locale=fr`, token de `.env`) et réécrit `mobile/www/js/french.js`.
+- `app.js` : `state.generated`, `count: 9`, `renderGenerated()` (suppression ✕, grille 4×2 avec `frName()`, courbe, détails repliables, liens/QR recalculés), `openSwap()` et modale `#swap-modal` avec recherche.
+- `index.html` / `app.css` : modale de remplacement et style dédié.
+- Règle 76 mise à jour.
+- Version publique : **2.0.1 (build 70)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

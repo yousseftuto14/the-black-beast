@@ -1,13 +1,13 @@
 {
-  "version": "2.0.0",
-  "build": 69,
+  "version": "2.0.1",
+  "build": 70,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Commandes totales sur la messagerie",
-    "Refonte graphique des decks generes",
-    "Presentation compacte et professionnelle"
+    "Neuf decks generes et modifiables",
+    "Remplacement de cartes et suppression de decks",
+    "Noms de cartes francais depuis l API officielle"
   ]
 }

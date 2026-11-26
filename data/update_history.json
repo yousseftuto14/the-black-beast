@@ -575,5 +575,14 @@
       "Refonte graphique des decks generes",
       "Presentation compacte et professionnelle"
     ]
+  },
+  {
+    "version": "2.0.1",
+    "date": "2026-11-26",
+    "notes": [
+      "Neuf decks generes et modifiables",
+      "Remplacement de cartes et suppression de decks",
+      "Noms de cartes francais depuis l API officielle"
+    ]
   }
 ]

@@ -420,7 +420,7 @@
             <div id="wizard-suggestions"></div>
           </div>
           <div id="strategy-guide" class="strategy-guide" data-no-i18n></div>
-          <button class="btn primary wide" id="btn-generate">Générer 3 decks</button>
+          <button class="btn primary wide" id="btn-generate">Générer 9 decks</button>
         </div>
         <div id="decks-results" data-no-i18n></div>
       </section>
@@ -695,6 +695,14 @@
       <button data-go="online"><span>👥</span>En ligne</button>
       <button data-go="about"><span>⭐</span>À propos</button>
     </nav>
+  </div>
+
+  <div id="swap-modal" class="swap-modal hidden">
+    <div class="swap-box">
+      <div class="swap-head"><b>Remplacer une carte</b><button id="swap-close" title="Fermer">✕</button></div>
+      <input id="swap-search" type="text" placeholder="Rechercher une carte en français…">
+      <div id="swap-list" class="swap-list"></div>
+    </div>
   </div>
 
   <button id="bot-fab" class="bot-fab" title="Guide THE BLACK BEAST">🤖 Guide</button>

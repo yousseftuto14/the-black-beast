@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.0.0 (build 69).**
+> **Version courante : 2.0.1 (build 70).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -116,7 +116,7 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 
 75. **Commandes totales dans la console admin** : un panneau « 🛡️ Commandes totales » regroupe tous les pouvoirs du développeur sur la messagerie : supprimer un message par son ID (`POST /api/online/admin/delete`), supprimer **tous** les messages avec confirmation explicite (`POST /api/online/admin/delete-all`) et archiver tous les messages (`POST /api/online/admin/archive-all`). Toutes ces actions exigent le grade 5 ou le jeton développeur. Aucune suppression ne se fait sans confirmation.
 
-76. **Présentation professionnelle des decks générés** : chaque deck est une carte dorée avec en-tête (rang, nom, élixir moyen, note /100), grille de 8 cartes en 4 × 2 (image pleine, pastille d'élixir, nom tronqué proprement), mini-courbe d'élixir, plan de jeu en une phrase, et détails (synergies, faiblesses, justification, niveau) dans un bloc repliable. Actions : ouverture dans Clash Royale, copie du lien et QR code. Aucun long mur de texte permanent : l'ensemble reste compact, clair et élégant.
+76. **Présentation professionnelle des decks générés** : le bouton génère **9 decks** modifiables. Chaque deck est une carte dorée avec en-tête (rang, nom, élixir moyen, note /100, bouton ✕ de suppression), grille de 8 cartes en 4 × 2 (image pleine, pastille d'élixir, **nom français complet**), mini-courbe d'élixir, plan de jeu en une phrase et détails repliables. Cliquer sur une carte ouvre un sélecteur avec recherche pour la **remplacer** ; la suppression d'un deck est immédiate. Les noms français viennent de l'API officielle Clash Royale (`locale=fr`, script `scripts/refresh_french.py`, `js/french.js`) avec repli sur la base du nom. Actions : ouverture dans Clash Royale, copie du lien et QR code recalculés après modification.
 
 ## SOMMAIRE
 
