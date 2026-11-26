@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.5.3', maintenance: false,
+      version: '1.5.4', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -328,6 +328,28 @@
     applyTheme(b.dataset.theme);
     toast('Thème ' + b.textContent.trim() + ' appliqué sur cet appareil.');
   }));
+  async function devSyncCheck() {
+    const el = $('#dev-sync-status');
+    if (!el) return;
+    try {
+      const base = serverBase().replace(/\/$/, '');
+      const [remoteRes, fileRes] = await Promise.all([
+        fetch(base + '/api/version', { cache: 'no-store' }),
+        fetch(base + '/mobile/version.json', { cache: 'no-store' })
+      ]);
+      const remote = await remoteRes.json();
+      const file = await fileRes.json();
+      const ok = String(remote.version) === String(file.version);
+      setHTML(el,
+        '<b>Site en ligne :</b> v' + esc(remote.version) + ' (build ' + esc(remote.build || '—') + ')<br>' +
+        '<b>Fichier de version :</b> v' + esc(file.version) + ' (build ' + esc(file.build || '—') + ')<br>' +
+        '<b>Dernier changement :</b> ' + esc((file.releaseNotes || [])[0] || '—') + '<br>' +
+        '<b>État :</b> ' + (ok ? '✅ synchronisé' : '⚠️ écart détecté'));
+    } catch (e) { el.textContent = 'Vérification impossible : ' + e.message; }
+  }
+  devSyncCheck();
+  const syncBtn = $('#dev-sync-check');
+  if (syncBtn) syncBtn.addEventListener('click', devSyncCheck);
   const iosInstall = $('#btn-ios-install');
   if (iosInstall) iosInstall.addEventListener('click', () => {
     window.alert('Sur iPhone :\n1. Ouvrez ce lien dans Safari.\n2. Touchez Partager (carré avec flèche).\n3. Choisissez « Sur l’écran d’accueil ».\n4. L’icône The Black Beast apparaît sur l’écran d’accueil.');
