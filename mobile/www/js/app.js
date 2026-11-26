@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.4.2', maintenance: false,
+      version: '1.4.3', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -122,8 +122,16 @@
           localStorage.setItem('cr_server', manifest.serverUrl);
           $('#server-input').value = manifest.serverUrl;
         }
+        const live0 = String(manifest.version || '');
+        const seen0 = localStorage.getItem('cr_seen_version') || '';
+        const notice0 = String(manifest.noticeId || '');
+        const seenNotice0 = localStorage.getItem('cr_seen_notice') || '';
+        const changed = (live0 && seen0 && live0 !== seen0) ||
+          (notice0 && seenNotice0 && seenNotice0 !== notice0);
+        localStorage.setItem('cr_seen_version', live0);
+        localStorage.setItem('cr_seen_notice', notice0);
         showUpdateNotice(manifest);
-        localStorage.setItem('cr_seen_notice', String(manifest.noticeId || ''));
+        if (changed) startUpdateRefresh();
       }
     } catch (e) { /* on garde l'URL connue */ }
 
