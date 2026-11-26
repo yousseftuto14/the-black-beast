@@ -367,6 +367,12 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Règle 76 mise à jour.
 - Version publique : **2.0.1 (build 70)**.
 
+### Suite — vrais noms français des cartes (même session)
+
+**Problème** : l'API officielle renvoyait les noms anglais malgré `locale=fr` ; les cartes générées affichaient « Giant Snowball », « Hog Rider »…
+**Actions** : `scripts/set_french_names.py` écrit les **123 noms français officiels** dans `mobile/www/js/french.js` ; `frName()` ajoute « Évolution » / « Héros » aux variantes et retire le script `refresh_french.py` (inutile). Règle 76 confirmée.
+**Version publique** : **2.0.2 (build 71)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

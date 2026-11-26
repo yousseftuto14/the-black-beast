@@ -584,5 +584,13 @@
       "Remplacement de cartes et suppression de decks",
       "Noms de cartes francais depuis l API officielle"
     ]
+  },
+  {
+    "version": "2.0.2",
+    "date": "2026-11-26",
+    "notes": [
+      "Noms de cartes francais officiels complets",
+      "Variantes evolution et heroes nommees"
+    ]
   }
 ]

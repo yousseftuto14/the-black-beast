@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.0.1', maintenance: false,
+      version: '2.0.2', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -1148,8 +1148,14 @@
     if (c.evo && info.evo) return `${c.key}_evo.png`;
     return `${c.key}.png`;
   }
-  const frName = k => (window.CR_FR || {})[k] || (window.CR_FR || {})[E.baseKey(k)] ||
-    String(k).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const frName = k => {
+    const base = E.baseKey(k);
+    const name = (window.CR_FR || {})[k] || (window.CR_FR || {})[base] ||
+      String(base).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    if (/_evo$/.test(k)) return name + ' Évolution';
+    if (/_hero$/.test(k)) return name + ' Héros';
+    return name;
+  };
   function deckLinkFor(cards) {
     const ids = cards.map(c => (D.catalog || []).find(x => E.baseKey(E.key(x.name)) === E.baseKey(c.key)))
       .filter(Boolean).map(x => x.id);
