@@ -1,6 +1,7 @@
 package com.youssef.clashintel;
 
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -206,11 +207,45 @@ public class MainActivity extends Activity {
                     case "notify": return nativeNotify(p);
                     case "goOnline": return loadTarget(true);
                     case "goOffline": return loadTarget(false);
+                    case "openAppSettings": return openAppSettings();
+                    case "downloadUpdate": return downloadUpdate(p);
                     default: return "{\"error\":\"Methode inconnue\"}";
                 }
             } catch (Exception e) {
                 return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
             }
+        }
+
+        /** Télécharge l'APK via DownloadManager : le téléchargement continue même si l'application est fermée. */
+        private String downloadUpdate(JSONObject p) {
+            try {
+                String url = p.optString("url", "https://the-black-beast.onrender.com/download/app.apk");
+                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                req.setTitle("The Golden Beast — mise à jour");
+                req.setDescription("Nouvelle version prête à installer");
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "the-golden-beast-update.apk");
+                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm == null) return "{\"error\":\"Gestionnaire de téléchargement indisponible\"}";
+                long id = dm.enqueue(req);
+                return "{\"ok\":true,\"id\":" + id + "}";
+            } catch (Exception e) {
+                return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
+            }
+        }
+
+        /** Ouvre les réglages Android de l'application pour permettre de désinstaller un ancien doublon. */
+        private String openAppSettings() {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    intent.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(intent);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Réglages indisponibles", Toast.LENGTH_SHORT).show();
+                }
+            });
+            return "{\"ok\":true}";
         }
 
         private String nativeNotify(JSONObject p) {
@@ -220,7 +255,7 @@ public class MainActivity extends Activity {
 
         private String getConfig() throws Exception {
             JSONObject o = new JSONObject();
-            o.put("version", "2.1.1");
+            o.put("version", "2.1.4");
             o.put("maintenance", false);
             o.put("offline", !networkAvailable());
             o.put("serverUrl", prefs.getString("serverUrl", "http://127.0.0.1:5001"));

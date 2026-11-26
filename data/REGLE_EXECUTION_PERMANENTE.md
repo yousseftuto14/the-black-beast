@@ -30,6 +30,14 @@ Cette règle s'applique à **chaque demande de Youssef**, y compris les signalem
 - Vérifier par simulation avec `robocopy ... /L` que source et sauvegarde sont identiques.
 - Réponse fluide et concrète : modifications/réparations, synchronisation local/Render, sauvegarde Bureau, page personnelle ouverte.
 
+## Travail structuré et transparent
+
+Ne jamais se laisser déborder par plusieurs demandes successives : avancer calmement, une modification à la fois, dans l'ordre. À chaque réponse, distinguer clairement ce qui est **terminé et vérifié** de ce qui est **en cours**, et afficher l'état en temps réel dans `mobile/www/travail.html`. Mettre à jour la mémoire persistante à chaque tâche terminée et vérifier qu'aucune anomalie n'est introduite dans le site.
+
+## Suggestions permanentes
+
+À chaque réponse à Youssef, proposer au moins une suggestion d'amélioration concrète, même pour une petite demande. Ne jamais oublier.
+
 ## Icônes et mises à jour visibles
 
 Exécuter `python scripts/icon_check.py` après chaque modification d'icônes ; `scripts/generate_icon_preload.py` régénère le préchargement des 186 images dans le service worker. Toute icône reste cadrée (contain, 1/1) avec son nom français. Le bouton « ● Mise à jour » signale les nouvelles versions chez les membres sans bloquer l'usage de l'application.

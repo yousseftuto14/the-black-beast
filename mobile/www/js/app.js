@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.1.2', maintenance: false,
+      version: '2.1.4', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -441,6 +441,9 @@
     const cta = $('#btn-update-cta'), left = $('#btn-update-left');
     if (cta) cta.classList.remove('hidden');
     if (left) left.classList.remove('hidden');
+    const panel = $('#update-panel');
+    if (panel) panel.setAttribute('aria-live', 'polite');
+    try { if (navigator.setAppBadge) navigator.setAppBadge(1); } catch (e) {}
   }
   const leftUpdate = $('#btn-update-left');
   if (leftUpdate) leftUpdate.addEventListener('click', () => {
@@ -449,6 +452,25 @@
   });
   const upNow = $('#up-now');
   if (upNow) upNow.addEventListener('click', () => { showUpdateCta(); startUpdateRefresh(); });
+  const upCopy = $('#up-copy');
+  if (upCopy) upCopy.addEventListener('click', async () => {
+    const url = location.origin + '/download/app.apk';
+    try { await navigator.clipboard.writeText(url); toast('Lien de l’APK copié.'); }
+    catch (e) { window.prompt('Copiez le lien :', url); }
+  });
+  const upBackground = $('#up-background');
+  if (upBackground) upBackground.addEventListener('click', () => {
+    const url = location.origin + '/download/app.apk';
+    const r = native('downloadUpdate', { url });
+    if (r && r.ok) toast('Téléchargement lancé en arrière-plan. Une notification vous préviendra.');
+    else toast('Téléchargement indisponible : utilisez le lien ci-dessus.');
+  });
+  const upSettings = $('#up-settings');
+  if (upSettings) upSettings.addEventListener('click', () => {
+    const r = native('openAppSettings', {});
+    if (r && r.error) toast('Ouvrez les réglages Android depuis le lanceur pour retirer un ancien doublon.');
+    else toast('Réglages de l’application ouverts.');
+  });
   const updateCta = $('#btn-update-cta');
   if (updateCta) updateCta.addEventListener('click', () => {
     startUpdateRefresh();
@@ -478,6 +500,7 @@
       label.textContent = '0 s';
       if (upCount) upCount.textContent = '0 s';
       localStorage.setItem('cr_update_done', '1');
+      try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {}
       location.reload();
     };
     updateTimer = setInterval(() => {
@@ -488,6 +511,7 @@
       if (elapsed >= DURATION) finish();
     }, 200);
     setTimeout(finish, DURATION + 600);
+    setTimeout(() => { location.reload(); }, DURATION + 2500);
   }
 
   function updateNet() {
@@ -500,7 +524,15 @@
   // Installation iPhone/Android ( écran d'accueil + hors ligne ).
   if ('serviceWorker' in navigator &&
       (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('/mobile/sw.js').catch(() => {});
+    navigator.serviceWorker.register('/mobile/sw.js').then(reg => {
+      window.__swReg = reg;
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    }).catch(() => {});
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && window.__swReg) {
+        window.__swReg.update().catch(() => {});
+      }
+    });
   }
   function applyTheme(theme) {
     document.body.dataset.theme = theme;

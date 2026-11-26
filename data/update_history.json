@@ -676,5 +676,13 @@
       "Bouton mise a jour en haut a gauche",
       "Progression fiable et rechargement garanti"
     ]
+  },
+  {
+    "version": "2.1.4",
+    "date": "2026-11-26",
+    "notes": [
+      "Methode de travail enrichie et controle qualite global",
+      "Mises a jour arriere-plan et accessibilite renforcees"
+    ]
   }
 ]

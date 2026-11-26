@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.1.2 (build 81).**
+> **Version courante : 2.1.4 (build 82).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -138,6 +138,12 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 86. **Mise à jour de l'APK sur place** : les variantes debug et release partagent le même `applicationId` (`com.youssef.clashintel`) et la même signature release afin qu'une installation remplace l'application existante au lieu de créer un deuxième lanceur sur le bureau. Le nom et l'icône du lanceur viennent de `strings.xml` et des ressources `mipmap`, donc ils changent avec l'APK installé ; l'interface, elle, se met à jour immédiatement via `version`/`noticeId` avec barre de progression et bouton « Mise à jour ». Le cache des icônes est régénéré à chaque version (`blackbeast-vX`), donc les images changent aussi. Le service worker précharge `sw-icons.js` et l'avatar.
 
 87. **Parcours de mise à jour fiable pour les anciennes versions** : un bouton « ⬆️ Mise à jour disponible » est placé **en haut à gauche** et ouvre un panneau clair avec progression, compte à rebours réel basé sur `Date.now()`, bouton « Mettre à jour maintenant » et lien de téléchargement de l'APK. La barre utilise une durée courte (6 s), un intervalle de 200 ms et un `setTimeout` de sécurité : le compte ne peut plus rester figé sur zéro et le rechargement est garanti. L'application reste utilisable si le membre ne clique pas. Aucun élément fixe n'est déplacé. Le nom et l'icône du lanceur APK changent avec l'APK installé (même paquet, même signature) ; pour une PWA déjà installée, le navigateur peut demander une réinstallation.
+
+89. **Explication et remplacement de l'ancienne application** : le panneau de mise à jour explique clairement pourquoi le nom et l'icône du lanceur restent anciens après une mise à jour du contenu (ils sont gravés dans l'APK installé). Il propose un menu avec « Gérer / retirer l'ancienne application » (ouverture des réglages Android via le pont natif `openAppSettings`) et « Copier le lien de téléchargement ». L'APK garde le même paquet et la même signature, donc l'installation remplace l'application existante sans doublon. À chaque réponse, une suggestion d'amélioration est proposée à Youssef (règle 23 renforcée).
+
+90. **Mises à jour en arrière-plan et limite réelle du lanceur** : Android n'autorise pas le remplacement silencieux de l'APK, de son icône ou de son nom sans installer une nouvelle version (seul le Play Store peut le faire sans intervention). Le projet utilise donc `DownloadManager` via le pont natif `downloadUpdate()` : le téléchargement continue quand l'application est fermée et une notification système invite à installer. Le compte à rebours est calculé sur `Date.now()` avec intervalle 200 ms et **deux** watchdogs (`DURATION+600 ms` et `DURATION+2500 ms`) : plus aucun « 0 s » figé. Le service worker met à jour les fichiers web en arrière-plan ; l'APK doit être installé pour changer l'icône et le nom du lanceur.
+
+91. **Rythme de travail et transparence** : plusieurs demandes successives n'entraînent jamais de précipitation ni de désordre ; les modifications sont appliquées les unes après les autres, dans l'ordre, avec vérification après chacune. La mémoire est mise à jour à chaque tâche terminée, la page de suivi affiche en direct ce qui est fini et ce qui reste en cours, et un contrôle qualité vérifie l'absence de régression. Les suggestions d'amélioration sont proposées à chaque réponse.
 
 ## SOMMAIRE
 

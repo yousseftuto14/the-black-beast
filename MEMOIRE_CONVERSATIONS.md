@@ -439,3 +439,19 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 
 **Actions** : bouton « ⬆️ Mise à jour disponible » ajouté en haut à gauche, panneau dédié avec progression et lien APK, `startUpdateRefresh()` réécrit avec durée 6 s, progression basée sur `Date.now()`, intervalle 200 ms et timeout de sécurité contre le compte figé à zéro. Règle 87 ajoutée.
 **Version publique** : **2.1.2 (build 81)**.
+
+
+### Suite — téléchargement arrière-plan et compte à rebours fiable (même session)
+
+**Limite expliquée à Youssef** : Android interdit le changement silencieux de l'icône et du nom d'un APK installé sans installer une nouvelle version ; seul le Play Store le fait sans intervention.
+**Actions** : permission `REQUEST_INSTALL_PACKAGES`, méthode native `downloadUpdate()` utilisant `DownloadManager` (téléchargement continuation même application fermée), bouton dans le panneau de mise à jour, deux watchdogs contre le compte figé à 0 s, règle 90 ajoutée.
+**Version publique** : **2.1.4 (build 83)**.
+
+
+### Suite — méthode enrichie et contrôle qualité global (même session)
+
+**Recherche web** : good practices web.dev / MDN / Android Developers / Chrome 144 / PWA Production Checklist consultées, synthétisées dans `BONNES_PRATIQUES.md` (aucun code tiers copié, aucun paquet installé, aucun secret touché).
+**Actions** : `scripts/quality_check.py` agrège `icon_check.py`, `boot_check.py` et les invariants statiques (règles MD uniques, identité, compte à rebours, mises à jour arrière-plan) ; `setAppBadge` / `clearAppBadge`, `registration.update()` sur `visibilitychange`, `aria-live` et `prefers-reduced-motion` ajoutés ; règles 90/91 et règle permanente de travail structuré.
+**Version publique** : **2.1.4 (build 83)**.
+
+**Correction de la entrée précédente** : version déployée réelle **2.1.4 (build 82)**, pas 83.
