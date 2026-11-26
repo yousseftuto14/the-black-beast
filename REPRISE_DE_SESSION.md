@@ -24,16 +24,19 @@ Ce fichier contient tout ce qu'il faut pour continuer le projet dans une nouvell
 
 | Usage | URL |
 |---|---|
-| Application pour les membres | `https://libs-downloading-remind-consumers.trycloudflare.com/mobile/` |
-| Console administrateur | `https://libs-downloading-remind-consumers.trycloudflare.com/admin/` |
-| Espace de travail privé (outil d'annotation) | `https://libs-downloading-remind-consumers.trycloudflare.com/mobile/?annotate=1` |
+| Application pour les membres (permanent) | `https://the-black-beast.onrender.com/mobile/` |
+| Console administrateur | `https://the-black-beast.onrender.com/admin/` |
+| Espace de travail privé (outil d'annotation) | `https://the-black-beast.onrender.com/mobile/?annotate=1` |
+| Dépôt GitHub (code source) | `https://github.com/yousseftuto14/the-black-beast` |
 | Aperçu local | `http://127.0.0.1:5001/mobile/` |
 
-- Le tunnel Cloudflare est **temporaire** : il reste actif tant que le PC et le tunnel sont allumés.
-- Pour le relancer après un redémarrage :
-  `& "C:\Users\youssef\AppData\Local\Temp\opencode\android\cloudflared.exe" tunnel --url http://localhost:5001`
-- L'URL courante est aussi notée dans `data/public_url.json`.
-- Pour relancer le serveur : `python server_communaute.py` (port 5001).
+- L'URL Render est **permanente** : elle fonctionne 24 h/24, même quand le PC est éteint.
+- Le plan gratuit met le service en veille après ~15 min sans visite (réveil en ~1 min au premier clic).
+- Le déploiement se fait automatiquement à chaque `git push` sur `main`.
+- Secrets sur Render : `CR_API_TOKEN`, `CR_ADMIN_PASSWORD`, `CR_PUBLIC_SERVER_URL`.
+- ⚠️ La clé API Supercell est limitée à l'IP `194.246.88.51` : il faut autoriser l'IP de Render dans developer.clashroyale.com pour que l'analyse fonctionne en ligne.
+- L'ancien tunnel Cloudflare (`...trycloudflare.com`) reste disponible localement mais n'est plus l'URL de référence.
+- Pour relancer le serveur local : `python server_communaute.py` (port 5001).
 
 ---
 
