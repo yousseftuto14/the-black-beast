@@ -517,3 +517,21 @@ ode --check app.js ✅
 
 ### Note pour Youssef
 - Le nom/l'icône du lanceur ne changent qu'après installation de la nouvelle APK (limite Android). La mise à jour web (contenu) arrive automatiquement sous 60 s sans réinstallation.
+
+---
+
+## 2026-11-26 — Session 5 (Build) — Nouvelle icône The Golden Beast v2.1.9
+
+### Actions effectuées
+- Image fournie par Youssef (WhatsApp) recadrée au centre en carré et redimensionnée en PNG.
+- Génération des icônes Android (mipmap mdpi→xxxhdpi, ic_launcher.png + ic_launcher_round.png) et PWA (icon-192.png, icon-512.png).
+- Suppression de l'icône adaptative (mipmap-anydpi-v26/ic_launcher.xml) pour que la photo soit utilisée directement.
+- Vérification via aapt : l'APK v2.1.9 affiche bien `application-label:'The Golden Beast'` (toutes langues) et versionCode 78.
+- Recompilation + mise en ligne de l'APK (35 686 505 o) sur Render.
+- Bump version 2.1.8 → 2.1.9 (build 87, noticeId régénéré) ; notes membres incluent « Pas besoin de réinstaller : tout arrive automatiquement ».
+
+### Clarification pour Youssef (problème « le nom ne change pas sur le téléphone »)
+- L'APK compilé est correct : label « The Golden Beast », versionCode 78.
+- Le nom/l'icône du lanceur Android ne changent **qu'après installation d'un nouvel APK** (limite Android). La mise à jour web (contenu) arrive automatiquement sous 60 s sans réinstallation.
+- Pour voir le nouveau nom/icône : sur le téléphone, ouvrir l'app → attendre la barre de mise à jour → appuyer « Mettre à jour maintenant » → l'app télécharge et installe la nouvelle APK sur place (même paquet/signature, pas de doublon).
+- Si un ancien APK debug (séparé) est installé, le désinstaller manuellement.
