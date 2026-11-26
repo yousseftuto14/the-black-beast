@@ -20,6 +20,13 @@ def client(tmp_path, monkeypatch):
     return app.test_client()
 
 
+def auth_headers(c, nick, password="Secret123"):
+    """Crée un compte membre et renvoie les en-têtes de session."""
+    res = c.post("/api/member/register", json={"nick": nick, "password": password})
+    assert res.status_code == 201, res.get_json()
+    return {"X-Member-Token": res.get_json()["token"]}
+
+
 def test_health_and_version(tmp_path, monkeypatch):
     c = client(tmp_path, monkeypatch)
     assert c.get("/health").get_json()["ok"] is True
@@ -31,7 +38,8 @@ def test_presence_and_text_message(tmp_path, monkeypatch):
     state = c.get("/api/online/state?nick=Youssef&after=0").get_json()
     assert any(m["nick"] == "Youssef" for m in state["members"])
 
-    res = c.post("/api/online/message", json={"nick": "Youssef", "type": "text", "text": "Salut!"})
+    res = c.post("/api/online/message", json={"nick": "Youssef", "type": "text", "text": "Salut!"},
+                 headers=auth_headers(c, "Youssef"))
     assert res.status_code == 201
     state = c.get("/api/online/state?nick=Ami&after=0").get_json()
     assert state["messages"][0]["text"] == "Salut!"
@@ -43,7 +51,7 @@ def test_image_and_voice_upload(tmp_path, monkeypatch):
     res = c.post("/api/online/message", json={
         "nick": "Youssef", "type": "image", "data": data,
         "mime": "image/png", "name": "photo.png"
-    })
+    }, headers=auth_headers(c, "Youssef"))
     assert res.status_code == 201
     state = c.get("/api/online/state?nick=Ami&after=0").get_json()
     msg = state["messages"][0]
@@ -81,10 +89,11 @@ def test_master_class_endpoints(tmp_path, monkeypatch):
 
 def test_admin_ban_and_mute(tmp_path, monkeypatch):
     c = client(tmp_path, monkeypatch)
-    c.post("/api/online/message", json={"nick": "Ami", "type": "text", "text": "Bonjour"})
+    ami = auth_headers(c, "Ami")
+    c.post("/api/online/message", json={"nick": "Ami", "type": "text", "text": "Bonjour"}, headers=ami)
     res = c.post("/api/online/admin/mute", json={"admin": "Youssef", "target": "Ami", "minutes": 5})
     assert res.status_code == 200
-    blocked = c.post("/api/online/message", json={"nick": "Ami", "type": "text", "text": "Test"})
+    blocked = c.post("/api/online/message", json={"nick": "Ami", "type": "text", "text": "Test"}, headers=ami)
     assert blocked.status_code == 403
     res = c.post("/api/online/admin/ban", json={"admin": "Youssef", "target": "Ami"})
     assert res.status_code == 200

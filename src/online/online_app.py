@@ -1,6 +1,6 @@
 """Serveur communauté : présence, chat, médias, administration et proxy API.
 
-- Les amis se connectent avec un pseudo (aucun compte requis).
+- Les amis se connectent avec un compte pseudo + mot de passe (haché côté serveur).
 - L'administrateur (Youssef) voit les membres, peut mute/ban/promouvoir et
   activer le mode maintenance.
 - Le proxy ``/api/cr/...`` permet aux applications mobiles d'appeler
@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import secrets
@@ -18,6 +19,7 @@ import sqlite3
 import time
 import uuid
 import urllib.request
+from flask import request
 from pathlib import Path
 from typing import Any
 
@@ -131,6 +133,27 @@ def _role_level(nick: str) -> int:
     return int(row["level"]) if row else 0
 
 
+_MEMBER_SESSION_DAYS = 30
+
+
+def _password_hash(password: str, salt: str) -> str:
+    """Mot de passe haché PBKDF2 : jamais stocké en clair."""
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 120000).hex()
+
+
+def _member_token_nick() -> str:
+    """Pseudo du membre authentifié par l'en-tête X-Member-Token."""
+    token = str(request.headers.get("X-Member-Token", "")).strip()
+    if not token:
+        return ""
+    conn = _db()
+    row = conn.execute("SELECT nick,expires_at FROM member_sessions WHERE token=?", (token,)).fetchone()
+    conn.close()
+    if row and float(row["expires_at"]) > time.time():
+        return str(row["nick"])
+    return ""
+
+
 def _admin_password() -> str:
     # Sur un hébergeur, le mot de passe vient d'une variable secrète (jamais du dépôt public).
     env_password = os.getenv("CR_ADMIN_PASSWORD", "").strip()
@@ -195,7 +218,7 @@ def _public_notes(notes: Any) -> list[str]:
 _MEMBER_HIDDEN_WORDS = (
     "intelligence artificielle", "l'ia", "assistant", "opencode", "open code",
     "terminal", "en local", "serveur local", "session", "fichier", "script",
-    "code source", "secret", "token", "mot de passe", "github", "debug",
+    "code source", "secret", "token", "github", "debug",
     "développeur", "developpeur",
 )
 
@@ -333,6 +356,24 @@ def _db() -> sqlite3.Connection:
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(presence)").fetchall()}
     if "first_seen" not in columns:
         conn.execute("ALTER TABLE presence ADD COLUMN first_seen REAL NOT NULL DEFAULT 0")
+    # Comptes membres officiels : mot de passe haché (jamais stocké en clair).
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS member_accounts (
+               nick TEXT PRIMARY KEY COLLATE NOCASE,
+               salt TEXT NOT NULL,
+               pw_hash TEXT NOT NULL,
+               created_at REAL NOT NULL,
+               last_login REAL NOT NULL DEFAULT 0
+           )"""
+    )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS member_sessions (
+               token TEXT PRIMARY KEY,
+               nick TEXT NOT NULL COLLATE NOCASE,
+               created_at REAL NOT NULL,
+               expires_at REAL NOT NULL
+           )"""
+    )
     conn.execute("CREATE TABLE IF NOT EXISTS bans (nick TEXT PRIMARY KEY, created_at REAL NOT NULL)")
     conn.execute("CREATE TABLE IF NOT EXISTS mutes (nick TEXT PRIMARY KEY, until REAL NOT NULL)")
 
@@ -517,7 +558,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.7.0", "maintenance": False}
+            manifest = {"version": "1.8.0", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -813,6 +854,79 @@ def create_online_app() -> Any:
             return jsonify({"error": str(exc)}), 502
 
     # ----------------------------------------------------------- présence
+    # ------------------------------------------------------- comptes membres
+    @app.post("/api/member/register")
+    def member_register():
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()[:40]
+        password = str(payload.get("password", ""))
+        if len(nick) < 2:
+            return jsonify({"error": "Pseudo trop court (2 caractères minimum)."}), 400
+        if len(password) < 6:
+            return jsonify({"error": "Mot de passe trop court (6 caractères minimum)."}), 400
+        conn = _db()
+        if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
+            conn.close()
+            return jsonify({"error": "Ce pseudo est banni du serveur."}), 403
+        if conn.execute("SELECT 1 FROM member_accounts WHERE nick=?", (nick,)).fetchone():
+            conn.close()
+            return jsonify({"error": "Ce pseudo existe déjà. Connectez-vous."}), 409
+        salt = secrets.token_hex(16)
+        token = secrets.token_urlsafe(32)
+        now = time.time()
+        conn.execute(
+            "INSERT INTO member_accounts(nick,salt,pw_hash,created_at,last_login) VALUES(?,?,?,?,?)",
+            (nick, salt, _password_hash(password, salt), now, now),
+        )
+        conn.execute(
+            "INSERT INTO member_sessions(token,nick,created_at,expires_at) VALUES(?,?,?,?)",
+            (token, nick, now, now + _MEMBER_SESSION_DAYS * 86400),
+        )
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "nick": nick, "token": token, "level": _role_level(nick)}), 201
+
+    @app.post("/api/member/login")
+    def member_login():
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()[:40]
+        password = str(payload.get("password", ""))
+        conn = _db()
+        row = conn.execute("SELECT salt,pw_hash FROM member_accounts WHERE nick=?", (nick,)).fetchone()
+        if not row or _password_hash(password, row["salt"]) != row["pw_hash"]:
+            conn.close()
+            return jsonify({"error": "Pseudo ou mot de passe incorrect."}), 401
+        if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
+            conn.close()
+            return jsonify({"error": "Ce pseudo est banni du serveur."}), 403
+        token = secrets.token_urlsafe(32)
+        now = time.time()
+        conn.execute(
+            "INSERT INTO member_sessions(token,nick,created_at,expires_at) VALUES(?,?,?,?)",
+            (token, nick, now, now + _MEMBER_SESSION_DAYS * 86400),
+        )
+        conn.execute("UPDATE member_accounts SET last_login=? WHERE nick=?", (now, nick))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "nick": nick, "token": token, "level": _role_level(nick)})
+
+    @app.post("/api/member/logout")
+    def member_logout():
+        token = str(request.headers.get("X-Member-Token", "")).strip()
+        if token:
+            conn = _db()
+            conn.execute("DELETE FROM member_sessions WHERE token=?", (token,))
+            conn.commit()
+            conn.close()
+        return jsonify({"ok": True})
+
+    @app.get("/api/member/me")
+    def member_me():
+        nick = _member_token_nick()
+        if not nick:
+            return jsonify({"error": "Session invalide ou expirée."}), 401
+        return jsonify({"ok": True, "nick": nick, "level": _role_level(nick)})
+
     @app.get("/api/online/state")
     def state():
         nick = str(request.args.get("nick", "")).strip()[:40]
@@ -860,6 +974,7 @@ def create_online_app() -> Any:
                 "seconds_ago": int(now - row["last_seen"]),
                 "online": is_online,
                 "connected_at": time.strftime("%H:%M", time.localtime(first)),
+                "connected_date": time.strftime("%d/%m/%Y", time.localtime(first)),
                 "online_seconds": int(now - first) if is_online else 0,
                 "away_seconds": 0 if is_online else int(now - row["last_seen"]),
                 "admin": low in {a.lower() for a in admins},
@@ -922,7 +1037,10 @@ def create_online_app() -> Any:
     @app.post("/api/online/message")
     def post_message():
         payload = request.get_json(silent=True) or {}
-        nick = str(payload.get("nick", "")).strip()[:40]
+        member = _member_token_nick()
+        if not member and not _token_admin(request):
+            return jsonify({"error": "Connectez-vous avec votre compte membre."}), 401
+        nick = member or str(payload.get("nick", "")).strip()[:40]
         if not nick:
             return jsonify({"error": "Pseudo requis."}), 400
         conn = _db()
@@ -1514,7 +1632,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.7.0",
+            "version": "1.8.0",
         })
 
     @app.get("/api/admin/members")

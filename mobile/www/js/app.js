@@ -9,11 +9,12 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.7.0', maintenance: false,
+      version: '1.8.0', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
     nickname: localStorage.getItem('cr_nick') || '',
+    memberToken: localStorage.getItem('cr_member_token') || '',
     analyzedTag: '',
     onlineTab: 'members',
     pickMode: 'lock',
@@ -149,6 +150,20 @@
       if (window.CRSound) CRSound.updateDone();
       else if (navigator.vibrate) navigator.vibrate([200, 120, 200, 120, 320]);
     }
+    if (state.memberToken) {
+      fetch(serverBase().replace(/\/$/, '') + '/api/member/me', {
+        headers: { 'X-Member-Token': state.memberToken }, cache: 'no-store'
+      }).then(r => r.ok ? r.json() : null).then(me => {
+        if (me && me.nick) {
+          state.nickname = me.nick;
+          localStorage.setItem('cr_nick', me.nick);
+        } else {
+          state.memberToken = '';
+          localStorage.removeItem('cr_member_token');
+        }
+        paintMemberSession();
+      }).catch(() => paintMemberSession());
+    } else paintMemberSession();
     refreshHome();
     state.locked = new Set(splitList($('#lock-input').value));
     state.excluded = new Set(splitList($('#exclude-input').value));
@@ -845,12 +860,11 @@
   }
   async function api(path, options) {
     const opts = Object.assign({}, options || {});
+    const headers = new Headers(opts.headers || {});
     const devToken = localStorage.getItem('cr_dev_token');
-    if (devToken) {
-      const headers = new Headers(opts.headers || {});
-      headers.set('X-Admin-Token', devToken);
-      opts.headers = headers;
-    }
+    if (devToken) headers.set('X-Admin-Token', devToken);
+    if (state.memberToken) headers.set('X-Member-Token', state.memberToken);
+    opts.headers = headers;
     const res = await fetch(serverBase().replace(/\/$/, '') + path, opts);
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
@@ -858,16 +872,53 @@
     }
     return await res.json();
   }
-  function join() {
-    const nick = $('#nick-input').value.trim();
-    if (!nick) return toast('Entrez un pseudo.');
-    state.nickname = nick;
-    localStorage.setItem('cr_nick', nick);
-    native('saveNick', { nick });
-    toast('Connecté en tant que ' + nick);
-    startPolling();
+  function paintMemberSession() {
+    const box = $('#member-session');
+    if (!box) return;
+    box.classList.remove('hidden');
+    if (state.memberToken && state.nickname) {
+      box.innerHTML = `<span>✅ Connecté sous <b>${esc(state.nickname)}</b></span><button id="btn-logout">Se déconnecter</button>`;
+      const b = $('#btn-logout');
+      if (b) b.addEventListener('click', async () => {
+        try {
+          await fetch(serverBase().replace(/\/$/, '') + '/api/member/logout', {
+            method: 'POST', headers: { 'X-Member-Token': state.memberToken }
+          });
+        } catch (e) {}
+        state.memberToken = '';
+        localStorage.removeItem('cr_member_token');
+        paintMemberSession();
+        toast('Déconnecté.');
+      });
+    } else {
+      box.innerHTML = '<span>Connectez-vous ou créez un compte pour participer.</span>';
+    }
   }
-  $('#btn-join').addEventListener('click', join);
+
+  async function memberAuth(mode) {
+    const nick = $('#nick-input').value.trim();
+    const password = $('#password-input').value;
+    if (!nick || !password) return toast('Pseudo et mot de passe requis.');
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/member/' + mode, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nick, password })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Erreur de connexion');
+      state.memberToken = data.token;
+      state.nickname = data.nick;
+      localStorage.setItem('cr_member_token', data.token);
+      localStorage.setItem('cr_nick', data.nick);
+      $('#nick-input').value = data.nick;
+      native('saveNick', { nick: data.nick });
+      paintMemberSession();
+      toast(mode === 'register' ? 'Compte créé. Bienvenue !' : 'Connexion réussie.');
+      poll();
+    } catch (e) { toast(e.message); }
+  }
+  $('#btn-join').addEventListener('click', () => memberAuth('login'));
+  $('#btn-register').addEventListener('click', () => memberAuth('register'));
 
   $$('.seg-btn[data-tab]').forEach(btn => btn.addEventListener('click', () => {
     state.onlineTab = btn.dataset.tab;
@@ -999,8 +1050,8 @@
       <div class="member"><div class="avatar">${esc((m.nick || '?').charAt(0).toUpperCase())}<span class="presence ${esc(m.status || 'offline')}" title="${esc(m.status || 'offline')}"></span></div>
         <div><b>${esc(m.nick)} ${m.admin ? '<span class="badge">ADMIN</span>' : ''} ${m.level === 5 && state.maintenance ? '<span class="badge green">● En maintenance</span>' : ''} ${m.muted ? '<span class="badge muted">MUTE</span>' : ''}</b>
           <small>${m.online
-            ? `● En ligne depuis ${fmtDuration(m.online_seconds)} (depuis ${esc(m.connected_at)})`
-            : `○ Absent depuis ${fmtDuration(m.away_seconds)} (dernière connexion ${esc(m.connected_at)})`}</small></div>
+            ? `● En ligne depuis ${fmtDuration(m.online_seconds)} — connecté le ${esc(m.connected_date || '')} à ${esc(m.connected_at)}`
+            : `○ Absent depuis ${fmtDuration(m.away_seconds)} — dernière connexion le ${esc(m.connected_date || '')} à ${esc(m.connected_at)}`}</small></div>
       </div>`).join(''));
   }
 

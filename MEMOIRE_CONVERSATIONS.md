@@ -173,5 +173,25 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Règle 57 ajoutée à la MD.
 - Version publique : **1.7.0 (build 49)** (nouvelle fonctionnalité).
 
+### Suite — comptes membres officiels et notes professionnelles (même session)
+
+**Choix de Youssef** : « Comptes + en ligne (recommandé) » — vrais comptes avec mot de passe et liste des connectés visible par la communauté.
+**Précision** : les notes publiques doivent dire explicitement ce qui a changé, avec un style professionnel ; les détails privés restent privés.
+
+**Actions serveur (`src/online/online_app.py`)**
+- Import `hashlib` ; tables `member_accounts` (nick, salt, pw_hash, created_at, last_login) et `member_sessions` (token, nick, created_at, expires_at) créées dans `_db()`.
+- Helpers `_password_hash()` (PBKDF2-SHA256, 120 000 itérations) et `_member_token_nick()` (en-tête `X-Member-Token`, session 30 jours).
+- Endpoints : `POST /api/member/register`, `POST /api/member/login`, `POST /api/member/logout`, `GET /api/member/me`.
+- `/api/online/message` exige désormais une session membre valide (ou jeton admin) et force le pseudo authentifié.
+- `/api/online/state` renvoie `connected_date` (JJ/MM/AAAA) en plus de `connected_at` (HH:MM).
+- Filtre `_MEMBER_HIDDEN_WORDS` : retrait de « mot de passe » pour permettre la mention fonctionnelle dans les notes.
+
+**Actions client**
+- `index.html` : champ mot de passe, bouton « Créer un compte », barre `#member-session`.
+- `app.js` : `state.memberToken`, en-tête `X-Member-Token` dans `api()`, `memberAuth('login'|'register')`, `paintMemberSession()`, déconnexion, restauration de session au démarrage, affichage date + heure de connexion.
+- `app.css` : style de la barre de session.
+- Règle 58 ajoutée à la MD ; notes publiques réécrites de façon professionnelle et explicite.
+- Version publique : **1.8.0 (build 50)**.
+
 **En attente**
 - Youssef a aussi évoqué des comptes membres avec mot de passe et une liste des membres en ligne avec date/heure de connexion. À clarifier avant implémentation (sécurité, règle 8 « pseudo seulement », portée admin ou publique).

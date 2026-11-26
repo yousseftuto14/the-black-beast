@@ -1,10 +1,10 @@
 {
-  "title": "Constructeur de deck — v1.7.0",
+  "title": "Comptes membres et création de decks — v1.8.0",
   "notes": [
-    "Les nouveautés arrivent maintenant sur tous les appareils en temps réel.",
-    "La cloche affiche uniquement les messages non lus.",
-    "Affichage et synchronisation améliorés.",
-    "Stabilité de l'application renforcée.",
-    "Navigation et messagerie plus fluides."
+    "Les membres disposent désormais d'un compte personnel avec pseudo et mot de passe.",
+    "La liste des membres connectés indique la date et l'heure de connexion.",
+    "Le générateur de decks intègre une colonne de création avec synergies et équilibre.",
+    "Chaque carte sélectionnée affiche son code, sa forme et son coût en élixir.",
+    "Les nouvelles versions sont signalées par une alerte sonore et une vibration."
   ]
 }

@@ -445,10 +445,14 @@
         <div class="page-head"><h2>Communauté</h2><p>Membres connectés et messagerie en temps réel.</p></div>
         <div class="card form-card">
           <label>Votre pseudo</label>
+          <input id="nick-input" type="text" placeholder="Votre pseudo" autocomplete="username">
+          <label>Mot de passe</label>
+          <input id="password-input" type="password" placeholder="Votre mot de passe" autocomplete="current-password">
           <div class="input-row">
-            <input id="nick-input" type="text" placeholder="Votre pseudo">
             <button class="btn primary" id="btn-join">Se connecter</button>
+            <button class="btn tiny outline" id="btn-register">Créer un compte</button>
           </div>
+          <div id="member-session" class="member-session hidden"></div>
           <button class="btn tiny outline" id="btn-dev-request">🔑 Demander un accès développeur</button>
           <div class="seg">
             <button class="seg-btn active" data-tab="members">Membres</button>
