@@ -36,12 +36,13 @@ button, input, select { font: inherit; }
 button { cursor: pointer; }
 .hidden { display: none !important; }
 .updates-bell {
-  position: static; width: 36px; height: 36px; flex: 0 0 auto;
+  position: relative; width: 36px; height: 36px; flex: 0 0 auto;
   border-radius: 50%; border: 1px solid var(--gold-dark); background: rgba(255,255,255,.96);
   box-shadow: var(--shadow); font-size: 15px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0; line-height: 1;
 }
 .update-count {
-  position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px;
+  position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px; line-height: 16px;
   padding: 0 3px; border-radius: 99px; background: #e23b4e; color: #fff;
   font-size: 9px; font-weight: 800; line-height: 17px; text-align: center;
   box-shadow: 0 2px 6px rgba(226,59,78,.45);

@@ -1,13 +1,12 @@
 {
-  "version": "1.5.5",
-  "build": 42,
+  "version": "1.5.6",
+  "build": 43,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Sous-titre du titre centre sans coupure sur telephone",
-    "Anti-cache strict dans le service worker pour synchronisation temps reel",
-    "Regle de synchronisation ajoutee aux details permanents"
+    "Badge de notifications correctement centre dans la cloche",
+    "En-tete et synchronisation des versions verifies"
   ]
 }
