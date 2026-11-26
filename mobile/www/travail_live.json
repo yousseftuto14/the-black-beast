@@ -1,6 +1,6 @@
 {
   "tache": "Reprise complete - reconciliation + authentification email/Google",
-  "detail": "Lot 0 termine (maintenance Render alignee, MD synchronises, cahier reconcilie, non-regression sociale renforcee). Authentification par couches livree : identites, magic link SMTP avec jeton hashe et usage unique, reinitialisation par lien, Google OAuth/OIDC pret a activer. Version 2.2.0 build 85, 43 tests verts. En cours : synchronisation deploy_ready, deploiement et verification final.",
-  "statut": "en cours",
+  "detail": "Termine : maintenance Render alignee, MD synchronises, cahier reconcilie, regression sociale renforcee, authentification par couches livree (identites, magic link SMTP, reset par lien, Google OAuth pret), version 2.2.0 build 85. 43 tests verts, boot_check SAIN, local et Render synchronises, commit a42aa7a pousse. En attente de la configuration SMTP/Gmail et des identifiants Google cote Render pour activer les boutons.",
+  "statut": "terminé",
   "date": "2026-11-27"
 }
