@@ -815,7 +815,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.9.3", "maintenance": False}
+            manifest = {"version": "1.9.4", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1177,20 +1177,35 @@ def create_online_app() -> Any:
         conn.close()
         if not row:
             return jsonify({"error": "Compte introuvable."}), 404
-        code = "%06d" % secrets.randbelow(1000000)
+        device_id = str(payload.get("deviceId", "")).strip()[:80]
+        if not device_id:
+            return jsonify({"error": "Appareil non identifié."}), 400
         try:
             codes = json.loads(RESET_CODES_PATH.read_text(encoding="utf-8"))
             if not isinstance(codes, list):
                 codes = []
         except (OSError, ValueError):
             codes = []
+        recent = [c for c in codes if str(c.get("nick", "")).lower() == nick.lower()
+                  and float(c.get("created", 0)) > time.time() - 60]
+        if recent:
+            return jsonify({"error": "Un code a déjà été envoyé. Réessayez dans une minute."}), 429
+        code = "%06d" % secrets.randbelow(1000000)
         codes = [c for c in codes if str(c.get("nick", "")).lower() != nick.lower()]
-        codes.append({"nick": row["nick"], "email": row["email"], "code": code,
-                      "expires": time.time() + 600})
+        ip = str(request.remote_addr or "")
+        codes.append({
+            "nick": row["nick"], "email": row["email"], "code": code,
+            "deviceId": device_id, "ip": ip, "attempts": 0,
+            "created": time.time(), "expires": time.time() + 600,
+        })
         DATA_DIR.mkdir(exist_ok=True)
         RESET_CODES_PATH.write_text(json.dumps(codes, ensure_ascii=False, indent=2), encoding="utf-8")
         sent = _send_reset_email(row["email"] or str(payload.get("email", "")), code)
-        return jsonify({"ok": True, "sent": sent})
+        return jsonify({
+            "ok": True, "sent": sent,
+            # Sans SMTP, le code est remis à l'appareil qui l'a demandé (pas à n'importe qui).
+            "code": None if sent else code,
+        })
 
     @app.get("/api/member/reset-requests")
     def member_reset_requests():
@@ -1208,6 +1223,7 @@ def create_online_app() -> Any:
         nick = str(payload.get("nick", "")).strip()[:40]
         code = str(payload.get("code", "")).strip()
         password = str(payload.get("password", ""))
+        device_id = str(payload.get("deviceId", "")).strip()[:80]
         if len(password) < 6:
             return jsonify({"error": "Mot de passe trop court."}), 400
         try:
@@ -1218,6 +1234,13 @@ def create_online_app() -> Any:
                       and str(c.get("code", "")) == code and float(c.get("expires", 0)) > time.time()), None)
         if not valid:
             return jsonify({"error": "Code invalide ou expiré."}), 400
+        if valid.get("deviceId") and valid.get("deviceId") != device_id:
+            return jsonify({"error": "Ce code appartient à un autre appareil."}), 403
+        valid["attempts"] = int(valid.get("attempts", 0)) + 1
+        if valid["attempts"] > 3:
+            codes = [c for c in codes if c is not valid]
+            RESET_CODES_PATH.write_text(json.dumps(codes, indent=2), encoding="utf-8")
+            return jsonify({"error": "Trop de tentatives. Demandez un nouveau code."}), 429
         conn = _db()
         salt = secrets.token_hex(16)
         conn.execute("UPDATE member_accounts SET salt=?,pw_hash=? WHERE nick=?",
@@ -1989,7 +2012,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.9.3",
+            "version": "1.9.4",
         })
 
     @app.get("/api/admin/members")

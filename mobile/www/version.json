@@ -1,13 +1,13 @@
 {
-  "version": "1.9.3",
-  "build": 62,
+  "version": "1.9.4",
+  "build": 63,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Traduction complete en sept langues",
-    "Code de reinitialisation a six chiffres",
-    "Ambiance musicale appliquee immediatement"
+    "Decks generes avec trois archetypes differents",
+    "Code de reinitialisation lie a l appareil",
+    "Badge batterie reserve au telephone"
   ]
 }

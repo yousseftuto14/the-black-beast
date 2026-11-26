@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.9.3', maintenance: false,
+      version: '1.9.4', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -30,6 +30,11 @@
     wizardIndex: 0,
     liveJoins: [],
     lang: localStorage.getItem('cr_lang') || 'fr',
+    deviceId: localStorage.getItem('cr_device_id') || (function () {
+      const v = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('cr_device_id', v);
+      return v;
+    })(),
     translations: new Map(),
     members: [],
     messages: [],
@@ -208,6 +213,12 @@
       const apple = /iPhone|iPad|iPod/i.test(ua);
       const icon = mobile ? '🤖' : apple ? '🍎' : '💻';
       const device = mobile ? 'Android' : apple ? 'iPhone' : 'Ordinateur';
+      /* Badge batterie réservé au téléphone : rien sur l'ordinateur. */
+      if (!mobile && !apple) {
+        deviceBadge.style.display = 'none';
+        return;
+      }
+      deviceBadge.style.display = '';
       const paint = (suffix, title) => {
         deviceBadge.textContent = icon + (suffix ? ' ' + suffix : '');
         deviceBadge.title = device + ' — ' + (title || 'appareil connecté');
@@ -706,18 +717,84 @@
   function buildWizard() {
     const catalog = D.catalog || [];
     const owned = ((D.player && D.player.cards) || []);
+    const excluded = new Set(Array.from(state.excluded).map(k => E.baseKey(k)));
+    const locked = state.deckBuild.map(k => E.baseKey(k));
     const pool = catalog.map(c => {
-      const p = owned.find(x => E.key(x.name) === E.key(c.name)) || {};
-      return { name: c.name, id: c.id, level: p.level || c.maxLevel || 16, maxLevel: c.maxLevel || 16 };
-    });
-    const lock = state.deckBuild.map(k => E.baseKey(k));
-    const exclude = Array.from(state.excluded).map(k => E.baseKey(k));
-    try {
-      state.wizard = E.generateDecks(pool, { lock, exclude, count: 3 });
-    } catch (e) {
-      state.wizard = [];
-      toast(e.message);
+      const k = E.key(c.name);
+      const p = owned.find(x => E.key(x.name) === k) || {};
+      const rule = E.rule(k);
+      return {
+        key: k, name: (window.CR_FR || {})[k] || c.name, id: c.id,
+        elixir: E.elixir(k), level: p.level || c.maxLevel || 16,
+        maxLevel: c.maxLevel || 16, roles: (rule.r || []).slice(),
+        archs: (rule.a || []).slice(), syn: (rule.s || []).slice()
+      };
+    }).filter(c => !excluded.has(c.key));
+    if (pool.length < 8) { state.wizard = []; toast('Pas assez de cartes disponibles.'); renderWizard(); return; }
+
+    state.wizSeed = (state.wizSeed || 0) + 1;
+    const byKey = {};
+    pool.forEach(c => { byKey[c.key] = c; });
+    const lockedCards = locked.map(k => byKey[k]).filter(Boolean);
+    const wcs = pool.filter(c => E.isWC(c.key) && !locked.includes(c.key));
+
+    /* Une win condition différente et un archétype distinct par suggestion. */
+    const archs = [];
+    wcs.forEach(c => c.archs.forEach(a => { if (archs.indexOf(a) < 0) archs.push(a); }));
+    const picked = [];
+    const usedArch = new Set();
+    for (let i = 0; i < 3 && wcs.length; i++) {
+      let wc = null;
+      for (const a of archs) {
+        if (usedArch.has(a)) continue;
+        const candidates = wcs.filter(c => c.archs.indexOf(a) >= 0 && picked.indexOf(c) < 0);
+        if (candidates.length) { wc = candidates[0]; usedArch.add(a); break; }
+      }
+      if (!wc) wc = wcs.find(c => picked.indexOf(c) < 0);
+      if (!wc) break;
+      picked.push(wc);
     }
+
+    state.wizard = picked.map((wc, wi) => {
+      let seed = 7919 + state.wizSeed * 104729 + wi * 15485863;
+      const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+      const chosen = {};
+      const add = c => { if (c && !chosen[c.key] && Object.keys(chosen).length < 8) { chosen[c.key] = c; } };
+      lockedCards.forEach(add);
+      add(wc);
+      /* Partenaires signature de la win condition, puis rôles manquants. */
+      wc.syn.forEach(k => add(byKey[k]));
+      const need = role => !Object.keys(chosen).some(k => chosen[k].roles.indexOf(role) >= 0);
+      const score = c => {
+        let s = (c.level / Math.max(1, c.maxLevel)) * 18 + rand() * 26;
+        ['air_defense', 'defense', 'spell', 'support', 'cycle', 'splash'].forEach(r => {
+          if (c.roles.indexOf(r) >= 0) s += need(r) ? 16 : 2;
+        });
+        if (c.archs.some(a => wc.archs.indexOf(a) >= 0)) s += 8;
+        if (c.syn.some(k => chosen[k])) s += 10;
+        if (E.isWC(c.key)) s -= 30;
+        const avg = Object.keys(chosen).reduce((t, k) => t + chosen[k].elixir, 0) / Math.max(1, Object.keys(chosen).length);
+        if (avg > 3.6 && c.elixir <= 3) s += 8;
+        if (avg < 2.8 && c.elixir >= 4) s += 6;
+        return s;
+      };
+      while (Object.keys(chosen).length < 8) {
+        const candidates = pool.filter(c => !chosen[c.key] && !E.isWC(c.key));
+        if (!candidates.length) break;
+        candidates.sort((a, b) => score(b) - score(a));
+        add(candidates[0]);
+      }
+      const cards = Object.keys(chosen).map(k => chosen[k]);
+      const avg = cards.reduce((s, c) => s + c.elixir, 0) / cards.length;
+      const pairs = E.synergyPairs(cards.map(c => c.key));
+      const arch = wc.archs[0] || 'control';
+      return {
+        name: E.archLabel(arch) + ' · ' + wc.name,
+        cards: cards.map(c => ({ key: c.key, name: c.name })),
+        avg, score: Math.max(40, Math.min(99, 62 + pairs.length * 6 + (avg >= 2.8 && avg <= 3.8 ? 12 : 0))),
+        plan: E.archLabel(arch) + ' avec ' + wc.name + ' comme win condition. Défendez à bas coût, conservez vos sorts pour dégager les défenseurs, puis relancez ' + wc.name + '.'
+      };
+    });
     state.wizardIndex = 0;
     renderWizard();
   }
@@ -1193,11 +1270,15 @@
     try {
       const res = await fetch(serverBase().replace(/\/$/, '') + '/api/member/forgot', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nick })
+        body: JSON.stringify({ nick, deviceId: state.deviceId })
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) return toast(d.error || 'Envoi impossible');
-      toast(d.sent ? 'Code envoyé par email.' : 'Code créé — demandez-le au développeur.');
+      if (d.code) {
+        const field = $('#forgot-code');
+        if (field) field.value = d.code;
+        toast('Code lié à cet appareil : ' + d.code + ' (10 min)');
+      } else toast('Code envoyé par email.');
     } catch (e) { toast(e.message); }
   });
   const forgotConfirm = $('#btn-forgot-confirm');
@@ -1209,7 +1290,7 @@
     try {
       const res = await fetch(serverBase().replace(/\/$/, '') + '/api/member/reset-confirm', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nick, code, password })
+        body: JSON.stringify({ nick, code, password, deviceId: state.deviceId })
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) return toast(d.error || 'Code refusé');

@@ -314,6 +314,15 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Règles 73/74 mises à jour.
 - Version publique : **1.9.3 (build 62)**.
 
+### Suite — decks variés, code lié à l'appareil et badge mobile (même session)
+
+**Actions**
+- `app.js` : `buildWizard()` réécrit — 3 win conditions et archétypes distincts, tirage pseudo-aléatoire par graine, rôles ciblés (sorts, anti-air, défense, cycle), coût moyen 2,8-3,8 ; plus de decks « cycle rapide » identiques.
+- `online_app.py` : code de réinitialisation lié à `deviceId` + IP, limite d'une demande/minute et 3 tentatives, code renvoyé à l'appareil demandeur seulement si aucun SMTP.
+- `app.js` : `state.deviceId` (`cr_device_id`), envoi du deviceId et remplissage automatique du code ; badge batterie masqué sur ordinateur (visible seulement sur téléphone).
+- Règles 69/73/74 mises à jour.
+- Version publique : **1.9.4 (build 63)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

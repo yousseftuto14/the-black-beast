@@ -521,5 +521,14 @@
       "Code de reinitialisation a six chiffres",
       "Ambiance musicale appliquee immediatement"
     ]
+  },
+  {
+    "version": "1.9.4",
+    "date": "2026-11-26",
+    "notes": [
+      "Decks generes avec trois archetypes differents",
+      "Code de reinitialisation lie a l appareil",
+      "Badge batterie reserve au telephone"
+    ]
   }
 ]
