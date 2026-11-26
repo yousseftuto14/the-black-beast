@@ -426,3 +426,10 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Analyse des MD** : 5 fichiers Markdown actifs ; anomalie trouvée (règle 75 dupliquée) et corrigée ; outils manquants identifiés (contrôle d'icônes, préchargement, bouton de mise à jour visible).
 **Actions** : `scripts/icon_check.py` + `data/icon_report.json`, `scripts/generate_icon_preload.py` + `sw-icons.js` (186 icônes préchargées dans le service worker), règles CSS de recadrage verrouillé, bouton « ● Mise à jour » avec point rouge pulsant chez les membres. Règle 85 ajoutée et règle permanente mise à jour.
 **Version publique** : **2.1.0 (build 79)**.
+
+
+### Suite — mise à jour APK sur place (même session)
+
+**Cause du doublon sur le bureau** : la variante debug utilisait `applicationIdSuffix '.debug'` et une signature différente de la release ; Android considérait donc l'app comme une nouvelle application.
+**Actions** : suppression du suffixe, debug signé avec la clé release (même `applicationId`, même signature) ; `sw-icons.js` et l'avatar ajoutés au cache du service worker ; règle 86 ajoutée. Rappel : le libellé/l'icône du lanceur déjà installé ne changent qu'après installation de l'APK mis à jour, mais l'interface et les images se mettent à jour immédiatement en ligne.
+**Version publique** : **2.1.1 (build 80)**.

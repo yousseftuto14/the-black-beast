@@ -1,6 +1,6 @@
 /* Service worker de The Golden Beast : installation iPhone/Android et mode hors ligne. */
 importScripts('./sw-icons.js');
-const CACHE = 'blackbeast-v2.1.0';
+const CACHE = 'blackbeast-v2.1.1';
 const SHELL = [
   '/mobile/',
   '/mobile/index.html',
@@ -12,6 +12,8 @@ const SHELL = [
   '/mobile/js/icons.js',
   '/mobile/js/annotate.js',
   '/mobile/js/sounds.js',
+  '/mobile/sw-icons.js',
+  '/mobile/assets/youssef_avatar.png',
   '/mobile/travail.html',
   '/mobile/travail_live.json',
   '/mobile/manifest.webmanifest',

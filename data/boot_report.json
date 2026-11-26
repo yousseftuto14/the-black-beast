@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-26 18:20:49",
+  "at": "2026-11-26 18:42:42",
   "checks": [
     {
       "name": "Syntaxe Python",
@@ -14,7 +14,7 @@
     {
       "name": "Version local / Render",
       "ok": true,
-      "detail": "2.0.9/78 · 2.0.9/78"
+      "detail": "2.1.0/79 · 2.1.0/79"
     },
     {
       "name": "deploy_ready propre",
