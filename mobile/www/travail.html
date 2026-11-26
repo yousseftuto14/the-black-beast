@@ -36,13 +36,25 @@
   .flash{animation:flash 1s ease-out}
   @keyframes flash{0%{background:#fff6cf}100%{background:rgba(255,255,255,.88)}}
   .foot{font-size:10px;color:#7d93a9;text-align:center;margin-top:10px}
+  .board-actions{display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+  .board-actions button{border:1px solid var(--gold-2);background:#fff;color:var(--gold);border-radius:99px;padding:4px 8px;font-size:9px;font-weight:800;cursor:pointer}
+  .audit-report{margin-top:9px;border:1px solid var(--gold-2);border-radius:11px;background:rgba(255,255,255,.85);padding:8px 10px}
+  .audit-report.hidden{display:none}
+  .audit-report .ar-head{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:var(--gold);margin-bottom:5px}
+  .audit-row{display:flex;gap:6px;align-items:center;font-size:9px;padding:3px 0;border-bottom:1px dashed rgba(169,118,5,.18)}
+  .audit-row:last-child{border:0}
+  .audit-row span:first-child{font-weight:800}
+  .audit-row.ok span:first-child{color:var(--ok)}
+  .audit-row.bad span:first-child{color:var(--warn)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div><h1>Travail en direct</h1><div class="sub">The Golden Beast</div></div>
-    <div style="text-align:right"><div class="clock" id="clock">--:--:--</div><button id="sound">🔊 Activer le son</button></div>
+    <div style="text-align:right"><div class="clock" id="clock">--:--:--</div>
+      <div class="board-actions"><button id="audit-run">🔍 Lancer l'audit</button><button id="sound">🔊 Activer le son</button></div>
+    </div>
   </header>
 
   <div class="card" id="statusCard">
@@ -67,6 +79,8 @@
     <div id="last" style="margin-top:4px;font-weight:600">—</div>
     <ul class="log" id="log"></ul>
   </div>
+
+  <div id="audit-report" class="audit-report hidden"></div>
 
   <div class="foot">Actualisation automatique toutes les 5 s · un son retentit à chaque nouvelle mise à jour</div>
 </div>
@@ -150,6 +164,30 @@
       }
     }catch(e){}
   }
+
+  const jsErrors = [];
+  window.addEventListener('error', e => jsErrors.push(String(e.message || 'erreur JS')));
+
+  const auditBtn = $('audit-run');
+  if (auditBtn) auditBtn.addEventListener('click', async () => {
+    const box = $('audit-report');
+    box.classList.remove('hidden');
+    box.innerHTML = '<div class="ar-head"><span>🔍 Audit en cours…</span></div>';
+    try {
+      const r = await fetch('/api/audit/run', {cache:'no-store'});
+      const d = await r.json();
+      const rows = (d.checks || []).map(c =>
+        `<div class="audit-row ${c.ok ? 'ok' : 'bad'}"><span>${c.ok ? '✅' : '❌'} ${esc(c.name)}</span><span>${esc(c.detail || '')}</span></div>`).join('');
+      const overflow = document.documentElement.scrollWidth > window.innerWidth + 2;
+      const extra = `<div class="audit-row ${overflow ? 'bad' : 'ok'}"><span>${overflow ? '❌' : '✅'} Cadrage de la page</span><span>${overflow ? 'débordement détecté' : 'aucun débordement'}</span></div>
+        <div class="audit-row ${jsErrors.length ? 'bad' : 'ok'}"><span>${jsErrors.length ? '❌' : '✅'} Erreurs JavaScript</span><span>${jsErrors.length ? esc(jsErrors.slice(0,2).join(' · ')) : 'aucune'}</span></div>`;
+      box.innerHTML = `<div class="ar-head"><span>${d.ok && !overflow && !jsErrors.length ? '✅ Audit réussi' : '⚠️ Points à corriger'}</span><span>${esc(d.at || '')}</span></div>${rows}${extra}`;
+    } catch (e) {
+      box.innerHTML = '<div class="ar-head"><span>⚠️ Audit indisponible</span></div><div class="audit-row bad"><span>' + esc(e.message) + '</span></div>';
+    }
+  });
+
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
   tick();
   setInterval(tick, 5000);

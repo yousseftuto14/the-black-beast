@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, "The Black Beast", NotificationManager.IMPORTANCE_DEFAULT);
+                    CHANNEL_ID, "The Golden Beast", NotificationManager.IMPORTANCE_DEFAULT);
             channel.setDescription("Nouveaux messages du clan");
             ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(channel);
         }
@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.stat_notify_chat)
-                .setContentTitle(title == null || title.isEmpty() ? "The Black Beast" : title)
+                .setContentTitle(title == null || title.isEmpty() ? "The Golden Beast" : title)
                 .setContentText(text == null ? "" : text)
                 .setAutoCancel(true);
         ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(42, b.build());
@@ -220,7 +220,7 @@ public class MainActivity extends Activity {
 
         private String getConfig() throws Exception {
             JSONObject o = new JSONObject();
-            o.put("version", "2.0.6");
+            o.put("version", "2.0.7");
             o.put("maintenance", false);
             o.put("offline", !networkAvailable());
             o.put("serverUrl", prefs.getString("serverUrl", "http://127.0.0.1:5001"));

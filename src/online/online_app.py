@@ -96,7 +96,7 @@ DEFAULT_ADMIN_SETTINGS = {
     "accent": "#d99a09",
     "bannerText": "The Golden Beast — Clash Royale API",
     "welcome": "Bienvenue, Commander",
-    "maintenanceMessage": "YOUSSEF THE GOLDEN BEAST est en maintenance",
+    "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
 }
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
@@ -556,7 +556,7 @@ def _maintenance() -> dict[str, Any]:
             return json.loads(MAINTENANCE_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             pass
-    return {"maintenance": False, "full": False, "message": "YOUSSEF THE GOLDEN BEAST est en maintenance",
+    return {"maintenance": False, "full": False, "message": "THE GOLDEN BEAST est en maintenance",
             "started_at": 0, "estimate_minutes": 0, "tasks": [], "updated_at": 0}
 
 
@@ -794,6 +794,57 @@ def create_online_app() -> Any:
             _TRANSLATION_CACHE.clear()
         return jsonify(result)
 
+    @app.get("/api/audit/run")
+    def audit_run():
+        """Audit complet à la demande : versions, synchronisation, fichiers et syntaxe."""
+        checks = []
+        local: dict[str, Any] = {}
+        try:
+            local = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+        remote: dict[str, Any] = {}
+        notice = ""
+        try:
+            with urllib.request.urlopen("https://the-black-beast.onrender.com/api/version", timeout=8) as response:
+                remote = json.loads(response.read().decode("utf-8"))
+        except Exception:
+            pass
+        try:
+            notice = json.loads(NOTICE_ID_PATH.read_text(encoding="utf-8")).get("id", "")
+        except (OSError, ValueError):
+            pass
+
+        lv, rv = str(local.get("version", "")), str(remote.get("version", ""))
+        lb, rb = local.get("build"), remote.get("build")
+        checks.append({"name": "Version locale / publique", "ok": bool(lv and lv == rv), "detail": lv + " / " + rv})
+        checks.append({"name": "Build local / public", "ok": bool(lb and lb == rb), "detail": str(lb) + " / " + str(rb)})
+        checks.append({"name": "Signal de mise à jour", "ok": bool(notice and notice.endswith("b" + str(lb))), "detail": notice})
+
+        try:
+            sw = (ROOT / "mobile" / "www" / "sw.js").read_text(encoding="utf-8")
+            checks.append({"name": "Cache du service worker", "ok": ("blackbeast-v" + lv) in sw, "detail": "blackbeast-v" + lv})
+        except OSError:
+            checks.append({"name": "Cache du service worker", "ok": False, "detail": "fichier absent"})
+
+        try:
+            js = (ROOT / "mobile" / "www" / "js" / "app.js").read_text(encoding="utf-8")
+            ok = ("checkOnFocus" in js) and ("60000" in js) and ("renderAutoDecks" in js)
+            checks.append({"name": "Contrôles temps réel", "ok": ok, "detail": "poll 60 s, retour onglet, decks auto"})
+        except OSError:
+            checks.append({"name": "Contrôles temps réel", "ok": False, "detail": "fichier absent"})
+
+        try:
+            import py_compile
+            for path in (ROOT / "src" / "online" / "online_app.py", ROOT / "scripts" / "publish_release.py"):
+                py_compile.compile(str(path), doraise=True)
+            checks.append({"name": "Syntaxe Python", "ok": True, "detail": "online_app.py, publish_release.py"})
+        except Exception as error:
+            checks.append({"name": "Syntaxe Python", "ok": False, "detail": str(error)[:120]})
+
+        checks.append({"name": "Fichiers de réglage", "ok": (DATA_DIR / "community.db").exists() and VERSION_PATH.exists(), "detail": "base et version présentes"})
+        return jsonify({"ok": all(c["ok"] for c in checks), "checks": checks, "at": time.strftime("%H:%M:%S")})
+
     @app.get("/api/ratings")
     def get_ratings():
         try:
@@ -825,7 +876,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.0.6", "maintenance": False}
+            manifest = {"version": "2.0.7", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -2093,7 +2144,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.0.6",
+            "version": "2.0.7",
         })
 
     @app.get("/api/admin/members")

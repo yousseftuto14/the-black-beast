@@ -30,6 +30,14 @@ Cette règle s'applique à **chaque demande de Youssef**, y compris les signalem
 - Vérifier par simulation avec `robocopy ... /L` que source et sauvegarde sont identiques.
 - Réponse fluide et concrète : modifications/réparations, synchronisation local/Render, sauvegarde Bureau, page personnelle ouverte.
 
+## Rappel d'affichage et de stabilité
+
+Aucune zone déjà fixe (grilles, boutons, en-têtes) ne doit bouger ou se redimensionner lors d'une modification. Toutes les icônes de cartes affichent leur nom français avec les suffixes Évolution/Héros. Le nom affiché dans l'APK et sur le site est uniquement « The Golden Beast », sans « Youssef ».
+
+### Ancien rappel d'affichage
+
+Le bandeau de maintenance affiche uniquement « The Golden Beast est en maintenance », sans « Youssef ». Aucun identifiant technique ne change (pseudo admin, sauvegarde, URL, clés `cr_*`, `Liban1998$`, `.env`).
+
 ---
 
 Règle permanente — ne jamais la contourner, même pour une petite demande.

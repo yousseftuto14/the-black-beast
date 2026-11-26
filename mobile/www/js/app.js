@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.0.6', maintenance: false,
+      version: '2.0.7', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -307,7 +307,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           admin: adminName, maintenance: enabled, full,
-          message: 'YOUSSEF THE GOLDEN BEAST est en maintenance'
+          message: 'THE GOLDEN BEAST est en maintenance'
         })
       });
       setMaintenance(true, false);
@@ -408,8 +408,8 @@
     }
     updateMaintEta(payload);
     if (active) {
-      const message = payload.message || 'YOUSSEF THE GOLDEN BEAST est en maintenance';
-      const name = 'YOUSSEF THE GOLDEN BEAST';
+      const message = payload.message || 'THE GOLDEN BEAST est en maintenance';
+      const name = 'THE GOLDEN BEAST';
       if (message.toUpperCase().startsWith(name)) {
         const display = name.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
         setHTML($('#maint-text'), `<span class="script">${display}</span><span class="maint-suffix">est en maintenance</span>`);
@@ -583,7 +583,7 @@
       const tr = k => (window.CR_FR || {})[k] || String(k || '').replace(/_/g, ' ');
       const battleIcons = cards => cards.slice(0, 8).map(c => {
         const k = E.key(c && c.name);
-        return `<img src="assets/cards/${k}.png" title="${esc(tr(k))}" alt="${esc(tr(k))}">`;
+        return `<div class="battle-icon"><img src="assets/cards/${k}.png" alt="${esc(tr(k))}"><span>${esc(tr(k))}</span></div>`;
       }).join('');
       const battleRows = (battles || []).map((b, i) => {
         const own = (b.team && b.team[0]) || {};
@@ -729,7 +729,7 @@
           <div class="auto-deck-head"><b>${esc(d.name)}</b><small>${d.avg.toFixed(1)} el · ${d.score}/100</small></div>
           <div class="auto-cards">${d.cards.map(c => {
             const isLocked = locked.some(k => E.baseKey(k) === E.baseKey(c.key));
-            return `<img class="${isLocked ? 'locked-card' : ''}" src="assets/cards/${c.key}.png" alt="${esc(frName(c.key))}" title="${esc(frName(c.key))}">`;
+            return `<div class="auto-card"><img class="${isLocked ? 'locked-card' : ''}" src="assets/cards/${c.key}.png" alt="${esc(frName(c.key))}"><span>${esc(frName(c.key))}</span></div>`;
           }).join('')}</div>
           <a href="${link}" target="_blank" rel="noopener">Ouvrir ce deck dans Clash Royale</a>
         </div>`;
@@ -934,6 +934,7 @@
     box.innerHTML = slots.map((c, i) => c ? `
       <div class="deck-cell" data-k="${esc(c.k)}" title="${esc(c.label)} — ${esc(c.code)} — cliquer pour retirer">
         <img src="assets/cards/${c.k}.png" alt="${esc(c.label)}" onerror="this.style.display='none'">
+        <b class="cell-name">${esc(c.label)}</b>
       </div>` : `<div class="deck-cell empty" title="Case vide"></div>`).join('');
 
     if (!cards.length) { out.innerHTML = ''; return; }
@@ -1175,9 +1176,15 @@
     if (!el) return;
     const all = window.STRATEGY_GUIDE || {};
     const openKey = $('#strategy-select').value || 'cycle';
-    const fr = k => (window.CR_FR || {})[k] || k.replace(/_/g, ' ');
+    const fr = k => {
+      const base = E.baseKey(k);
+      const name = (window.CR_FR || {})[k] || (window.CR_FR || {})[base] || base.replace(/_/g, ' ');
+      if (/_evo$/.test(k)) return name + ' Évolution';
+      if (/_hero$/.test(k)) return name + ' Héros';
+      return name;
+    };
     const icons = cards => cards.map(k =>
-      `<img src="assets/cards/${k}.png" title="${esc(fr(k))}" alt="${esc(fr(k))}" loading="lazy">`).join('');
+      `<div class="strat-icon"><img src="assets/cards/${k}.png" alt="${esc(fr(k))}" loading="lazy"><span>${esc(fr(k))}</span></div>`).join('');
     el.innerHTML = Object.entries(all).map(([key, g], idx) => `
       <details class="strat-item" ${key === openKey ? 'open' : ''}>
         <summary><span class="strat-num">${idx + 1}</span><b>${esc(g.label)}</b>
@@ -2348,7 +2355,7 @@
           <div class="metric"><span>Cartes</span><b>${(p.cards || []).length}</b></div>
           <div class="dual-icons">${(p.currentDeck || []).slice(0, 8).map(c => {
             const k = E.key(c.name);
-            return `<img src="assets/cards/${k}.png" title="${esc((window.CR_FR || {})[k] || c.name)}" alt="">`;
+            return `<div class="compare-card"><img src="assets/cards/${k}.png" alt="${esc(frName(k))}"><span>${esc(frName(k))}</span></div>`;
           }).join('')}</div>
         </div>`).join('');
     } catch (e) { box.innerHTML = `<div class="card">${esc(e.message)}</div>`; }
@@ -2588,7 +2595,7 @@
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         admin: state.nickname || 'Youssef', maintenance: enabled, full: !!full,
-        message: 'YOUSSEF THE GOLDEN BEAST est en maintenance'
+        message: 'THE GOLDEN BEAST est en maintenance'
       })
     });
   }
@@ -2634,7 +2641,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           admin: state.nickname || 'Youssef', maintenance: true, full: false,
-          message: 'YOUSSEF THE GOLDEN BEAST est en maintenance', task, minutes
+          message: 'THE GOLDEN BEAST est en maintenance', task, minutes
         })
       });
       $('#dev-task').value = '';
@@ -2712,7 +2719,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           admin: state.nickname || 'Youssef', maintenance: !state.maintenance, full: false,
-          message: 'YOUSSEF THE GOLDEN BEAST est en maintenance'
+          message: 'THE GOLDEN BEAST est en maintenance'
         })
       });
       toast('Maintenance basculée.'); location.reload();
@@ -2724,7 +2731,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           admin: state.nickname || 'Youssef', maintenance: true, full: true,
-          message: 'YOUSSEF THE GOLDEN BEAST est en maintenance'
+          message: 'THE GOLDEN BEAST est en maintenance'
         })
       });
       toast('Verrouillage total activé.'); location.reload();

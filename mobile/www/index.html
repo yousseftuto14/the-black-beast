@@ -54,7 +54,7 @@
     <span class="maint-orbit orbit-left" aria-hidden="true">✦</span>
     <div class="maint-crown"><svg class="crown-svg"><use href="#crown-symbol"></use></svg></div>
     <span class="maint-dot"></span>
-    <div class="script">Youssef The Golden Beast</div>
+    <div class="script">The Golden Beast</div>
     <div class="maint-full-suffix">est en maintenance</div>
     <small>🔒 Mode maintenance — seule la messagerie reste accessible.</small>
     <span id="maint-eta-lock" class="maint-eta hidden"></span>
@@ -284,7 +284,7 @@
       <div class="maint-row">
         <span class="maint-orbit maint-orbit-left" aria-hidden="true">✦</span>
         <span class="maint-dot" id="maint-dot"></span>
-        <span id="maint-text" class="maintenance-script">YOUSSEF THE GOLDEN BEAST est en maintenance</span>
+        <span id="maint-text" class="maintenance-script">THE GOLDEN BEAST est en maintenance</span>
         <span id="maint-eta" class="maint-eta hidden"></span>
         <span class="maint-orbit maint-orbit-right" aria-hidden="true">✦</span>
       </div>
@@ -624,63 +624,22 @@
       <!-- À PROPOS -->
       <section class="screen" data-screen="about">
         <div class="about-hero">
-          <img class="creator-avatar" src="assets/youssef_avatar.png" alt="Youssef — The Golden Beast">
-          <div class="crown small"><svg class="crown-svg medium"><use href="#crown-symbol"></use></svg></div>
+          <div class="avatar-wrap">
+            <div class="crown small"><svg class="crown-svg medium"><use href="#crown-symbol"></use></svg></div>
+            <img class="creator-avatar" src="assets/youssef_avatar.png" alt="The Golden Beast">
+          </div>
           <h2 class="script">The Golden Beast</h2>
           <p>Créateur · Développeur · Stratège Clash Royale</p>
         </div>
+
         <div class="card about-card">
           <div class="section-title">L'APPLICATION</div>
-          <p>Clash Intelligence analyse votre profil, vos niveaux de cartes, vos évolutions et votre historique de combats pour vous proposer des decks cohérents et explicables.</p>
-          <p>Le moteur combine des règles de synergie éprouvées et les données officielles de l'API Clash Royale.</p>
-          <div class="section-title">BIBLIOGRAPHIE & SOURCES</div>
-          <ul class="biblio">
-            <li>Supercell — Clash Royale API officielle, documentation développeur.</li>
-            <li>Supercell — Catalogue des cartes, évolutions et coûts en élixir.</li>
-            <li>Moteur de règles propriétaire — rôles, archétypes et synergies.</li>
-            <li>Analyse de méta — observations communautaires et battlelogs.</li>
-          </ul>
-          <div class="section-title">PARAMÈTRES</div>
-          <div class="section-title">THÈME DE L'INTERFACE — Personnel</div>
-          <div class="theme-grid">
-            <button class="theme-btn" data-theme="ciel" style="--sw:#eaf6ff"><span class="swatch"></span>Ciel</button>
-            <button class="theme-btn" data-theme="nuit" style="--sw:#101728"><span class="swatch"></span>Nuit</button>
-            <button class="theme-btn" data-theme="bleu" style="--sw:#1b3b8f"><span class="swatch"></span>Bleu</button>
-            <button class="theme-btn" data-theme="rouge" style="--sw:#8f1f2e"><span class="swatch"></span>Rouge</button>
-            <button class="theme-btn" data-theme="vert" style="--sw:#14663f"><span class="swatch"></span>Vert</button>
-          </div>
-          <small>Votre choix est enregistré uniquement sur votre appareil : les autres membres ne voient aucun changement.</small>
-          <div class="section-title">CONNEXION DES MEMBRES</div>
-          <p style="font-size:11px;line-height:1.6;margin:0 0 10px">
-            Pour rejoindre la communauté, un membre va simplement dans l'onglet <b>En ligne</b>,
-            saisit un <b>pseudo</b> et appuie sur <b>Se connecter</b>.
-            <b>Aucun token, aucun code et aucun mot de passe ne sont demandés aux membres.</b>
-          </p>
-          <label>Serveur communauté</label>
-          <input id="server-input" type="text" value="http://127.0.0.1:5001" spellcheck="false">
-          <small>Adresse du serveur qui héberge le chat, les membres et les tournois. Sur le même Wi-Fi : l'IP du PC. Sur Internet : l'URL publique.</small>
-          <label>Token API Clash Royale — administrateur uniquement</label>
-          <input id="token-input" type="password" placeholder="Laissez vide si vous êtes membre" spellcheck="false" readonly>
-          <div id="token-notice" class="token-notice hidden">The Golden Beast</div>
-          <small>Le token sert uniquement au serveur pour interroger l'API officielle (profil, cartes, combats, tournois). Il est stocké dans le fichier <b>.env</b> sur le PC, jamais dans l'application. Les membres n'en ont pas besoin : le serveur interroge l'API à leur place via <code>/api/cr/...</code>.</small>
-          <button class="btn outline wide" id="btn-save-settings">Enregistrer les paramètres</button>
-          <div class="section-title">GRADES &amp; RÔLES</div>
-          <div style="font-size:11px;line-height:1.6">
-            <p><b>Niveau 0 — Membre</b> : discute dans les salons, envoie photos/vidéos/fichiers/vocaux, consulte les tournois et le Finder, analyse un tag et utilise le Guide. Il ne modifie rien.</p>
-            <p><b>Niveau 1 — Chef I</b> : badge « Chef I », accueille les nouveaux et signale les problèmes en priorité. Toujours aucun outil de modification.</p>
-            <p><b>Niveau 2 — Chef II</b> : peut épingler un message et mute/unmute temporairement un membre (1 h).</p>
-            <p><b>Niveau 3 — Chef III</b> : en plus, peut archiver un message et épingler un tournoi officiel en tête de liste.</p>
-            <p><b>Niveau 4 — Chef IV</b> : en plus, peut bannir/débannir et expulser un membre du salon. <b>Mais jamais accès au code, aux réglages ou à l'administrateur.</b></p>
-            <p><b>Administrateur (toi, The Golden Beast)</b> : contrôle total — grades, maintenance, interface, serveur, token et architecture. Les niveaux 1 à 4 sont attribués par toi seul via la console <code>/admin/</code> : onglet « Membres &amp; Staff » → champ <b>Promotion manuelle</b> → pseudo + grade → « Appliquer le grade ».</p>
-            <p>Pour rétrograder, tu choisis le grade « Membre » (niveau 0). Un chef ne peut jamais promouvoir quelqu'un : cette action exige le niveau 5.</p>
-          </div>
-          <div class="section-title">CONTACT</div>
-          <div class="socials">
-            <a class="social green" href="https://wa.me/96171291856" target="_blank"><span class="brand-icon"><img src="assets/social/whatsapp.png" alt="WhatsApp"></span><div><b>WhatsApp</b><small>+961 71 291 856</small></div></a>
-            <a class="social pink" href="https://www.tiktok.com/@youuseftuto14" target="_blank"><span class="brand-icon"><img src="assets/social/tiktok.png" alt="TikTok"></span><div><b>TikTok</b><small>@youuseftuto14</small></div></a>
-            <a class="social red" href="https://www.youtube.com/@yousefnetcom" target="_blank"><span class="brand-icon"><img src="assets/social/youtube.png" alt="YouTube"></span><div><b>YouTube</b><small>@yousefnetcom</small></div></a>
-          </div>
-          <div class="section-title">INSTALLER L'APPLICATION — QR CODES</div>
+          <p>Clash Intelligence analyse votre compte, vos cartes et vos combats pour vous proposer des decks clairs et efficaces.</p>
+          <p>Choisissez vos cartes, découvrez les synergies et jouez avec les stratégies les plus fiables.</p>
+        </div>
+
+        <div class="card about-card">
+          <div class="section-title">INSTALLER L'APPLICATION</div>
           <p>Scannez le code de votre appareil, ou envoyez le lien sur WhatsApp.</p>
           <div class="qr-grid">
             <div class="qr-item">
@@ -696,6 +655,15 @@
           </div>
           <button class="btn tiny outline" id="btn-ios-install">📲 Voir les étapes d'installation</button>
           <a class="btn tiny outline" href="/mobile/install/">🧾 Page d'installation complète</a>
+        </div>
+
+        <div class="card about-card">
+          <div class="section-title">CONTACT</div>
+          <div class="socials">
+            <a class="social green" href="https://wa.me/96171291856" target="_blank"><span class="brand-icon"><img src="assets/social/whatsapp.png" alt="WhatsApp"></span><div><b>WhatsApp</b><small>+961 71 291 856</small></div></a>
+            <a class="social pink" href="https://www.tiktok.com/@youuseftuto14" target="_blank"><span class="brand-icon"><img src="assets/social/tiktok.png" alt="TikTok"></span><div><b>TikTok</b><small>@youuseftuto14</small></div></a>
+            <a class="social red" href="https://www.youtube.com/@yousefnetcom" target="_blank"><span class="brand-icon"><img src="assets/social/youtube.png" alt="YouTube"></span><div><b>YouTube</b><small>@yousefnetcom</small></div></a>
+          </div>
           <div class="rate-card">
             <b>Vous aimez l'application ?</b>
             <div class="rate-row">
@@ -705,10 +673,28 @@
             <small>Votre avis nous aide à améliorer l'application.</small>
             <button class="btn tiny outline" id="rate-share">🔗 Partager l'application</button>
           </div>
-          <div class="about-footer">
-            <span id="about-version">Version 1.0.0</span>
-            <a href="/privacy/" target="_blank">Politique de confidentialité</a>
-            <span>© 2026 The Golden Beast</span>
+        </div>
+
+        <div class="about-footer">
+          <span id="about-version">Version 1.0.0</span>
+          <a href="/privacy/" target="_blank">Politique de confidentialité</a>
+          <span>© 2026 The Golden Beast</span>
+        </div>
+
+        <div class="hidden" id="about-technical">
+          <label>Serveur communauté</label>
+          <input id="server-input" type="text" value="http://127.0.0.1:5001" spellcheck="false">
+          <label>Token API Clash Royale — administrateur uniquement</label>
+          <input id="token-input" type="password" placeholder="Laissez vide si vous êtes membre" spellcheck="false" readonly>
+          <div id="token-notice" class="token-notice hidden">The Golden Beast</div>
+          <button class="btn outline wide" id="btn-save-settings">Enregistrer les paramètres</button>
+          <div class="section-title">THÈME DE L'INTERFACE — Personnel</div>
+          <div class="theme-grid">
+            <button class="theme-btn" data-theme="ciel" style="--sw:#eaf6ff"><span class="swatch"></span>Ciel</button>
+            <button class="theme-btn" data-theme="nuit" style="--sw:#101728"><span class="swatch"></span>Nuit</button>
+            <button class="theme-btn" data-theme="bleu" style="--sw:#1b3b8f"><span class="swatch"></span>Bleu</button>
+            <button class="theme-btn" data-theme="rouge" style="--sw:#8f1f2e"><span class="swatch"></span>Rouge</button>
+            <button class="theme-btn" data-theme="vert" style="--sw:#14663f"><span class="swatch"></span>Vert</button>
           </div>
         </div>
       </section>

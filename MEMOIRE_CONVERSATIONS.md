@@ -399,6 +399,12 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Actions** : création de `REGLE_EXECUTION_PERMANENTE.md` à la racine et copie dans `data/` ; règle 79 ajoutée à `DOCUMENTATION_TOTALE.md` ; entrée append-only ici. Le cadre couvre mémoire, modification/synchronisation, page temps réel + audit, sauvegarde unique et réponse fluide.
 **Version publique** : **2.0.6 (build 75)**.
 
+### Suite — noms français partout, stabilité et nom APK (même session)
+
+**Causes identifiées** : le décalage venait de titres longs et de grilles sans `minmax(0,1fr)` dans l'assistant de deck ; l'APK affichait encore « Youssef The Black Beast » car `strings.xml`, `MainActivity.java` et les ressources générées `mergeReleaseAssets` n'étaient pas resynchronisés avec `mobile/www`.
+**Actions** : noms français visibles sous toutes les icônes (sélecteur, grille, decks générés, assistant, stratégies, analyse, comparateur) avec suffixes Évolution/Héros et CSS dédié ; stabilisation `.wiz-card` / `.wiz-cards` ; nom APK corrigé dans le lanceur, les notifications et les ressources embarquées ; audit en direct terminé dans `travail.html` ; règles 81/82 ajoutées et règle permanente mise à jour.
+**Version publique** : **2.0.7 (build 76)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

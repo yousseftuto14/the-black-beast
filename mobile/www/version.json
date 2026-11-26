@@ -1,12 +1,13 @@
 {
-  "version": "2.0.6",
-  "build": 75,
+  "version": "2.0.7",
+  "build": 76,
   "maintenance": false,
-  "maintenanceMessage": "YOUSSEF THE GOLDEN BEAST est en maintenance",
+  "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Regle d execution permanente et memoire du projet",
-    "Suivi en direct et audit systematique"
+    "Noms de cartes francais partout",
+    "Mise en page stable des generateurs",
+    "Nom Golden Beast dans l APK"
   ]
 }

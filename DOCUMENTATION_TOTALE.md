@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.0.6 (build 75).**
+> **Version courante : 2.0.7 (build 76).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -123,6 +123,12 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 78. **Espace Decks en quatre sections** : la page Decks est organisée en quatre blocs numérotés et aérés : (1) génération par intelligence artificielle, (2) génération en verrouillant des cartes avec casier compact, badge numéroté 1-8 et propositions complètes actualisées à chaque changement, (3) génération simple en un clic (9 decks modifiables, lien et QR), (4) génération par stratégie (menus repliables, 8 decks lisibles, ouverture directe Clash Royale). Chaque bloc garde la palette dorée The Golden Beast, la couronne SVG, les noms français et les règles officielles des formes spéciales.
 
 79. **Règle d'exécution permanente** : à chaque demande de Youssef, même un simple signalement, appliquer sans exception le cadre décrit dans `REGLE_EXECUTION_PERMANENTE.md` (racine et copie dans `data/`) : mémoire persistante lue et mise à jour (`DOCUMENTATION_TOTALE.md`, `MEMOIRE_CONVERSATIONS.md` append-only), modification directe dans la source, version/build/`noticeId`, synchronisation `deploy_ready` et `travail_live.json`, déploiement et vérification local/Render, ouverture/focalisation de la page de suivi en direct, audit complet et réparation des anomalies, contrôles `node --check` / `pytest` / `py_compile`, **une seule** sauvegarde `robocopy /MIR` suivie d'une vérification `/L`, puis réponse claire et concrète. Notes membres toujours professionnelles et sans détails internes.
+
+80. **Bandeau de maintenance — nom affiché** : dans le bandeau, le cadre jaune, le message, l'estimation et l'écran de maintenance (site, application, console/API), le texte affiché est uniquement « **The Golden Beast est en maintenance** », sans « Youssef » devant. La calligraphie dorée reste nette, animée (or profond → or lumineux) et bien cadrée. Les identifiants techniques (pseudo admin, sauvegarde, URL, clés `cr_*`, `Liban1998$`, `.env`) et les noms de cartes en français ne changent pas.
+
+81. **Affichage des noms de cartes partout** : dès qu'une icône de carte est affichée (sélecteur, grille des 8 cases, decks générés, assistant, stratégies, analyse, comparateur, modales), le **nom français** est visible sous l'image, avec les suffixes « Évolution » / « Héros » quand applicable, via `frName()` et `js/french.js`. Aucune icône sans nom, aucun nom anglais résiduel, police et espacement adaptés sans casser les grilles.
+
+82. **Stabilité du rendu et nom de l'APK** : les zones, grilles, boutons et en-têtes déjà fixes ne bougent jamais lors d'une mise à jour ou d'une modification locale. La section « Génération de decks intelligents » reste cadrée sans débordement (minmax(0,1fr), ellipsis sur les titres). Le nom affiché dans l'APK (lanceur `strings.xml`, notifications, ressources embarquées et site distant) est uniquement **The Golden Beast** ; les ressources Android générées sont resynchronisées avec `mobile/www` à chaque livraison. Les identifiants techniques restent intacts.
 
 ## SOMMAIRE
 

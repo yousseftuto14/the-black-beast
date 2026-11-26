@@ -626,5 +626,14 @@
       "Regle d execution permanente et memoire du projet",
       "Suivi en direct et audit systematique"
     ]
+  },
+  {
+    "version": "2.0.7",
+    "date": "2026-11-26",
+    "notes": [
+      "Noms de cartes francais partout",
+      "Mise en page stable des generateurs",
+      "Nom Golden Beast dans l APK"
+    ]
   }
 ]
