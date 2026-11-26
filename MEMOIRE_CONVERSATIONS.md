@@ -636,3 +636,26 @@ Probleme : l'application restait bloquee sur Initialisation du moteur apres le r
 Correction : remplacement de toutes les references App.xxx par window.App.xxx dans app.js. Ajout d'un try/catch dans le handler DOMContentLoaded pour masquer le splash et afficher l'erreur en cas d'echec.
 
 Verification : node --check OK, 39 tests OK, quality_check SAIN, boot_check SAIN.
+
+---
+
+## 2026-11-26 — Session 13 (Build) — Restauration au dernier état fonctionnel (v2.1.6)
+
+### Demande de Youssef
+L'application ne fonctionnait plus (bloquée sur l'initialisation). Youssef a demandé une restauration complète à l'état où l'application fonctionnait, avant les modifications récentes.
+
+### Actions effectuées
+- Restauration du code source (app.js, index.html, css, python, etc.) à l'état du commit fee1134 (v2.1.6, build 84) via git checkout dans deploy_ready puis copie vers la source.
+- Suppression des fichiers créés lors du refactor (decks.js, home.js, maintenance.js, icon-master.png, ic_launcher_photo.png, mipmap PNGs).
+- Restauration de l'APK à ClashIntelligence-v2.1.6.apk (34 451 935 octets) dans deploy_ready/downloads/app.apk, downloads/app.apk et à la racine.
+- Les fichiers de mémoire (MEMOIRE_CONVERSATIONS.md) et DOCUMENTATION_TOTALE.md ont été conservés (règle append-only).
+- Mise à jour de travail_live.json.
+
+### Résultat
+- Version : 2.1.6 (build 84), versionCode 75.
+- L'application est restaurée à son dernier état fonctionnel.
+- Les modifications récentes (refactor, communauté, icône, etc.) ont été annulées.
+- L'APK servi sur Render est à nouveau v2.1.6.
+
+### Leçon
+Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introduit des régressions. Les modifications futures devront être faites avec plus de précaution, en testant à chaque étape, et de préférence sans toucher à l'architecture existante.

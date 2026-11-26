@@ -1,6 +1,6 @@
 {
-  "tache": "APK recompilé v2.1.12 avec modules js",
-  "detail": "Nouvel APK ClashIntelligence-v2.1.12.apk (35 690 627 o) incluant decks.js, maintenance.js, home.js. Mis en ligne sur Render. L'application ne devrait plus rester bloquée sur l'initialisation.",
+  "tache": "Restauration au dernier état fonctionnel (v2.1.6)",
+  "detail": "Restauration du code source et de l'APK à l'état v2.1.6 (build 84) — dernier état où l'application fonctionnait. Le refactor et les modifications récentes ont été annulés. Mémoire et documentation conservées (append-only).",
   "statut": "terminé",
   "date": "2026-11-26"
 }

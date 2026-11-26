@@ -458,17 +458,6 @@ def _db() -> sqlite3.Connection:
         conn.execute("ALTER TABLE member_accounts ADD COLUMN email TEXT NOT NULL DEFAULT ''")
     conn.execute("CREATE TABLE IF NOT EXISTS bans (nick TEXT PRIMARY KEY, created_at REAL NOT NULL)")
     conn.execute("CREATE TABLE IF NOT EXISTS mutes (nick TEXT PRIMARY KEY, until REAL NOT NULL)")
-    # Collections partagées : niveaux de cartes par membre (pour les decks communautaires).
-    conn.execute(
-        """CREATE TABLE IF NOT EXISTS member_collections (
-               nick TEXT NOT NULL COLLATE NOCASE,
-               card_key TEXT NOT NULL,
-               level INTEGER NOT NULL DEFAULT 1,
-               max_level INTEGER NOT NULL DEFAULT 16,
-               updated_at REAL NOT NULL,
-               PRIMARY KEY (nick, card_key)
-           )"""
-    )
 
     # --- Extension Master Class : salons, DM, archives, tournois, rôles ---
     message_columns = {row["name"] for row in conn.execute("PRAGMA table_info(messages)").fetchall()}
@@ -880,7 +869,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.1.12", "maintenance": False}
+            manifest = {"version": "2.1.6", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1430,52 +1419,6 @@ def create_online_app() -> Any:
         if not nick:
             return jsonify({"error": "Session invalide ou expirée."}), 401
         return jsonify({"ok": True, "nick": nick, "level": _role_level(nick)})
-
-    @app.post("/api/member/collection")
-    def member_collection_save():
-        """Enregistre la collection (niveaux de cartes) d'un membre connecté."""
-        nick = _member_token_nick()
-        if not nick:
-            return jsonify({"error": "Session invalide ou expirée."}), 401
-        payload = request.get_json(silent=True) or {}
-        cards = payload.get("cards") or []
-        if not isinstance(cards, list):
-            return jsonify({"error": "Format invalide."}), 400
-        now = time.time()
-        conn = _db()
-        for c in cards:
-            if not isinstance(c, dict):
-                continue
-            key = str(c.get("key") or c.get("name") or "").strip().lower().replace(" ", "_")
-            if not key:
-                continue
-            try:
-                level = int(c.get("level") or 1)
-                max_level = int(c.get("maxLevel") or c.get("max_level") or 16)
-            except (TypeError, ValueError):
-                continue
-            conn.execute(
-                "INSERT INTO member_collections(nick,card_key,level,max_level,updated_at) VALUES(?,?,?,?,?) "
-                "ON CONFLICT(nick,card_key) DO UPDATE SET level=excluded.level, max_level=excluded.max_level, updated_at=excluded.updated_at",
-                (nick, key, level, max_level, now),
-            )
-        conn.commit()
-        conn.close()
-        return jsonify({"ok": True, "count": len(cards)})
-
-    @app.get("/api/community/card-levels")
-    def community_card_levels():
-        """Niveaux agrégés (max par carte) sur l'ensemble des membres ayant partagé leur collection."""
-        conn = _db()
-        rows = conn.execute(
-            "SELECT card_key, MAX(level) AS level, MAX(max_level) AS max_level, COUNT(DISTINCT nick) AS n "
-            "FROM member_collections GROUP BY card_key"
-        ).fetchall()
-        conn.close()
-        out = {}
-        for r in rows:
-            out[r["card_key"]] = {"level": int(r["level"] or 1), "maxLevel": int(r["max_level"] or 16), "members": int(r["n"] or 0)}
-        return jsonify({"ok": True, "levels": out, "total": len(out)})
 
     @app.post("/api/online/leave")
     def online_leave():
@@ -2194,7 +2137,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.1.12",
+            "version": "2.1.6",
         })
 
     @app.get("/api/admin/members")

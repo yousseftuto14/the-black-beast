@@ -78,11 +78,7 @@
     <h2>Maintenance en cours</h2>
     <p>L'équipe peaufine la méta. Revenez très vite.</p>
     <div class="maint-version" id="maint-version"></div>
-    <div class="maint-eta" id="maint-eta-full"></div>
-    <div class="maint-actions">
-      <button class="btn ghost" id="btn-maint-refresh">🔄 Actualiser</button>
-      <button class="btn outline" id="btn-maint-quit">🚪 Quitter</button>
-    </div>
+    <button class="btn ghost" onclick="App.retry()">Réessayer</button>
   </section>
 
   <!-- APPLICATION -->
@@ -151,10 +147,6 @@
       <div class="up-actions">
         <button class="btn primary" id="up-now">Mettre à jour maintenant</button>
         <button class="btn outline" id="up-download">📥 Installer la mise à jour (APK)</button>
-      </div>
-      <div class="up-check">
-        <button class="btn tiny outline" id="btn-check-apk">🔍 Vérifier l'APK</button>
-        <span id="apk-check-result" class="apk-check-result">—</span>
       </div>
       <div class="up-note">Le nom et l'icône affichés sur le bureau viennent de l'APK installé, pas du site : ils ne changeront qu'après installation de la nouvelle version. C'est pour cela que l'ancien nom reste visible après une simple mise à jour du contenu.</div>
       <div class="section-title">REMPLACER L'ANCIENNE APPLICATION</div>
@@ -789,8 +781,5 @@
   <script src="js/annotate.js"></script>
   <script src="js/sounds.js"></script>
   <script src="js/app.js"></script>
-  <script src="js/maintenance.js"></script>
-  <script src="js/home.js"></script>
-  <script src="js/decks.js"></script>
 </body>
 </html>

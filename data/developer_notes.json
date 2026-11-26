@@ -1,7 +1,8 @@
 {
-  "title": "Correction : application bloquée sur l'initialisation (référence App)",
+  "title": "Mise à jour et affichage stable — v2.1.6",
   "notes": [
-    "Correction : application bloquée sur l'initialisation (référence App)",
-    "Robustesse du démarrage"
+    "La mise à jour se télécharge et s'installe depuis l'application, sans passer par le navigateur.",
+    "Les cartes sélectionnées gardent une taille fixe et un affichage net à chaque ajout.",
+    "Le format des cartes peut être choisi en horizontal ou en vertical."
   ]
 }
