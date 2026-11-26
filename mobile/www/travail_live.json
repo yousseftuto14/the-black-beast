@@ -1,6 +1,6 @@
 {
-  "tache": "Correction : application bloquée sur l'initialisation",
-  "detail": "Les références App.* dans app.js (core) ont été remplacées par window.App.* (App n'était pas défini dans le scope du core). Ajout d'un try/catch dans boot() pour éviter le blocage du splash. Vérification node --check OK, 39 tests OK.",
+  "tache": "APK recompilé v2.1.12 avec modules js",
+  "detail": "Nouvel APK ClashIntelligence-v2.1.12.apk (35 690 627 o) incluant decks.js, maintenance.js, home.js. Mis en ligne sur Render. L'application ne devrait plus rester bloquée sur l'initialisation.",
   "statut": "terminé",
   "date": "2026-11-26"
 }
