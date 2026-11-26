@@ -97,7 +97,7 @@
         <div class="meta-right">
           <button id="btn-sound" class="sound-button" title="Réglages des sons et de la musique">🎵</button>
           <button id="btn-updates" class="updates-bell" title="Nouveautés de la mise à jour">🔔<span id="update-count" class="update-count hidden">0</span></button>
-          <button id="btn-update-cta" class="update-cta hidden">● Mise à jour</button>
+          <button id="btn-update-cta" class="update-cta hidden">● Mise à jour dispo</button>
           <button id="btn-dev" class="dev-button hidden">🔒 Mode développeur</button>
         </div>
       </div>
@@ -139,8 +139,10 @@
       <small>Le son démarre après votre premier clic.</small>
     </div>
 
+    <div id="update-done-banner" class="update-done-banner hidden">✅ Mise à jour effectuée — <span id="update-done-version"></span></div>
+
     <div id="update-panel" class="update-panel hidden">
-      <div class="up-head">⬆️ Mise à jour disponible</div>
+      <div class="up-head">⬆️ Mise à jour disponible <span id="update-panel-version"></span></div>
       <p>Une nouvelle version est prête. Votre application reste utilisable pendant la mise à jour.</p>
       <div class="up-track"><i id="up-bar"></i></div>
       <div class="up-count" id="up-count">6 s</div>
@@ -212,8 +214,6 @@
         <div class="dev-card">
           <div class="section-title">3 — MAINTENANCE ET TEMPS ESTIMÉ</div>
           <div class="tag-row">
-            <button class="btn tiny" id="dev-maint">Basculer la maintenance</button>
-            <button class="btn tiny danger" id="dev-full">Verrouillage total</button>
             <button class="btn tiny" id="dev-clear-notifs">Effacer les notifications</button>
           </div>
           <label class="dev-check"><input id="dev-auto-maint" type="checkbox"> Maintenance automatique pendant mon travail</label>
@@ -232,6 +232,23 @@
           <input id="dev-task-min" type="number" min="1" max="180" value="15">
           <div class="tag-row"><button class="btn tiny primary" id="dev-task-add">Ajouter au temps affiché</button></div>
           <small>Le temps estimé apparaît à droite du bandeau et se met à jour en direct. Vous gardez l'interface ; les membres voient l'écran fermé.</small>
+        </div>
+
+        <div class="dev-card">
+          <div class="section-title">OUTILS SPÉCIAUX COMMANDE</div>
+          <small>Chaque carré correspond à une action précise pour le développeur. Aucune commande ne modifie les zones déjà en place.</small>
+          <label for="dev-maint-message-text">Message affiché pendant la maintenance</label>
+          <input id="dev-maint-message-text" type="text" value="THE GOLDEN BEAST est en maintenance">
+          <div class="cmd-grid">
+            <button class="cmd-tile" id="cmd-update-alert" title="Afficher l'alerte de mise à jour disponible"><span class="cmd-icon">🔔</span><b>Avertissement</b><small>Mise à jour disponible</small></button>
+            <button class="cmd-tile" id="dev-maint" title="Activer ou désactiver le bandeau de maintenance"><span class="cmd-icon">⚙️</span><b>Maintenance</b><small>Bandeau, chat ouvert</small></button>
+            <button class="cmd-tile danger" id="dev-full" title="Bloquer la page pour les membres"><span class="cmd-icon">🔒</span><b>Blocage ON</b><small>Page fermée aux membres</small></button>
+            <button class="cmd-tile" id="cmd-block-off" title="Annuler le blocage majeur"><span class="cmd-icon">🔓</span><b>Blocage OFF</b><small>Rouvrir immédiatement</small></button>
+            <button class="cmd-tile" id="cmd-maint-message" title="Appliquer le message de maintenance"><span class="cmd-icon">📝</span><b>Message</b><small>Appliquer le texte saisi</small></button>
+            <button class="cmd-tile" id="cmd-version-check" title="Comparer les versions local et public"><span class="cmd-icon">🔄</span><b>Vérifier</b><small>Comparer les versions</small></button>
+            <button class="cmd-tile" id="cmd-alert-reset" title="Réinitialiser l'avertissement de mise à jour"><span class="cmd-icon">🧹</span><b>Réinitialiser</b><small>Relancer la détection</small></button>
+          </div>
+          <div id="cmd-result" class="tag-row"></div>
         </div>
 
         <div class="dev-card">

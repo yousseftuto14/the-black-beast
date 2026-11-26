@@ -74,6 +74,10 @@ Le bandeau de maintenance affiche uniquement « The Golden Beast est en maintena
 
 Aucune action de retrait (Kick, Ban, Mute) ne peut viser l'administrateur ou le développeur courant, ni côté interface ni côté API. La vérification est insensible à la casse et s'applique à toutes les routes administratives concernées. Le blocage doit toujours renvoyer un message clair. La présence en ligne est maintenue par un heartbeat régulier ; tout contrôle de présence ajouté doit pouvoir être actualisé et réinitialisé proprement, sans toucher aux sessions des autres membres.
 
+## Références avant écriture et concentration
+
+Avant chaque commande ou modification, consulter une source fiable (MDN, documentation Python, notes Supercell) pour valider la syntaxe et le vocabulaire. Ne pas toucher aux zones non concernées. Les commandes développeur sont regroupées dans « OUTILS SPÉCIAUX COMMANDE » ; toute action de blocage possède son antidote de déblocage, et le propriétaire n'est jamais bloqué par sa propre commande.
+
 ---
 
 Règle permanente — ne jamais la contourner, même pour une petite demande.

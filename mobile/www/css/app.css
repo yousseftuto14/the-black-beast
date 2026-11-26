@@ -1077,4 +1077,28 @@ body.on-decks #deck-builder.vertical { margin-left: auto; margin-right: auto; }
 .presence-dot.online { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.18); animation: maintBlink 1.6s ease-out infinite; }
 .dev-presence-item { display: inline-flex; align-items: center; gap: 2px; padding: 4px 9px; border-radius: 99px; border: 1px solid rgba(18,146,74,.35); background: rgba(230,247,236,.8); font-size: 10px; font-weight: 700; color: #0d6b37; }
 .dev-presence-item small { font-weight: 500; color: var(--muted); }
+/* Outils spéciaux commande : carrés mesurés, alignés, sans débordement */
+.cmd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 8px; margin-top: 10px; }
+.cmd-tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  aspect-ratio: 1 / 1; min-width: 0; min-height: 0; overflow: hidden; padding: 6px 4px;
+  border: 1.5px solid var(--gold-dark); border-radius: 12px;
+  background: linear-gradient(160deg, #fffdf6, #fff3d6); color: var(--gold-2);
+  box-shadow: 0 3px 10px rgba(169,118,5,.14); cursor: pointer; text-align: center;
+}
+.cmd-tile:hover { filter: brightness(1.04); }
+.cmd-tile:active { transform: scale(.97); }
+.cmd-tile.danger { border-color: var(--red); background: linear-gradient(160deg, #fff6f6, #ffe3e6); color: var(--red); }
+.cmd-icon { font-size: 18px; line-height: 1; }
+.cmd-tile b { display: block; margin-top: 4px; font-size: 9px; line-height: 1.15; }
+.cmd-tile small { display: block; max-width: 100%; font-size: 7px; line-height: 1.15; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Avertissement de mise à jour : disponible / effectuée */
+#update-panel-version { font-size: 10px; font-weight: 700; color: var(--gold-2); }
+.update-done-banner {
+  position: fixed; left: 12px; right: 12px; top: 12px; z-index: 215; padding: 10px 14px;
+  border-radius: 12px; text-align: center; font-size: 11px; font-weight: 800; color: var(--gold-2);
+  border: 1.5px solid var(--gold-dark); background: linear-gradient(160deg, #fffdf6, #ffeec2);
+  box-shadow: 0 8px 24px rgba(169,118,5,.26);
+}
+@media (prefers-reduced-motion: reduce) { .cmd-tile:active { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .presence-dot.online { animation: none; } }

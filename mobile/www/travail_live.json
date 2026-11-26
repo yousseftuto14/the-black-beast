@@ -1,6 +1,6 @@
 {
-  "tache": "Auto-protection admin et presence fiable - v2.2.2",
-  "detail": "Termine : blocage serveur et interface du self-kick/self-ban/self-mute, heartbeat 10 s avec TTL 45 s, point vert et pseudo en direct partout, carte developpeur 12 PRESENCE EN LIGNE avec actualisation/reinitialisation/retrait. 46 tests verts, local et Render en 2.2.2/build 87.",
+  "tache": "Outils speciaux commande et avertissement - v2.2.3",
+  "detail": "Termine : regle de methode avec references web, avertissement mise a jour disponible/effectuee, maintenance et blocage majeur ON/OFF avec antidote, commandes regroupees en carres mesures. 47 tests verts, recadrage et en-tete verifies, local et Render en 2.2.3/build 88.",
   "statut": "terminé",
   "date": "2026-11-27"
 }

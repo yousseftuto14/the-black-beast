@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.2', maintenance: false,
+      version: '2.2.3', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -164,6 +164,13 @@
       localStorage.removeItem('cr_update_done');
       if (window.CRSound) CRSound.updateDone();
       else if (navigator.vibrate) navigator.vibrate([200, 120, 200, 120, 320]);
+      const doneBanner = $('#update-done-banner');
+      if (doneBanner) {
+        const dv = $('#update-done-version');
+        if (dv) dv.textContent = state.config.version ? 'v' + state.config.version : 'nouvelle version';
+        doneBanner.classList.remove('hidden');
+        setTimeout(() => doneBanner.classList.add('hidden'), 8000);
+      }
     }
     if (state.memberToken) {
       fetch(serverBase().replace(/\/$/, '') + '/api/member/me', {
@@ -443,6 +450,8 @@
   let updateTimer = null;
   function showUpdateCta() {
     const cta = $('#btn-update-cta'), left = $('#btn-update-left');
+    const pv = $('#update-panel-version');
+    if (pv) pv.textContent = state.config.version ? '— v' + state.config.version : '';
     if (cta) cta.classList.remove('hidden');
     if (left) left.classList.remove('hidden');
     const panel = $('#update-panel');
@@ -3163,6 +3172,77 @@
       toast('Verrouillage total activé.'); location.reload();
     } catch (e) { toast(e.message); }
   });
+
+  /* ---------- Outils spéciaux commande ---------- */
+  function cmdResult(text) {
+    const out = $('#cmd-result');
+    if (out) out.innerHTML = `<span class="pill green">${esc(text)}</span>`;
+  }
+  async function cmdSetMaintenance(enabled, full, message, label) {
+    try {
+      const d = await api('/api/maintenance', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          admin: state.nickname || 'Youssef', maintenance: !!enabled, full: !!full,
+          message: message || 'THE GOLDEN BEAST est en maintenance'
+        })
+      });
+      cmdResult(label);
+      toast(label + (d && d.eta_seconds ? ' · ETA ' + d.eta_seconds + ' s' : ''));
+      location.reload();
+    } catch (e) { cmdResult(e.message); toast(e.message); }
+  }
+  const cmdAlert = $('#cmd-update-alert');
+  if (cmdAlert) cmdAlert.addEventListener('click', () => {
+    showUpdateCta(); cmdResult('Avertissement de mise à jour affiché.');
+    toast('Avertissement de mise à jour affiché.');
+  });
+  const cmdBlockOff = $('#cmd-block-off');
+  if (cmdBlockOff) cmdBlockOff.addEventListener('click', () => {
+    cmdSetMaintenance(false, false, null, 'Blocage majeur désactivé.');
+  });
+  const cmdMaintMessage = $('#cmd-maint-message');
+  if (cmdMaintMessage) cmdMaintMessage.addEventListener('click', async () => {
+    const text = ($('#dev-maint-message-text') || {}).value.trim() || 'THE GOLDEN BEAST est en maintenance';
+    try {
+      const current = await api('/api/maintenance');
+      const d = await api('/api/maintenance', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          admin: state.nickname || 'Youssef', maintenance: !!current.maintenance,
+          full: !!current.full, message: text
+        })
+      });
+      cmdResult('Message appliqué : ' + text);
+      toast('Message de maintenance appliqué.');
+      if (d) applyMaintenance(d);
+    } catch (e) { cmdResult(e.message); toast(e.message); }
+  });
+  const cmdVersionCheck = $('#cmd-version-check');
+  if (cmdVersionCheck) cmdVersionCheck.addEventListener('click', async () => {
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
+      const d = await res.json();
+      if (d.version !== state.config.version || (d.noticeId && d.noticeId !== localStorage.getItem('cr_seen_notice'))) {
+        showUpdateNotice(d, true); showUpdateCta(); cmdResult('Nouvelle version détectée : v' + d.version);
+      } else {
+        cmdResult('Tout est à jour — v' + d.version); toast('Tout est à jour — v' + d.version);
+      }
+    } catch (e) { cmdResult(e.message); toast(e.message); }
+  });
+  const cmdAlertReset = $('#cmd-alert-reset');
+  if (cmdAlertReset) cmdAlertReset.addEventListener('click', async () => {
+    localStorage.removeItem('cr_seen_version');
+    localStorage.removeItem('cr_seen_notice');
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
+      const d = await res.json();
+      showUpdateNotice(d, true);
+      cmdResult('Avertissement réinitialisé — v' + d.version);
+      toast('Avertissement réinitialisé.');
+    } catch (e) { cmdResult(e.message); toast(e.message); }
+  });
+
   $('#btn-chat-admin').addEventListener('click', () => {
     $('#chat-admin-menu').classList.toggle('hidden');
   });

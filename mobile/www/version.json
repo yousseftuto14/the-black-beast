@@ -1,12 +1,13 @@
 {
-  "version": "2.2.2",
-  "build": 87,
+  "version": "2.2.3",
+  "build": 88,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Securite renforcee : un administrateur ne peut plus agir sur sa propre session",
-    "Presence en direct plus fiable avec point vert et pseudo"
+    "Avertissement de mise a jour plus clair",
+    "Outils developpeur pour la maintenance majeure",
+    "Commandes regroupees en carres mesures"
   ]
 }

@@ -257,3 +257,18 @@ def test_presence_ping_refresh_and_reset(tmp_path, monkeypatch):
     reset = c.post("/api/online/admin/presence/reset", json={"admin": "Youssef"}, headers=headers)
     assert reset.status_code == 200
     assert c.post("/api/online/admin/presence/refresh", json={}).status_code == 403
+
+
+
+def test_maintenance_major_block_flag(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    on = c.post("/api/maintenance", json={
+        "maintenance": True, "full": True, "message": "THE GOLDEN BEAST est en maintenance"
+    }, headers=headers)
+    assert on.status_code == 200 and on.get_json()["full"] is True
+    off = c.post("/api/maintenance", json={
+        "maintenance": False, "full": False, "message": "THE GOLDEN BEAST est en maintenance"
+    }, headers=headers)
+    assert off.status_code == 200 and off.get_json()["full"] is False

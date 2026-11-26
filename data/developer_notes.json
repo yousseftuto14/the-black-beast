@@ -1,7 +1,8 @@
 {
-  "title": "Securite renforcee : un administrateur ne peut plus agir sur sa propre session",
+  "title": "Avertissement de mise a jour plus clair",
   "notes": [
-    "Securite renforcee : un administrateur ne peut plus agir sur sa propre session",
-    "Presence en direct plus fiable avec point vert et pseudo"
+    "Avertissement de mise a jour plus clair",
+    "Outils developpeur pour la maintenance majeure",
+    "Commandes regroupees en carres mesures"
   ]
 }

@@ -797,3 +797,27 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Vérifications
 - `pytest` : **46 tests verts** (dont auto-kick et présence) ; `node --check app.js/admin.js`, `py_compile` OK.
 - Immobilisme : aucun élément non ciblé déplacé ; seules les zones de présence et le nouveau panneau ont changé.
+
+---
+
+## 2026-11-27 — Outils spéciaux commande et avertissement de mise à jour (v2.2.3)
+
+### Demandes
+- Consulter des références web fiables avant toute commande ou modification, ajouter une règle MD permanente de concentration et de vocabulaire Clash Royale.
+- Rétablir un avertissement clair « mise à jour effectuée / disponible », maintenir le message de maintenance visible, et ajouter un blocage majeur activable/désactivable depuis le développeur.
+- Regrouper ces commandes dans « OUTILS SPÉCIAUX COMMANDE » sous forme de petits carrés mesurés avec description courte.
+- Vérifier recadrage, en-tête et immobilisme, déployer en temps réel, sauvegarde unique.
+
+### Références consultées
+- MDN `aspect-ratio` et CSS Grid (Basic concepts) pour la grille de carrés sans débordement.
+- Notes officielles Supercell saison 89 / Crown Series pour le vocabulaire Clash Royale.
+
+### Actions
+- HTML/CSS : nouvelle carte développeur « OUTILS SPÉCIAUX COMMANDE » avec `.cmd-grid` (Grid `auto-fit minmax(78px,1fr)`, `aspect-ratio:1/1`) et sept carrés ; déplacement des boutons `#dev-maint` et `#dev-full` sans changer leurs identifiants ; bandeau `#update-done-banner` et version dans l'en-tête du panneau de mise à jour.
+- JS : `cmdSetMaintenance()`, boutons blocage ON/OFF, message, vérification de version, réinitialisation de l'alerte ; `showUpdateCta()` affiche la version ; affichage temporaire de « Mise à jour effectuée » après rechargement.
+- Règle 99 dans `DOCUMENTATION_TOTALE.md` et section « Références avant écriture » dans `REGLE_EXECUTION_PERMANENTE.md`.
+- Version : **2.2.3 (build 88), versionCode 79**, `noticeId` régénéré.
+
+### Vérifications
+- `pytest` : **47 tests verts** (dont le drapeau de blocage majeur) ; `node --check app.js`, `py_compile` OK.
+- Immobilisme : seuls le panneau de commandes et l'avertissement ont changé ; aucun décalage constaté.
