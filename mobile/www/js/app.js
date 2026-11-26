@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.8.6', maintenance: false,
+      version: '1.8.7', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -26,6 +26,8 @@
     excluded: new Set(),
     deckBuild: [],
     seenOnline: null,
+    wizard: [],
+    wizardIndex: 0,
     members: [],
     messages: [],
     lastMessageId: 0,
@@ -666,6 +668,89 @@
       archetypes: (E.rule(base).a || []).slice()
     };
   }
+
+  /* Assistant de deck : suggestions inspirées du Deck Wizard officiel, mais
+     avec analyse complète, slots spéciaux et respect des règles (règle 69). */
+  function wizardSpecialForms(keys) {
+    const icons = window.CR_ICONS || [];
+    const forms = [];
+    keys.forEach(k => {
+      const ic = icons.find(x => x.key === k);
+      if (ic && ic.evo) forms.push({ base: k, key: k + '_evo', form: 'Évolution' });
+      if (ic && ic.hero) forms.push({ base: k, key: k + '_hero', form: 'Héros' });
+    });
+    let evo = 0, hero = 0, total = 0;
+    const chosen = [];
+    forms.forEach(f => {
+      if (total >= 3) return;
+      if (f.form === 'Évolution' && evo < 2) { chosen.push(f); evo++; total++; }
+      else if (f.form === 'Héros' && hero < 2) { chosen.push(f); hero++; total++; }
+    });
+    return chosen;
+  }
+  function buildWizard() {
+    const catalog = D.catalog || [];
+    const owned = ((D.player && D.player.cards) || []);
+    const pool = catalog.map(c => {
+      const p = owned.find(x => E.key(x.name) === E.key(c.name)) || {};
+      return { name: c.name, id: c.id, level: p.level || c.maxLevel || 16, maxLevel: c.maxLevel || 16 };
+    });
+    const lock = state.deckBuild.map(k => E.baseKey(k));
+    const exclude = Array.from(state.excluded).map(k => E.baseKey(k));
+    try {
+      state.wizard = E.generateDecks(pool, { lock, exclude, count: 3 });
+    } catch (e) {
+      state.wizard = [];
+      toast(e.message);
+    }
+    state.wizardIndex = 0;
+    renderWizard();
+  }
+  function renderWizard() {
+    const box = $('#wizard-suggestions');
+    if (!box) return;
+    if (!state.wizard.length) {
+      box.innerHTML = '<div class="deck-empty">Aucune suggestion. Verrouillez quelques cartes puis réessayez.</div>';
+      return;
+    }
+    const s = state.wizard[state.wizardIndex];
+    const keys = s.cards.map(c => c.key);
+    const special = wizardSpecialForms(keys);
+    const finalKeys = keys.map(k => {
+      const f = special.find(x => x.base === k);
+      return f ? f.key : k;
+    });
+    const cardsHtml = finalKeys.map(k => {
+      const info = deckCardInfo(k);
+      return `<div class="wiz-tile" title="${esc(info.label)} — ${esc(info.code)}">
+        <img src="assets/cards/${k}.png" alt="${esc(info.label)}" onerror="this.style.display='none'">
+        <span>${esc(info.label)}</span></div>`;
+    }).join('');
+    box.innerHTML = `<div class="wiz-card">
+      <div class="wiz-head"><b>${esc(s.name)}</b><span>${s.avg.toFixed(1)} el · ${s.score}/100</span></div>
+      <div class="wiz-special">${special.length ? special.map(f => `<span>${f.form === 'Évolution' ? '🟣' : '🟡'} ${esc(deckCardInfo(f.key).label)}</span>`).join('') : '<span>Aucune forme spéciale</span>'}</div>
+      <div class="wiz-cards">${cardsHtml}</div>
+      <div class="wiz-plan">${esc(s.plan || 'Deck équilibré : cyclez vers votre win condition.')}</div>
+      <div class="wiz-actions">
+        <button data-wiz="prev">◀</button><span>${state.wizardIndex + 1} / ${state.wizard.length}</span><button data-wiz="next">▶</button>
+        <button class="btn tiny primary" data-wiz="use">Utiliser ce deck</button>
+      </div>
+    </div>`;
+    box.querySelectorAll('[data-wiz]').forEach(b => b.addEventListener('click', () => {
+      const action = b.dataset.wiz;
+      if (action === 'prev') state.wizardIndex = (state.wizardIndex - 1 + state.wizard.length) % state.wizard.length;
+      else if (action === 'next') state.wizardIndex = (state.wizardIndex + 1) % state.wizard.length;
+      else if (action === 'use') {
+        state.deckBuild = finalKeys.slice(0, 8);
+        renderDeckBuilder();
+        toast('Deck chargé dans votre création.');
+      }
+      renderWizard();
+    }));
+  }
+  const wizBtn = $('#wiz-generate');
+  if (wizBtn) wizBtn.addEventListener('click', buildWizard);
+  buildWizard();
 
   function radarSvg(values, labels) {
     const cx = 70, cy = 64, R = 44, n = values.length;

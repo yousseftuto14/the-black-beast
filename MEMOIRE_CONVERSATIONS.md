@@ -248,6 +248,12 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Règles 66, 67, 68 ajoutées à la MD.
 - Version publique : **1.8.6 (build 56)**.
 
+### Suite — assistant de deck avancé (même session)
+
+**Recherche officielle** (Supercell, saison 89 / nov. 2026) : le « Deck Wizard » remplace la baguette magique, construit à partir des cartes possédées et de cartes verrouillées, donne un archétype nommé, un coût moyen, un conseil de jeu et plusieurs suggestions, avec slots Évolution/Héros/Wild remplis. Règles : 8 cartes, max 2 évolutions, 2 héros, 3 spéciales.
+**Action** : `index.html` section « Assistant de deck » + bouton de génération ; `app.js` `buildWizard()` (utilise `Engine.generateDecks` avec lock/exclude), `wizardSpecialForms()` (slots conformes), `renderWizard()` (3 suggestions, navigation, « Utiliser ce deck ») ; `app.css` style des suggestions. Règle 69 ajoutée à la MD.
+**Version publique** : **1.8.7 (build 57)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

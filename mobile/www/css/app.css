@@ -627,6 +627,22 @@ select option { background: #ffffff; color: var(--text); }
 .curve-col small { font-size: 8px; color: var(--muted); }
 .curve-legend { display: flex; justify-content: space-between; gap: 4px; margin-top: 5px; font-size: 9px; font-weight: 700; color: var(--gold-2); }
 .curve-note { margin-top: 6px; padding: 7px 9px; border-radius: 9px; background: #fff8e1; border-left: 3px solid var(--gold); font-size: 10px; line-height: 1.45; color: var(--ink); }
+.wizard-card { margin-top: 8px; }
+.wizard-card > small { display: block; font-size: 9px; color: var(--muted); margin: 4px 0 8px; }
+.wiz-card { border: 1px solid var(--gold-2); border-radius: 13px; background: linear-gradient(160deg, #fffdf5, #fff6e3); padding: 10px; }
+.wiz-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.wiz-head b { font: 700 12px Georgia,serif; color: var(--gold); }
+.wiz-head span { font-size: 9px; font-weight: 800; color: var(--gold-2); }
+.wiz-special { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; }
+.wiz-special span { font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 99px; background: #fff; border: 1px solid var(--gold-2); color: var(--gold); }
+.wiz-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 8px 0; }
+.wiz-tile { text-align: center; }
+.wiz-tile img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border-radius: 7px; background: #fff; }
+.wiz-tile span { display: block; font-size: 7px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wiz-plan { font-size: 10px; line-height: 1.45; color: var(--ink); background: rgba(255,255,255,.7); border-radius: 9px; padding: 7px 9px; }
+.wiz-actions { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 7px; }
+.wiz-actions button:not(.btn) { border: 1px solid var(--gold-2); background: #fff; color: var(--gold); border-radius: 8px; padding: 4px 8px; cursor: pointer; }
+.wiz-actions span { font-size: 9px; font-weight: 800; color: var(--muted); }
 .member-session { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: #e8f5ec; border: 1px solid #12924a; font-size: 11px; font-weight: 700; color: #0d6b37; }
 .member-session button { border: 0; background: #12924a; color: #fff; border-radius: 8px; padding: 4px 9px; font-size: 10px; font-weight: 800; cursor: pointer; }
 .rate-card { margin: 12px 0; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--gold-2); background: linear-gradient(160deg, #fffdf5, #fff6e0); text-align: center; }

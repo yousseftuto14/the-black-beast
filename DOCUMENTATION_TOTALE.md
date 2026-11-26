@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.8.6 (build 56).**
+> **Version courante : 1.8.7 (build 57).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -99,6 +99,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 67. **Présence temps réel, alertes développeur et affichage soigné** : la liste des membres se met à jour en continu (poll 2,5 s) ; à la fermeture de la page, un signal `POST /api/online/leave` marque la sortie immédiatement. **Uniquement pour le développeur** (`devRole: owner` ou admin), l'arrivée d'un nouveau membre déclenche un son distinct en deux « ting » et un message ; aucun son chez les membres. L'en-tête affiche à gauche version, heure, **date complète** et un **badge appareil** (icône + niveau de batterie quand disponible, 🎧 si des écouteurs sont détectés). La console admin s'ouvre en **thème gris clair** (plus de fond noir) avec un bouton pour basculer vers le thème sombre ; le choix est mémorisé (`cr_admin_theme`). Le développeur dispose d'outils temps réel : connexions, discussions et état du site.
 
 68. **Avis, partage autorisé et sobriété des données** : une carte simple dans « À propos » permet 👍/👎 (compteurs serveur `data/ratings.json`, endpoints `/api/ratings`) et un bouton « Partager l'application ». Le partage exige d'être membre connecté : la demande part au développeur (`/api/share/request`, `data/share_requests.json`), qui **accorde ou refuse** dans la section « 8 — Autorisations de partage » de son mode développeur (`/api/share/requests`, `/api/share/decide`). Une autorisation accordée vaut 24 h ; un refus bloque le partage. Web Share API avec copie du lien en repli. Les images de cartes sont servies **cache d'abord** par le service worker (`/mobile/assets/cards/`) : téléchargées une seule fois, elles sont intégrées à l'application et ne consomment plus de forfait 4G. Le réseau reste prioritaire pour tout le reste. Les cases du deck sont **propres et classiques** : image seule, sans petits numéros ; codes, niveaux, statistiques et explications restent dans le panneau d'analyse détaillé en dessous.
+
+69. **Assistant de deck — mieux que le Deck Wizard officiel** : inspiré du « Deck Wizard » de Supercell (novembre 2026 : construction autour de cartes verrouillées, archétype nommé, coût moyen, conseil de jeu, plusieurs suggestions, slots Évolution/Héros/Wild déjà remplis), l'application propose un bouton « ✨ Générer des decks intelligents » qui produit **3 suggestions** à partir des cartes possédées et des cartes verrouillées. Chaque suggestion affiche nom d'archétype, élixir moyen, score, plan de jeu, slots spéciaux conformes (max 2 évolutions, 2 héros, 3 spéciales), les 8 cartes et un bouton « Utiliser ce deck ». L'assistant ajoute ce que le Wizard officiel n'a pas : analyse détaillée intégrée (polygone, forces/faiblesses, courbe expliquée, quand jouer chaque carte), respect strict des règles et navigation entre suggestions. Se renseigner sur les mises à jour officielles avant toute amélioration du générateur.
 
 ## SOMMAIRE
 
