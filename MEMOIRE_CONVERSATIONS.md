@@ -335,6 +335,12 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Actions** : `renderStrategyGuide()` réécrit en `<details>` par stratégie (principe, synergie, attaque, grille de 8 decks miniatures 4 colonnes avec titre complet au survol) ; CSS `.strat-item`, `.strat-decks`, `.strat-icons` ; `data-no-i18n` sur le guide. Règle 69 mise à jour.
 **Version publique** : **1.9.7 (build 66)**.
 
+### Suite — couronne À propos recentrée (même session)
+
+**Demande** : dans « À propos », la couronne était décalée à gauche ; la photo envoyée en message n'est pas accessible comme fichier sur le disque.
+**Actions** : `.about-hero .crown.small { display:flex; justify-content:center; margin:-16px auto 6px }` pour centrer la couronne au-dessus de l'avatar. Tentative de génération d'une nouvelle version de l'avatar avec fond Clash Royale à partir de `assets/youssef_avatar.png` : **échouée (identifiant image invalide)**. Il faut que Youssef enregistre le fichier de sa photo dans le dossier du projet et donne le chemin exact pour la retravailler.
+**Version publique** : **1.9.8 (build 67)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

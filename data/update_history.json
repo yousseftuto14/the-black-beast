@@ -552,5 +552,12 @@
       "Guide des strategies en menu repliable",
       "Huit decks miniatures compacts par strategie"
     ]
+  },
+  {
+    "version": "1.9.8",
+    "date": "2026-11-26",
+    "notes": [
+      "Couronne recentree dans la page a propos"
+    ]
   }
 ]

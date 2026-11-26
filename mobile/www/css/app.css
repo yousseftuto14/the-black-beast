@@ -753,6 +753,7 @@ body.on-decks .deck-builder { position: fixed; top: 118px; right: 10px; width: 1
   width: 160px; height: 160px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 10px;
   border: 3px solid var(--gold-dark); box-shadow: 0 10px 26px rgba(217,154,9,.28);
 }
+.about-hero .crown.small { display: flex; justify-content: center; margin: -16px auto 6px; position: relative; z-index: 2; }
 .about-hero h2 { font-size: 32px; margin: 6px 0 4px; }
 .about-hero p { color: var(--muted); font-size: 11px; }
 .about-card p { font-size: 12px; line-height: 1.6; color: var(--text); }
