@@ -341,6 +341,12 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Actions** : `.about-hero .crown.small { display:flex; justify-content:center; margin:-16px auto 6px }` pour centrer la couronne au-dessus de l'avatar. Tentative de génération d'une nouvelle version de l'avatar avec fond Clash Royale à partir de `assets/youssef_avatar.png` : **échouée (identifiant image invalide)**. Il faut que Youssef enregistre le fichier de sa photo dans le dossier du projet et donne le chemin exact pour la retravailler.
 **Version publique** : **1.9.8 (build 67)**.
 
+### Suite — colonne de deck intégrée (même session)
+
+**Demande** : le petit panneau flottant à droite était peu lisible ; intégrer la grille dans la colonne, avec des cartes grandes, claires et visibles.
+**Actions** : `body.on-decks .deck-builder` passe de `fixed` à `sticky` pleine largeur (bordure dorée, padding, ombre douce) ; cartes du sélecteur avec bordure dorée, ombre, survol, coche verte sur les cartes verrouillées. Règle 71 mise à jour.
+**Version publique** : **1.9.9 (build 68)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

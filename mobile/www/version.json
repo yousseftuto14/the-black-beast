@@ -1,11 +1,11 @@
 {
-  "version": "1.9.8",
-  "build": 67,
+  "version": "1.9.9",
+  "build": 68,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Couronne recentree dans la page a propos"
+    "Colonne de deck integree et cartes lisibles"
   ]
 }
