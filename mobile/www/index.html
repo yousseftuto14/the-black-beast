@@ -92,6 +92,7 @@
           <span id="live-date" class="live-date" title="Date complète">—</span>
           <span id="device-badge" class="device-badge" title="Appareil connecté">📱</span>
           <button id="btn-refresh" class="refresh-button" title="Actualiser en temps réel">🔄</button>
+          <button id="btn-update-left" class="update-left hidden">⬆️ Mise à jour disponible</button>
         </div>
         <div class="meta-right">
           <button id="btn-sound" class="sound-button" title="Réglages des sons et de la musique">🎵</button>
@@ -136,6 +137,17 @@
         </select>
       </label>
       <small>Le son démarre après votre premier clic.</small>
+    </div>
+
+    <div id="update-panel" class="update-panel hidden">
+      <div class="up-head">⬆️ Mise à jour disponible</div>
+      <p>Une nouvelle version est prête. Votre application reste utilisable pendant la mise à jour.</p>
+      <div class="up-track"><i id="up-bar"></i></div>
+      <div class="up-count" id="up-count">6 s</div>
+      <div class="up-actions">
+        <button class="btn primary" id="up-now">Mettre à jour maintenant</button>
+        <a class="btn outline" href="/download/app.apk">Télécharger l'APK</a>
+      </div>
     </div>
 
     <div id="update-overlay" class="update-overlay hidden">

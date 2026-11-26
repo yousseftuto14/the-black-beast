@@ -668,5 +668,13 @@
       "Mise a jour APK sur place sans doublon",
       "Prechargement de l avatar et des icones"
     ]
+  },
+  {
+    "version": "2.1.2",
+    "date": "2026-11-26",
+    "notes": [
+      "Bouton mise a jour en haut a gauche",
+      "Progression fiable et rechargement garanti"
+    ]
   }
 ]

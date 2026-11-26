@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.1.1', maintenance: false,
+      version: '2.1.2', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -438,36 +438,56 @@
   // Mise à jour visuelle : barre de progression 60 s puis rechargement.
   let updateTimer = null;
   function showUpdateCta() {
-    const cta = $('#btn-update-cta');
+    const cta = $('#btn-update-cta'), left = $('#btn-update-left');
     if (cta) cta.classList.remove('hidden');
+    if (left) left.classList.remove('hidden');
   }
+  const leftUpdate = $('#btn-update-left');
+  if (leftUpdate) leftUpdate.addEventListener('click', () => {
+    const panel = $('#update-panel');
+    if (panel) panel.classList.remove('hidden');
+  });
+  const upNow = $('#up-now');
+  if (upNow) upNow.addEventListener('click', () => { showUpdateCta(); startUpdateRefresh(); });
   const updateCta = $('#btn-update-cta');
   if (updateCta) updateCta.addEventListener('click', () => {
     startUpdateRefresh();
     toast('Mise à jour en cours…');
   });
   function startUpdateRefresh() {
-    if (updateTimer) return;
     const box = $('#update-progress'), bar = $('#update-bar'), label = $('#update-countdown');
+    const panel = $('#update-panel'), upBar = $('#up-bar'), upCount = $('#up-count');
+    if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
     if (!box || !bar || !label) { location.reload(); return; }
+    if (panel) panel.classList.remove('hidden');
     box.classList.remove('hidden');
+    const DURATION = 6000;
+    const started = Date.now();
     bar.style.transition = 'none';
     bar.style.width = '0%';
+    if (upBar) { upBar.style.transition = 'none'; upBar.style.width = '0%'; }
     void bar.offsetWidth;
-    bar.style.transition = 'width 60s linear';
+    bar.style.transition = 'width 6s linear';
     bar.style.width = '100%';
-    let left = 60;
-    label.textContent = left + ' s';
+    if (upBar) { upBar.style.transition = 'width 6s linear'; upBar.style.width = '100%'; }
+    label.textContent = '6 s';
+    if (upCount) upCount.textContent = '6 s';
+    const finish = () => {
+      if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
+      bar.style.width = '100%';
+      label.textContent = '0 s';
+      if (upCount) upCount.textContent = '0 s';
+      localStorage.setItem('cr_update_done', '1');
+      location.reload();
+    };
     updateTimer = setInterval(() => {
-      left -= 1;
-      label.textContent = Math.max(0, left) + ' s';
-      if (left <= 0) {
-        clearInterval(updateTimer);
-        updateTimer = null;
-        localStorage.setItem('cr_update_done', '1');
-        location.reload();
-      }
-    }, 1000);
+      const elapsed = Date.now() - started;
+      const left = Math.max(0, Math.ceil((DURATION - elapsed) / 1000));
+      label.textContent = left + ' s';
+      if (upCount) upCount.textContent = left + ' s';
+      if (elapsed >= DURATION) finish();
+    }, 200);
+    setTimeout(finish, DURATION + 600);
   }
 
   function updateNet() {

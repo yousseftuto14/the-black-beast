@@ -433,3 +433,9 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Cause du doublon sur le bureau** : la variante debug utilisait `applicationIdSuffix '.debug'` et une signature différente de la release ; Android considérait donc l'app comme une nouvelle application.
 **Actions** : suppression du suffixe, debug signé avec la clé release (même `applicationId`, même signature) ; `sw-icons.js` et l'avatar ajoutés au cache du service worker ; règle 86 ajoutée. Rappel : le libellé/l'icône du lanceur déjà installé ne changent qu'après installation de l'APK mis à jour, mais l'interface et les images se mettent à jour immédiatement en ligne.
 **Version publique** : **2.1.1 (build 80)**.
+
+
+### Suite — parcours de mise à jour fiable (même session)
+
+**Actions** : bouton « ⬆️ Mise à jour disponible » ajouté en haut à gauche, panneau dédié avec progression et lien APK, `startUpdateRefresh()` réécrit avec durée 6 s, progression basée sur `Date.now()`, intervalle 200 ms et timeout de sécurité contre le compte figé à zéro. Règle 87 ajoutée.
+**Version publique** : **2.1.2 (build 81)**.

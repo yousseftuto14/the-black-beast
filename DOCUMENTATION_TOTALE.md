@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.1.1 (build 80).**
+> **Version courante : 2.1.2 (build 81).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -136,6 +136,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 85. **Icônes : contrôle, recadrage et préchargement** : `scripts/icon_check.py` vérifie la présence de chaque image de `assets/cards`, les noms français, le préchargement et les règles de cadrage, puis écrit `data/icon_report.json`. `scripts/generate_icon_preload.py` génère `sw-icons.js` avec les 186 icônes et les ajoute au cache du service worker : aucune image n'est téléchargée à l'écran. Toutes les icônes utilisent `object-fit: contain`, `aspect-ratio: 1/1` et `max-width: 100%`, avec nom français visible et style doré The Golden Beast. Aucun élément déjà fixe ne bouge. Un bouton « ● Mise à jour » avec point rouge pulsant s'affiche chez les membres dès qu'une nouvelle version est détectée ; l'application reste utilisable si le membre ne clique pas, et le clic applique proprement la mise à jour.
 
 86. **Mise à jour de l'APK sur place** : les variantes debug et release partagent le même `applicationId` (`com.youssef.clashintel`) et la même signature release afin qu'une installation remplace l'application existante au lieu de créer un deuxième lanceur sur le bureau. Le nom et l'icône du lanceur viennent de `strings.xml` et des ressources `mipmap`, donc ils changent avec l'APK installé ; l'interface, elle, se met à jour immédiatement via `version`/`noticeId` avec barre de progression et bouton « Mise à jour ». Le cache des icônes est régénéré à chaque version (`blackbeast-vX`), donc les images changent aussi. Le service worker précharge `sw-icons.js` et l'avatar.
+
+87. **Parcours de mise à jour fiable pour les anciennes versions** : un bouton « ⬆️ Mise à jour disponible » est placé **en haut à gauche** et ouvre un panneau clair avec progression, compte à rebours réel basé sur `Date.now()`, bouton « Mettre à jour maintenant » et lien de téléchargement de l'APK. La barre utilise une durée courte (6 s), un intervalle de 200 ms et un `setTimeout` de sécurité : le compte ne peut plus rester figé sur zéro et le rechargement est garanti. L'application reste utilisable si le membre ne clique pas. Aucun élément fixe n'est déplacé. Le nom et l'icône du lanceur APK changent avec l'APK installé (même paquet, même signature) ; pour une PWA déjà installée, le navigateur peut demander une réinstallation.
 
 ## SOMMAIRE
 
