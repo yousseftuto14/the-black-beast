@@ -156,7 +156,7 @@
     });
 
     setProgress(42, 'Vérification du serveur…');
-    App.applyMaintenance(state.config);
+    window.App.applyMaintenance(state.config);
     try {
       const remote = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
       if (remote.ok) {
@@ -207,7 +207,7 @@
       }).catch(() => paintMemberSession());
     } else paintMemberSession();
     renderLiveJoins();
-    App.refreshHome();
+    window.App.refreshHome();
     state.locked = new Set(splitList($('#lock-input').value));
     state.excluded = new Set(splitList($('#exclude-input').value));
     if (window.App && window.App.Decks) {
@@ -217,8 +217,8 @@
       window.App.Decks.buildWizard();
     }
     startPolling();
-    App.checkMaintenance();
-    setInterval(() => App.checkMaintenance(), 10000);
+    window.App.checkMaintenance();
+    setInterval(() => window.App.checkMaintenance(), 10000);
     const tickClock = () => {
       const el = $('#live-clock');
       if (!el) return;
@@ -1297,7 +1297,7 @@
       state.level = state.you.level || 0;
       state.devRole = state.you.devRole || 'none';
       localStorage.setItem('cr_owner', state.devRole === 'owner' ? '1' : '0');
-      if (state.maintPayload && state.maintPayload.maintenance) App.applyMaintenance(state.maintPayload);
+      if (state.maintPayload && state.maintPayload.maintenance) window.App.applyMaintenance(state.maintPayload);
       updateDevButton();
       $('#dev-owner-tools').classList.toggle('hidden', state.devRole !== 'owner');
       $('#dev-guest-tools').classList.toggle('hidden', state.devRole !== 'guest');
@@ -2123,7 +2123,7 @@
       });
       $('#dev-task').value = '';
       toast('Temps ajouté : ' + minutes + ' min.');
-      App.checkMaintenance();
+      window.App.checkMaintenance();
     } catch (e) { toast(e.message); }
   });
   $('#dev-close').addEventListener('click', () => $('#dev-panel').classList.add('hidden'));
@@ -2431,5 +2431,14 @@
     retry, go, fetchApi, doAnalyze, boot,
     updateNet, applyTheme, checkApkVersion, startUpdateRefresh, showUpdateCta
   };
-  document.addEventListener('DOMContentLoaded', boot);
+  document.addEventListener('DOMContentLoaded', () => {
+    boot().catch(err => {
+      console.error('Boot error:', err);
+      const splash = document.getElementById('splash');
+      if (splash) splash.classList.add('hidden');
+      const app = document.getElementById('app');
+      if (app) app.classList.remove('hidden');
+      toast('Erreur de démarrage : ' + (err && err.message ? err.message : err));
+    });
+  });
 })();

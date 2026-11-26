@@ -1,12 +1,12 @@
 {
   "version": "2.1.12",
-  "build": 93,
+  "build": 94,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Refactor : extraction du module Accueil en fichier séparé",
-    "Amélioration de la maintenabilité"
+    "Correction : application bloquée sur l'initialisation (référence App)",
+    "Robustesse du démarrage"
   ]
 }

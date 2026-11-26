@@ -1,7 +1,7 @@
 {
-  "title": "Refactor : extraction du module Accueil en fichier séparé",
+  "title": "Correction : application bloquée sur l'initialisation (référence App)",
   "notes": [
-    "Refactor : extraction du module Accueil en fichier séparé",
-    "Amélioration de la maintenabilité"
+    "Correction : application bloquée sur l'initialisation (référence App)",
+    "Robustesse du démarrage"
   ]
 }

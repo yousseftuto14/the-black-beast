@@ -1,6 +1,6 @@
 {
-  "tache": "Refactor : extraction du module Accueil v2.1.12",
-  "detail": "Le module Accueil a été extrait dans mobile/www/js/home.js. Le core expose window.App. Pattern établi pour les futurs modules.",
+  "tache": "Correction : application bloquée sur l'initialisation",
+  "detail": "Les références App.* dans app.js (core) ont été remplacées par window.App.* (App n'était pas défini dans le scope du core). Ajout d'un try/catch dans boot() pour éviter le blocage du splash. Vérification node --check OK, 39 tests OK.",
   "statut": "terminé",
   "date": "2026-11-26"
 }
