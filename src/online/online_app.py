@@ -491,7 +491,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.4.8", "maintenance": False}
+            manifest = {"version": "1.5.0", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1447,7 +1447,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.4.8",
+            "version": "1.5.0",
         })
 
     @app.get("/api/admin/members")
@@ -1570,6 +1570,21 @@ def create_online_app() -> Any:
     @app.get("/mobile/iphone/<path:filename>")
     def iphone_install(filename: str = "index.html"):
         return send_from_directory(ROOT / "mobile" / "www" / "iphone", filename or "index.html")
+
+    @app.get("/mobile/install/")
+    @app.get("/mobile/install/<path:filename>")
+    def install_page(filename: str = "index.html"):
+        return send_from_directory(ROOT / "mobile" / "www" / "install", filename or "index.html")
+
+    @app.get("/download/app.apk")
+    def download_apk():
+        folder = ROOT / "deploy_ready" / "downloads"
+        if not (folder / "app.apk").exists():
+            folder = ROOT / "downloads"
+        return send_from_directory(
+            folder, "app.apk", mimetype="application/vnd.android.package-archive",
+            as_attachment=True, download_name="TheBlackBeast.apk",
+        )
 
     @app.get("/mobile/")
     @app.get("/mobile/<path:filename>")

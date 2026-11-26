@@ -101,6 +101,7 @@ body.dev-visible .updates-bell { right: 152px; }
   background: #fff4d6; border: 1px solid #e6c56a; color: #6b4f05;
   font-size: 11px; font-weight: 700; text-align: center;
 }
+.about-qr { width: 170px; height: 170px; display: block; margin: 12px auto; border-radius: 12px; border: 1px solid var(--line); background: #fffdf5; }
 .perm-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .perm-row:last-child { border-bottom: none; }
 .perm-row b { font-size: 12px; }
