@@ -18,6 +18,7 @@ import socket
 import sqlite3
 import time
 import uuid
+import urllib.parse
 import urllib.request
 from flask import request
 from pathlib import Path
@@ -34,6 +35,11 @@ DEVELOPER_NOTES_PATH = DATA_DIR / "developer_notes.json"
 RATINGS_PATH = DATA_DIR / "ratings.json"
 SHARE_REQUESTS_PATH = DATA_DIR / "share_requests.json"
 AMR_PATH = DATA_DIR / "amr_league.json"
+_TRANSLATION_CACHE: dict[str, Any] = {}
+LANGUAGES = {
+    "fr": "Français", "en": "English", "es": "Español", "ar": "العربية",
+    "de": "Deutsch", "it": "Italiano", "pt": "Português",
+}
 TOURNAMENT_SEED_PATH = DATA_DIR / "tournament_seeded.json"
 DEV_ACCESS_PATH = DATA_DIR / "dev_access.json"
 MAINTENANCE_PATH = DATA_DIR / "maintenance.json"
@@ -721,6 +727,34 @@ def create_online_app() -> Any:
         _save_share_requests(requests)
         return jsonify({"ok": True, "status": "approved" if approve else "denied"})
 
+    @app.post("/api/translate")
+    def translate_text():
+        """Traduction avec détection automatique de la langue source (règle 73)."""
+        payload = request.get_json(silent=True) or {}
+        text = str(payload.get("q", "")).strip()[:2000]
+        target = str(payload.get("target", "fr"))[:10]
+        if not text:
+            return jsonify({"translated": "", "source": ""})
+        if target not in {"fr", "en", "es", "ar", "de", "it", "pt"}:
+            target = "fr"
+        key = target + "|" + text
+        if key in _TRANSLATION_CACHE:
+            return jsonify(_TRANSLATION_CACHE[key])
+        url = ("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="
+               + urllib.parse.quote(target) + "&dt=t&q=" + urllib.parse.quote(text))
+        try:
+            with urllib.request.urlopen(url, timeout=8) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            translated = "".join(part[0] for part in data[0] if part and part[0])
+            source = str(data[2]) if len(data) > 2 and data[2] else ""
+            result = {"translated": translated, "source": source}
+        except Exception:
+            result = {"translated": text, "source": ""}
+        _TRANSLATION_CACHE[key] = result
+        if len(_TRANSLATION_CACHE) > 500:
+            _TRANSLATION_CACHE.clear()
+        return jsonify(result)
+
     @app.get("/api/ratings")
     def get_ratings():
         try:
@@ -752,7 +786,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.9.0", "maintenance": False}
+            manifest = {"version": "1.9.2", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1103,6 +1137,33 @@ def create_online_app() -> Any:
         conn.commit()
         conn.close()
         return jsonify({"ok": True, "nick": nick, "token": token, "level": _role_level(nick)})
+
+    @app.post("/api/member/reset")
+    def member_reset():
+        """Réinitialisation du mot de passe d'un membre, développeur uniquement."""
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        nick = str(payload.get("nick", "")).strip()[:40]
+        password = str(payload.get("password", ""))
+        if len(nick) < 2 or len(password) < 6:
+            return jsonify({"error": "Pseudo ou mot de passe invalide."}), 400
+        conn = _db()
+        salt = secrets.token_hex(16)
+        if conn.execute("SELECT 1 FROM member_accounts WHERE nick=?", (nick,)).fetchone():
+            conn.execute(
+                "UPDATE member_accounts SET salt=?,pw_hash=?,last_login=? WHERE nick=?",
+                (salt, _password_hash(password, salt), time.time(), nick),
+            )
+        else:
+            conn.execute(
+                "INSERT INTO member_accounts(nick,salt,pw_hash,created_at,last_login) VALUES(?,?,?,?,?)",
+                (nick, salt, _password_hash(password, salt), time.time(), time.time()),
+            )
+        conn.execute("DELETE FROM member_sessions WHERE nick=?", (nick,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "nick": nick})
 
     @app.post("/api/member/logout")
     def member_logout():
@@ -1838,7 +1899,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.9.0",
+            "version": "1.9.2",
         })
 
     @app.get("/api/admin/members")

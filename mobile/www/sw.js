@@ -1,5 +1,5 @@
 /* Service worker de The Black Beast : installation iPhone/Android et mode hors ligne. */
-const CACHE = 'blackbeast-v1.9.0';
+const CACHE = 'blackbeast-v1.9.2';
 const SHELL = [
   '/mobile/',
   '/mobile/index.html',

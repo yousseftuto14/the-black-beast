@@ -122,6 +122,18 @@
           <option value="eveil">✨ Éveil — un peu vive</option>
         </select>
       </label>
+      <label class="sp-col">
+        <span>Langue de l'application</span>
+        <select id="sp-language">
+          <option value="fr">🇫🇷 Français</option>
+          <option value="en">🇬🇧 English</option>
+          <option value="es">🇪🇸 Español</option>
+          <option value="ar">🇸🇦 العربية</option>
+          <option value="de">🇩🇪 Deutsch</option>
+          <option value="it">🇮🇹 Italiano</option>
+          <option value="pt">🇵🇹 Português</option>
+        </select>
+      </label>
       <small>Le son démarre après votre premier clic.</small>
     </div>
 
@@ -242,6 +254,16 @@
         <div class="section-title">9 — CONNEXIONS EN DIRECT</div>
         <small>Chaque arrivée s'affiche ici avec un son dédié. Vous pouvez gérer le membre immédiatement.</small>
         <div id="dev-live-joins" class="tag-row"></div>
+      </div>
+
+      <div class="dev-card">
+        <div class="section-title">10 — COMPTES MEMBRES</div>
+        <small>Réinitialiser le mot de passe d'un membre (réservé au développeur).</small>
+        <div class="input-row">
+          <input id="dev-reset-nick" type="text" placeholder="Pseudo du membre">
+          <input id="dev-reset-pass" type="password" placeholder="Nouveau mot de passe">
+          <button class="btn tiny primary" id="dev-reset-btn">Réinitialiser</button>
+        </div>
       </div>
 
       <div class="dev-card">
@@ -663,7 +685,7 @@
     </nav>
   </div>
 
-  <button id="bot-fab" class="bot-fab" title="Guide THE BLACK BEAST">🤖</button>
+  <button id="bot-fab" class="bot-fab" title="Guide THE BLACK BEAST">🤖 Guide</button>
   <div id="bot-panel" class="bot-panel hidden">
     <div class="bot-head"><span>🤖 THE BLACK BEAST — ASSISTANT</span><button id="bot-close" title="Fermer">✕</button></div>
     <div class="bot-about">

@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.9.0', maintenance: false,
+      version: '1.9.2', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -29,6 +29,8 @@
     wizard: [],
     wizardIndex: 0,
     liveJoins: [],
+    lang: localStorage.getItem('cr_lang') || 'fr',
+    translations: new Map(),
     members: [],
     messages: [],
     lastMessageId: 0,
@@ -1180,6 +1182,31 @@
   $('#btn-join').addEventListener('click', () => memberAuth('login'));
   $('#btn-register').addEventListener('click', () => memberAuth('register'));
 
+  /* Fermeture naturelle des réglages : un clic hors du panneau suffit. */
+  document.addEventListener('click', (e) => {
+    const panel = $('#sound-panel');
+    if (!panel || panel.classList.contains('hidden')) return;
+    if (panel.contains(e.target) || e.target.closest('#btn-sound')) return;
+    panel.classList.add('hidden');
+  });
+
+  const resetBtn = $('#dev-reset-btn');
+  if (resetBtn) resetBtn.addEventListener('click', async () => {
+    const nick = ($('#dev-reset-nick') || {}).value.trim();
+    const password = ($('#dev-reset-pass') || {}).value;
+    if (!nick || password.length < 6) return toast('Pseudo et mot de passe (6 caractères min).');
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/member/reset', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': localStorage.getItem('cr_dev_token') || '' },
+        body: JSON.stringify({ nick, password, admin: state.nickname })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return toast(d.error || 'Réinitialisation impossible');
+      toast('Mot de passe réinitialisé pour ' + nick);
+      $('#dev-reset-pass').value = '';
+    } catch (e) { toast(e.message); }
+  });
+
   /* Actualisation manuelle (règle 59) : vérifie la version et rafraîchit
      la messagerie et la présence, ou lance la mise à jour si nécessaire. */
   async function refreshNow() {
@@ -1316,6 +1343,43 @@
     } catch (e) {}
   }
 
+  const UI_I18N = {
+    fr: { home: 'Accueil', analyze: 'Analyse', decks: 'Decks', arena: 'Arènes', tournaments: 'Tournois', online: 'En ligne', about: 'À propos' },
+    en: { home: 'Home', analyze: 'Analyze', decks: 'Decks', arena: 'Arenas', tournaments: 'Tournaments', online: 'Online', about: 'About' },
+    es: { home: 'Inicio', analyze: 'Analizar', decks: 'Mazos', arena: 'Arenas', tournaments: 'Torneos', online: 'En línea', about: 'Acerca de' },
+    ar: { home: 'الرئيسية', analyze: 'تحليل', decks: 'مجموعات', arena: 'الساحات', tournaments: 'البطولات', online: 'متصلون', about: 'حول' },
+    de: { home: 'Start', analyze: 'Analyse', decks: 'Decks', arena: 'Arenen', tournaments: 'Turniere', online: 'Online', about: 'Über' },
+    it: { home: 'Home', analyze: 'Analisi', decks: 'Mazzi', arena: 'Arene', tournaments: 'Tornei', online: 'Online', about: 'Informazioni' },
+    pt: { home: 'Início', analyze: 'Analisar', decks: 'Decks', arena: 'Arenas', tournaments: 'Torneios', online: 'Online', about: 'Sobre' }
+  };
+  function applyUiLanguage() {
+    const d = UI_I18N[state.lang] || UI_I18N.fr;
+    $$('.bottom-nav button[data-go]').forEach(b => {
+      if (d[b.dataset.go] && b.lastChild && b.lastChild.nodeType === 3) b.lastChild.textContent = d[b.dataset.go];
+    });
+    Object.keys(d).forEach(k => {
+      const h = document.querySelector('[data-screen="' + k + '"] .page-head h2');
+      if (h) h.textContent = d[k];
+    });
+  }
+  async function translateMessages(msgs) {
+    const todo = (msgs || []).filter(m => m.type === 'text' && m.text &&
+      !state.translations.has(m.id + '|' + state.lang));
+    if (!todo.length) return;
+    await Promise.all(todo.slice(0, 20).map(async m => {
+      try {
+        const res = await fetch(serverBase().replace(/\/$/, '') + '/api/translate', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ q: m.text, target: state.lang })
+        });
+        if (!res.ok) return;
+        const d = await res.json();
+        state.translations.set(m.id + '|' + state.lang, { translated: d.translated || '', source: d.source || '' });
+      } catch (e) {}
+    }));
+    renderChat();
+  }
+
   function renderLiveJoins() {
     const box = $('#dev-live-joins');
     if (!box || (state.devRole !== 'owner' && !(state.you && state.you.admin))) return;
@@ -1374,6 +1438,7 @@
           });
         }
       }
+      translateMessages(msgs);
       state.you = data.you || {};
       state.level = state.you.level || 0;
       state.devRole = state.you.devRole || 'none';
@@ -1443,7 +1508,7 @@
         ${lv > 0 ? `<button class="btn tiny outline" data-a="demote" data-n="${esc(m.nick)}">−1 grade</button>` : ''}
       </div>`;
     }).join('');
-    setHTML($('#admin-actions'), `<div class="section-title">GÉRER LES MEMBRES — max Chef IV, jamais Admin</div>` +
+    setHTML($('#admin-actions'), `<div class="section-title">GÉRER LES MEMBRES</div>` +
       (rows || '<div class="empty">Aucun membre à gérer.</div>'));
   }
   async function adminAction(action, target) {
@@ -1469,7 +1534,13 @@
       else if (m.type === 'video') body = `<video src="${serverBase()}/uploads/${m.file}" controls></video>`;
       else if (m.type === 'voice') body = `<audio src="${serverBase()}/uploads/${m.file}" controls></audio>`;
       else if (m.type === 'file') body = `📎 <a href="${serverBase()}/uploads/${m.file}" target="_blank">${esc(m.text || 'Fichier')}</a>`;
-      else body = esc(m.text || '');
+      else {
+        body = esc(m.text || '');
+        const tr = state.translations.get(m.id + '|' + state.lang);
+        if (tr && tr.translated && tr.source && tr.source !== state.lang && tr.translated !== m.text) {
+          body += `<div class="msg-translation" dir="auto"><span class="tr-badge">🌐 ${esc(tr.source)} → ${esc(state.lang)}</span>${esc(tr.translated)}</div>`;
+        }
+      }
       const mine = m.nick === state.nickname;
       return `<div class="msg ${mine ? 'mine' : 'theirs'}"><span class="msg-author">${esc(m.nick)}</span>${body}</div>`;
     }).join('') || '<div class="empty">Aucun message. Dites bonjour !</div>');
@@ -1941,6 +2012,18 @@
     });
     const amb = $('#sp-ambiance');
     if (amb) amb.addEventListener('change', () => CRSound.setAmbiance(amb.value));
+    const langSel = $('#sp-language');
+    if (langSel) {
+      langSel.value = state.lang;
+      langSel.addEventListener('change', () => {
+        state.lang = langSel.value;
+        localStorage.setItem('cr_lang', state.lang);
+        applyUiLanguage();
+        renderChat();
+        toast('Langue : ' + langSel.options[langSel.selectedIndex].textContent);
+      });
+    }
+    applyUiLanguage();
     CRSound.startMusicIfWanted();
   }
   function renderChefPermissions() {

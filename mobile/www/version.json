@@ -1,13 +1,13 @@
 {
-  "version": "1.9.0",
-  "build": 60,
+  "version": "1.9.2",
+  "build": 61,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Son dedie a chaque connexion membre",
-    "Panneau developpeur connexions en direct",
-    "Gestion immediate mute kick ban"
+    "Reglages fermables au clic hors panneau",
+    "Robot guide plus visible",
+    "Langues et traduction automatique"
   ]
 }

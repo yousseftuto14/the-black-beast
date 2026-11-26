@@ -285,6 +285,24 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Règle 72 ajoutée à la MD.
 - Version publique : **1.9.0 (build 60)**.
 
+### Suite — langues et traduction automatique (même session)
+
+**Demande** : option de langue (arabe, anglais, espagnol et autres) et traduction automatique des messages de discussion, en temps réel, sans abréger le propos.
+**Actions**
+- `online_app.py` : import `urllib.parse`, constantes `LANGUAGES` et `_TRANSLATION_CACHE`, endpoint `POST /api/translate` (détection auto, 7 langues, cache 500 entrées, texte intégral).
+- `index.html` / `app.js` : sélecteur `#sp-language`, `state.lang`, `applyUiLanguage()` (navigation et titres en 7 langues), `translateMessages()` (cache par id de message + langue), affichage de la traduction sous le message original avec badge `source → cible` et `dir="auto"`.
+- `app.css` : style `.msg-translation` et `.tr-badge`.
+- Règle 73 ajoutée à la MD.
+- Version publique linguistique intégrée dans **1.9.2 (build 61)**.
+
+### Suite — fermeture naturelle et robot visible (même session)
+
+**Demande** : fermer les réglages en touchant l'écran au lieu du ✕ ; le petit robot doit être visible.
+**Actions**
+- `app.js` : clic hors du panneau 🎵 pour le fermer.
+- `app.css` / `index.html` : bouton robot agrandi (46 px), libellé « 🤖 Guide », z-index 80, anneau doré pour être bien visible.
+- Version publique : **1.9.2 (build 61)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

@@ -503,5 +503,14 @@
       "Panneau developpeur connexions en direct",
       "Gestion immediate mute kick ban"
     ]
+  },
+  {
+    "version": "1.9.2",
+    "date": "2026-11-26",
+    "notes": [
+      "Reglages fermables au clic hors panneau",
+      "Robot guide plus visible",
+      "Langues et traduction automatique"
+    ]
   }
 ]
