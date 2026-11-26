@@ -1,1 +1,9 @@
-{"maintenance": true, "message": "YOUSSEF THE BLACK BEAST est en maintenance", "updated_at": 1795653370.9194527}
+{
+  "maintenance": false,
+  "full": false,
+  "message": "YOUSSEF THE BLACK BEAST est en maintenance",
+  "started_at": 0,
+  "estimate_minutes": 0,
+  "tasks": [],
+  "updated_at": 1795660000
+}
