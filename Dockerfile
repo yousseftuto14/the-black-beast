@@ -11,4 +11,4 @@ COPY . .
 ENV PORT=5001
 EXPOSE 5001
 
-CMD ["python", "server_communaute.py"]
+CMD gunicorn "wsgi:app" --bind 0.0.0.0:${PORT:-5001}
