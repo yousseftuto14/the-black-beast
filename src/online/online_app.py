@@ -313,6 +313,21 @@ def create_online_app() -> Any:
     def health():
         return jsonify({"ok": True, "service": "community"})
 
+    @app.get("/api/debug/token")
+    def debug_token():
+        """Renvoie l'identifiant de la clé API chargée (jamais le token)."""
+        import base64
+        token = os.getenv("CR_API_TOKEN", "")
+        try:
+            payload = token.split(".")[1]
+            payload += "=" * (-len(payload) % 4)
+            data = json.loads(base64.urlsafe_b64decode(payload).decode("utf-8"))
+            return jsonify({"jti": data.get("jti"), "cidrs": [
+                x.get("cidrs") for x in data.get("limits", []) if x.get("type") == "client"
+            ]})
+        except Exception:
+            return jsonify({"loaded": bool(token), "prefix": token[:12]})
+
     @app.get("/api/debug/ip")
     def debug_ip():
         """Renvoie l'IP publique de sortie (utile pour autoriser une clé API)."""
