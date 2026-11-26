@@ -22,3 +22,10 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Android local build secrets and caches
+mobile/android/.gradle/
+mobile/android/app/*.jks
+mobile/android/keystore.properties
+*.apk
+*.aab
