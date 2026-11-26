@@ -1,6 +1,6 @@
 {
   "tache": "Bouton Vérifier l'APK + version 2.1.7",
-  "detail": "Ajout du bouton 🔍 Vérifier l'APK dans le panneau de mise à jour, comparaison version installée vs serveur, bump version/build/noticeId, tests verts.",
-  "statut": "en cours",
+  "detail": "Ajout du bouton 🔍 Vérifier l'APK, comparaison version installée vs serveur, bump version/build/noticeId, déploiement et tests verts.",
+  "statut": "terminé",
   "date": "2026-11-26"
 }
