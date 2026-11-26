@@ -1,13 +1,14 @@
 /* Sons de The Black Beast : clics doux, son de mise à jour et musique calme.
-   Tout est généré par Web Audio API : aucun fichier audio, aucun téléchargement. */
+   Musique générative illimitée : tonalité et motif changent régulièrement.
+   Tout est créé par Web Audio API : aucun fichier audio, aucun téléchargement. */
 (function () {
   const KEY = 'cr_sound_prefs';
-  let ctx = null, musicTimer = null, step = 0, musicOn = false, sfxOn = true;
+  let ctx = null, musicTimer = null, step = 0, musicOn = true, sfxOn = true;
 
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || '{}');
     sfxOn = p.sfx !== false;
-    musicOn = p.music === true;
+    musicOn = p.music !== false; /* musique activée par défaut */
   } catch (e) {}
 
   function save() {
@@ -37,6 +38,7 @@
     osc.start(t); osc.stop(t + duration + 0.02);
     osc.onended = () => { try { gain.disconnect(); osc.disconnect(); } catch (e) {} };
   }
+  const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
 
   /* Petit clic très doux pour la navigation. */
   function click() {
@@ -55,26 +57,63 @@
     note(2093, 0.30, c.currentTime + 0.17, 'triangle', 0.03);
   }
 
-  /* Musique d'ambiance calme, style médiéval léger, en boucle. */
-  const MELODY = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46,
-                  523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 587.33];
-  const BASS = [130.81, 130.81, 174.61, 174.61, 146.83, 146.83, 196.00, 196.00];
+  /* Tonalités qui se succèdent : la musique change de couleur sans jamais s'arrêter. */
+  const TONALITES = [
+    { root: 60, deg: [0, 2, 4, 7, 9, 12, 14, 16] },  /* Do majeur */
+    { root: 57, deg: [0, 3, 5, 7, 10, 12, 15, 17] }, /* La mineur */
+    { root: 53, deg: [0, 2, 4, 7, 9, 12, 14, 16] },  /* Fa majeur */
+    { root: 55, deg: [0, 2, 4, 5, 7, 9, 11, 12] },   /* Sol mixolydien */
+    { root: 52, deg: [0, 3, 5, 7, 10, 12, 15, 17] }, /* Mi mineur */
+    { root: 58, deg: [0, 2, 4, 7, 9, 12, 14, 16] },  /* Si bémol majeur */
+    { root: 50, deg: [0, 2, 3, 5, 7, 9, 10, 12] }    /* Ré dorien */
+  ];
+  const PATTERNS = [
+    [0, 2, 4, 2, 5, 4, 2, 1],
+    [4, 2, 0, 2, 4, 5, 4, 2],
+    [0, 3, 5, 3, 6, 5, 3, 2],
+    [2, 4, 6, 4, 7, 6, 4, 2],
+    [0, 2, 5, 7, 5, 2, 4, 0],
+    [7, 5, 4, 2, 0, 2, 4, 5]
+  ];
+  const TEMPOS = [410, 430, 455, 425, 445];
 
   function playStep() {
-    const c = ensure(); if (!c || !musicOn) return;
+    const c = ensure();
+    if (!c || !musicOn) return;
     const t = c.currentTime;
-    note(MELODY[step % MELODY.length], 0.52, t, 'sine', 0.022, 0.05);
-    if (step % 2 === 0) note(BASS[(step / 2) % BASS.length], 1.0, t, 'triangle', 0.016, 0.10);
+    const phrase = Math.floor(step / 16);
+    const ton = TONALITES[phrase % TONALITES.length];
+    const motif = PATTERNS[(phrase + Math.floor(step / 8)) % PATTERNS.length];
+    const deg = motif[step % 8] % ton.deg.length;
+    const midi = ton.root + ton.deg[deg];
+
+    note(hz(midi + 12), 0.48, t, 'sine', 0.020, 0.05);                 /* mélodie */
+    if (step % 4 === 0) note(hz(midi - 12), 0.95, t, 'triangle', 0.012, 0.12); /* basse */
+    if (step % 8 === 0) {
+      [0, 2, 4].forEach(d => note(hz(ton.root + ton.deg[d]), 3.4, t, 'sine', 0.009, 0.4)); /* nappe */
+    }
+    if (step % 16 === 12) note(hz(ton.root + ton.deg[6] + 24), 0.7, t, 'sine', 0.007, 0.05);
     step++;
+  }
+
+  function scheduleNext() {
+    if (!musicOn) return;
+    playStep();
+    musicTimer = setTimeout(scheduleNext, TEMPOS[step % TEMPOS.length]);
   }
   function startMusic() {
     if (musicTimer || !musicOn) return;
-    ensure();
-    playStep();
-    musicTimer = setInterval(playStep, 430);
+    const c = ensure();
+    if (!c) return;
+    if (c.state !== 'running') {
+      /* Le contexte audio n'est réveillé qu'après une interaction : on attend. */
+      try { c.resume().then(() => { if (musicOn && !musicTimer) scheduleNext(); }).catch(() => {}); } catch (e) {}
+      return;
+    }
+    scheduleNext();
   }
   function stopMusic() {
-    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
   }
 
   function toggleSfx() { sfxOn = !sfxOn; save(); if (sfxOn) click(); return sfxOn; }

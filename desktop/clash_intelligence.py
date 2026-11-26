@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Clash Intelligence — application Windows (Tkinter) au style Clash Royale.
 
-Identité : The Black Beast. v1.5.8
+Identité : The Black Beast. v1.5.9
 Partage le même cœur métier que le CLI, la web app et l'APK Android.
 """
 
@@ -64,7 +64,7 @@ PINK = "#e83e8c"
 TEXT = "#102a43"
 MUTED = "#5c7a99"
 LINE = "#e0b44a"
-VERSION = "1.5.8"
+VERSION = "1.5.9"
 
 
 def script_font() -> str:

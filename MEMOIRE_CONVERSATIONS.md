@@ -110,3 +110,16 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - `mobile/www/js/sounds.js` : Web Audio API — clics doux, son de mise à jour, musique d'ambiance calme en boucle, préférences `cr_sound_prefs`, bouton 🎵 ajouté dans `index.html`, style `.sound-button` dans `app.css`, branchement dans `app.js`.
 - Version publique : **1.5.8 (build 45), versionCode 36**.
 - Une seule sauvegarde finale `robocopy /MIR` à faire après stabilisation (règle 50).
+
+### Suite — musique variée à l'infini, activée par défaut (même session)
+
+**Demande de Youssef**
+- Musique toujours en arrière-plan, variée, longue (20 min / 1 h / illimitée), qui change de tonalité pour rester zen.
+- Activée par défaut, avec un bouton pour les membres afin de l'activer ou la désactiver.
+
+**Règle 55 mise à jour** : musique générative illimitée, 7 tonalités + 6 motifs, nappes et basse, tempo variable, volume très bas, activée par défaut, bouton 🎵 visible de tous, préférence `cr_sound_prefs`, démarrage sécurisé après interaction.
+
+**Actions**
+- `mobile/www/js/sounds.js` : moteur musical remplacé par une génération continue (tonalités tournantes toutes les 16 notes, motifs changeants, nappes every 8 notes, basse, tempo 410-455 ms), musique activée par défaut (`p.music !== false`), `startMusic()` n'émet plus rien tant que le contexte audio n'est pas `running` (évite un paquet de notes au réveil).
+- Bouton 🎵 déjà présent dans `index.html` pour tous les membres, état mis à jour par `app.js` (`paint()`).
+- Version publique : **1.5.9 (build 46)**.
