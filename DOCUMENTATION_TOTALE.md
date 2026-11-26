@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.0.5 (build 74).**
+> **Version courante : 2.0.6 (build 75).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -121,6 +121,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 77. **Decks et stratégies — intégration et lisibilité** : la case du sélecteur est alignée et proportionnée à la grille ; verrouiller une carte l'insère automatiquement dans l'une des 8 cases (limites officielles des formes spéciales respectées) avec un badge numéroté **1 à 8** et l'état « Sélectionné ». Les 8 decks de chaque stratégie sont agrandis (2 colonnes sur mobile, 4 sur ordinateur), avec noms français lisibles et un **lien direct Clash Royale** par deck (`link.clashroyale.com/deck/fr?deck=...`), plus copie du lien en repli. Le repli des stratégies reste intact.
 
 78. **Espace Decks en quatre sections** : la page Decks est organisée en quatre blocs numérotés et aérés : (1) génération par intelligence artificielle, (2) génération en verrouillant des cartes avec casier compact, badge numéroté 1-8 et propositions complètes actualisées à chaque changement, (3) génération simple en un clic (9 decks modifiables, lien et QR), (4) génération par stratégie (menus repliables, 8 decks lisibles, ouverture directe Clash Royale). Chaque bloc garde la palette dorée The Golden Beast, la couronne SVG, les noms français et les règles officielles des formes spéciales.
+
+79. **Règle d'exécution permanente** : à chaque demande de Youssef, même un simple signalement, appliquer sans exception le cadre décrit dans `REGLE_EXECUTION_PERMANENTE.md` (racine et copie dans `data/`) : mémoire persistante lue et mise à jour (`DOCUMENTATION_TOTALE.md`, `MEMOIRE_CONVERSATIONS.md` append-only), modification directe dans la source, version/build/`noticeId`, synchronisation `deploy_ready` et `travail_live.json`, déploiement et vérification local/Render, ouverture/focalisation de la page de suivi en direct, audit complet et réparation des anomalies, contrôles `node --check` / `pytest` / `py_compile`, **une seule** sauvegarde `robocopy /MIR` suivie d'une vérification `/L`, puis réponse claire et concrète. Notes membres toujours professionnelles et sans détails internes.
 
 ## SOMMAIRE
 

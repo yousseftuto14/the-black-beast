@@ -1,6 +1,6 @@
 {
-  "tache": "Vérification complète et synchronisation v1.5.8",
-  "detail": "Contrôle des fichiers, des versions, du site public et du déploiement.",
+  "tache": "Règle d'exécution permanente et audit complet du projet",
+  "detail": "Mémoire persistante, synchronisation locale/Render, page de suivi en direct et sauvegarde Bureau.",
   "statut": "en cours",
   "date": "2026-11-26"
 }

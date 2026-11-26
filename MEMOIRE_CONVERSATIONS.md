@@ -393,6 +393,12 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Actions** : `index.html` restructure la page Decks en 4 blocs numérotés (IA, verrouillage, simple, stratégie) ; `app.css` ajoute `.deck-block`, casier compact 340 px, `.auto-decks` ; `app.js` ajoute `renderAutoDecks()` et `refreshDeckSuggestions()` appelés à chaque ajout/retrait/chargement de carte. Règle 78 ajoutée.
 **Version publique** : **2.0.5 (build 74)**.
 
+### Suite — règle d'exécution permanente (même session)
+
+**Demande** : codifier le cadre à appliquer à chaque demande de Youssef.
+**Actions** : création de `REGLE_EXECUTION_PERMANENTE.md` à la racine et copie dans `data/` ; règle 79 ajoutée à `DOCUMENTATION_TOTALE.md` ; entrée append-only ici. Le cadre couvre mémoire, modification/synchronisation, page temps réel + audit, sauvegarde unique et réponse fluide.
+**Version publique** : **2.0.6 (build 75)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

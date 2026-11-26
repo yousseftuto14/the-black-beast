@@ -1,0 +1,35 @@
+# Règle d'exécution permanente — The Golden Beast
+
+Cette règle s'applique à **chaque demande de Youssef**, y compris les signalements de problème et les ajustements rapides. Elle est conservée ici et dans `data/` (mémoire persistante du projet), et rappelée dans `DOCUMENTATION_TOTALE.md` (règle 79) et `MEMOIRE_CONVERSATIONS.md`.
+
+## 1. Mémoire persistante
+
+- Lire et appliquer `DOCUMENTATION_TOTALE.md` et `MEMOIRE_CONVERSATIONS.md` avant toute intervention.
+- `MEMOIRE_CONVERSATIONS.md` est **append-only** : ajouter une entrée datée, jamais réécrire ni effacer l'historique.
+- Mettre à jour `DOCUMENTATION_TOTALE.md` et ajouter l'entrée dans `MEMOIRE_CONVERSATIONS.md` à chaque intervention.
+- Notes membres : simples, professionnelles, centrées sur l'utilisateur. Jamais d'IA/assistant, terminal, serveur local, fichiers/scripts internes, secrets ou tokens.
+
+## 2. Modification, mise à jour, synchronisation
+
+- Modifier directement dans la source `C:\Users\youssef\Desktop\youssef clash royal api`, sans casser l'existant ni les éléments sensibles (`.env`, `Liban1998$`, clés API, identifiants techniques, URL, noms de dépôt).
+- Incrémenter version/build/`noticeId` via `scripts/publish_release.py` quand requis.
+- Synchroniser `deploy_ready` et les fichiers de suivi en direct, dont `mobile/www/travail_live.json`.
+- Pousser/déployer selon les règles du projet ; vérifier local et Render avec `/api/version` et `/api/live/status`.
+
+## 3. Page personnelle en temps réel + audit
+
+- Ouvrir ou focaliser `mobile/www/travail.html` (page de suivi en direct) pour Youssef.
+- Audit complet : erreurs console/JS/Python, cadrage, alignement, débordements, responsive, lisibilité.
+- Réparer directement les anomalies constatées.
+- Contrôles : `node --check`, `python -m pytest`, `python -m py_compile`.
+
+## 4. Sauvegarde Bureau et réponse
+
+- Une seule sauvegarde miroir, à la fin, une fois les fichiers stabilisés :
+  `robocopy "C:\Users\youssef\Desktop\youssef clash royal api" "C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE" /MIR`
+- Vérifier par simulation avec `robocopy ... /L` que source et sauvegarde sont identiques.
+- Réponse fluide et concrète : modifications/réparations, synchronisation local/Render, sauvegarde Bureau, page personnelle ouverte.
+
+---
+
+Règle permanente — ne jamais la contourner, même pour une petite demande.
