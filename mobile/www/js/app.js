@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.4.0', maintenance: false,
+      version: '1.4.2', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -123,6 +123,7 @@
           $('#server-input').value = manifest.serverUrl;
         }
         showUpdateNotice(manifest);
+        localStorage.setItem('cr_seen_notice', String(manifest.noticeId || ''));
       }
     } catch (e) { /* on garde l'URL connue */ }
 
@@ -150,9 +151,12 @@
         const manifest = await res.json();
         const live = String(manifest.version || '');
         const seen = localStorage.getItem('cr_seen_version') || '';
-        if (live && seen && live !== seen) {
+        const noticeId = String(manifest.noticeId || '');
+        const seenNotice = localStorage.getItem('cr_seen_notice') || '';
+        if ((live && seen && live !== seen) || (noticeId && seenNotice !== noticeId)) {
           localStorage.setItem('cr_seen_version', live);
-          location.reload();
+          localStorage.setItem('cr_seen_notice', noticeId);
+          startUpdateRefresh();
         }
       } catch (e) { /* hors ligne : on garde la version courante */ }
     }, 60000);
@@ -235,7 +239,17 @@
     state.maintPayload = payload;
     const active = !!(payload && payload.maintenance);
     $('#maint-banner').classList.toggle('hidden', !active);
-    $('#maintenance-full').classList.toggle('hidden', !(active && payload.full) || isOwner());
+    const locked = !!(active && payload.full && !isOwner());
+    $('#maintenance-full').classList.toggle('hidden', !locked);
+    document.body.classList.toggle('maintenance-lock', locked);
+    if (locked) {
+      // Les membres restent sur la messagerie pendant la maintenance.
+      setTimeout(() => {
+        go('online');
+        const chatTab = document.querySelector('.seg-btn[data-tab="chat"]');
+        if (chatTab) chatTab.click();
+      }, 0);
+    }
     updateMaintEta(payload);
     if (active) {
       const message = payload.message || 'YOUSSEF THE BLACK BEAST est en maintenance';
@@ -255,6 +269,33 @@
     } catch (e) { /* serveur indisponible : on garde l'état courant */ }
   }
   function retry() { location.reload(); }
+
+  // Mise à jour visuelle : barre de progression 60 s puis rechargement.
+  let updateTimer = null;
+  function startUpdateRefresh() {
+    if (updateTimer) return;
+    const box = $('#update-progress'), bar = $('#update-bar'), label = $('#update-countdown');
+    if (!box || !bar || !label) { location.reload(); return; }
+    box.classList.remove('hidden');
+    bar.style.transition = 'none';
+    bar.style.width = '0%';
+    void bar.offsetWidth;
+    bar.style.transition = 'width 60s linear';
+    bar.style.width = '100%';
+    let left = 60;
+    label.textContent = left + ' s';
+    updateTimer = setInterval(() => {
+      left -= 1;
+      label.textContent = Math.max(0, left) + ' s';
+      if (left <= 0) {
+        clearInterval(updateTimer);
+        updateTimer = null;
+        location.reload();
+      }
+    }, 1000);
+  }
+  const updateNow = $('#update-now');
+  if (updateNow) updateNow.addEventListener('click', () => location.reload());
 
   function updateNet() {
     const up = networkUp();

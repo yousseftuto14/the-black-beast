@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.4.0 (build 27).**
+> **Version courante : 1.4.2 (build 29).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -40,6 +40,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 31. **Maintenance uniquement développeur** : aucun bouton de maintenance chez les membres ni dans le panneau admin ordinaire. Tout est dans le mode développeur. Maintenance automatique : elle s'allume dès que le développeur est actif et s'éteint après 5 minutes (réglable 5/10/15/20/30) sans activité ; elle se réactive à son retour.
 32. **Autorisations des chefs** : le développeur accorde individuellement, dans son mode développeur, le droit d'envoyer un fichier et/ou une note vocale aux chefs (niveaux 1 à 4). Par défaut tout est refusé. Les boutons correspondants sont masqués chez les membres et le serveur refuse l'envoi sans autorisation. Les membres voient une interface propre, sans configuration.
 33. **Sujet personnel — avertissement APK** : ne jamais afficher dans les notifications de mise à jour ni dans les « Nouveautés » des membres tout ce qui concerne l'avertissement d'installation Android, la signature, le Play Store ou les virus. Ces sujets restent strictement entre l'utilisateur et l'assistant. Le serveur filtre ces mots dans `_public_notes()` avant toute diffusion.
+34. **Déploiement continu** : l'utilisateur a autorisé le déploiement automatique après chaque modification. À chaque changement : incrémenter la version via `scripts/publish_release.py`, tester, sauvegarder, synchroniser `deploy_ready`, pousser sur GitHub et vérifier que `https://the-black-beast.onrender.com/api/version` renvoie la nouvelle version. Aucune action demandée à l'utilisateur, aucun APK à réinstaller.
+35. **Expérience de mise à jour** : quand une nouvelle version ou un nouveau `noticeId` est détecté, afficher une barre de progression dorée de 60 secondes avec compte à rebours et bouton « Actualiser maintenant », puis recharger. Pendant une maintenance avec verrouillage, afficher une bannière calligraphique animée et garder la messagerie accessible (les autres écrans sont masqués).
 
 ## SOMMAIRE
 

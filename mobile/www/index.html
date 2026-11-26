@@ -43,13 +43,26 @@
     <div id="splash-status" class="splash-status">Initialisation du moteur…</div>
   </section>
 
-  <!-- VERROUILLAGE TOTAL (mode maintenance fermé) -->
+  <!-- MAINTENANCE : bannière calligraphique, la messagerie reste ouverte -->
   <div id="maintenance-full" class="maintenance-full hidden">
-    <div class="crown"><svg class="crown-svg"><use href="#crown-symbol"></use></svg></div>
+    <span class="maint-orbit orbit-left" aria-hidden="true">✦</span>
+    <div class="maint-crown"><svg class="crown-svg"><use href="#crown-symbol"></use></svg></div>
     <span class="maint-dot"></span>
     <div class="script">Youssef The Black Beast</div>
     <div class="maint-full-suffix">est en maintenance</div>
-    <small>Application fermée — aucune action possible. Revenez bientôt.</small>
+    <small>La messagerie reste ouverte — discutez pendant la mise à jour.</small>
+    <span class="maint-orbit orbit-right" aria-hidden="true">✦</span>
+  </div>
+
+  <!-- MISE A JOUR EN COURS : barre de progression 60 s -->
+  <div id="update-progress" class="update-progress hidden">
+    <div class="up-row">
+      <span class="up-pulse"></span>
+      <b>Mise à jour The Black Beast en cours…</b>
+      <span id="update-countdown">60 s</span>
+    </div>
+    <div class="up-track"><div id="update-bar" class="up-bar"></div></div>
+    <button id="update-now" class="btn tiny">Actualiser maintenant</button>
   </div>
 
   <!-- ÉCRAN DE MAINTENANCE -->

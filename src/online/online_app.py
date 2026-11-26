@@ -26,6 +26,7 @@ DATA_DIR = ROOT / "data"
 UPLOAD_DIR = DATA_DIR / "uploads"
 DB_PATH = DATA_DIR / "community.db"
 VERSION_PATH = ROOT / "mobile" / "www" / "version.json"
+NOTICE_ID_PATH = DATA_DIR / "notice_id.json"
 UPDATES_PATH = DATA_DIR / "update_history.json"
 DEVELOPER_NOTES_PATH = DATA_DIR / "developer_notes.json"
 TOURNAMENT_SEED_PATH = DATA_DIR / "tournament_seeded.json"
@@ -189,6 +190,15 @@ def _public_notes(notes: Any) -> list[str]:
     """Filtre ce qui est personnel et ne doit jamais apparaître chez les membres."""
     return [str(n).strip() for n in (notes or [])
             if str(n).strip() and not any(w in str(n).lower() for w in _PRIVATE_NOTE_WORDS)]
+
+
+def _notice_id() -> str:
+    """Signal indépendant de la version : force l'affichage des nouveautés."""
+    try:
+        data = json.loads(NOTICE_ID_PATH.read_text(encoding="utf-8"))
+        return str(data.get("id", ""))
+    except (OSError, ValueError):
+        return "initial"
 
 
 def _update_history() -> list[dict[str, Any]]:
@@ -481,8 +491,9 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.4.0", "maintenance": False}
+            manifest = {"version": "1.4.2", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
+        manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
         history = _update_history()
         version_name = str(manifest.get("version", ""))
@@ -1436,7 +1447,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.4.0",
+            "version": "1.4.2",
         })
 
     @app.get("/api/admin/members")
