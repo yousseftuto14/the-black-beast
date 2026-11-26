@@ -1021,7 +1021,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.2.0", "maintenance": False}
+            manifest = {"version": "2.2.1", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -2522,6 +2522,53 @@ def create_online_app() -> Any:
         conn.close()
         return jsonify({"ok": True, "winner": winner, "applause": round_name == "finale"})
 
+    # ------------------------------- ANTIDOTE : suppression des arènes (développeur)
+    def _can_clean_brackets(payload: dict[str, Any]) -> bool:
+        return bool(_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 4)
+
+    @app.post("/api/brackets/admin/delete")
+    def delete_bracket():
+        payload = request.get_json(silent=True) or {}
+        if not _can_clean_brackets(payload):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        bid = int(payload.get("id", 0) or 0)
+        conn = _db()
+        conn.execute("DELETE FROM bracket_results WHERE bracket_id=?", (bid,))
+        conn.execute("DELETE FROM bracket_entries WHERE bracket_id=?", (bid,))
+        conn.execute("DELETE FROM brackets WHERE id=?", (bid,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "message": "Arène supprimée."})
+
+    @app.post("/api/brackets/admin/leave")
+    def leave_bracket():
+        payload = request.get_json(silent=True) or {}
+        if not _can_clean_brackets(payload):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        bid = int(payload.get("id", 0) or 0)
+        nick = str(payload.get("nick", "")).strip()[:40]
+        if not bid or not nick:
+            return jsonify({"error": "Arène et pseudo requis."}), 400
+        conn = _db()
+        conn.execute("DELETE FROM bracket_results WHERE bracket_id=? AND lower(winner)=lower(?)", (bid, nick))
+        conn.execute("DELETE FROM bracket_entries WHERE bracket_id=? AND lower(nick)=lower(?)", (bid, nick))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "message": "Joueur retiré de l’arène."})
+
+    @app.post("/api/brackets/admin/clear-all")
+    def clear_all_brackets():
+        payload = request.get_json(silent=True) or {}
+        if not _can_clean_brackets(payload):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        conn = _db()
+        conn.execute("DELETE FROM bracket_results")
+        conn.execute("DELETE FROM bracket_entries")
+        conn.execute("DELETE FROM brackets")
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "message": "Toutes les arènes ont été effacées."})
+
     # -------------------------------- CONSOLE ADMINISTRATEUR (séparée)
     @app.get("/api/admin/settings")
     def admin_get_settings():
@@ -2565,7 +2612,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.2.0",
+            "version": "2.2.1",
         })
 
     @app.get("/api/admin/members")

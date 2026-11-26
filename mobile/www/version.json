@@ -1,13 +1,13 @@
 {
-  "version": "2.2.0",
-  "build": 85,
+  "version": "2.2.1",
+  "build": 86,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Connexion par lien email vérifié",
-    "Réinitialisation du mot de passe par lien sécurisé",
-    "Connexion avec Google prête à activer"
+    "Interface plus reposante et calligraphie soignée",
+    "Stratégies expliquées avec la méta actuelle",
+    "Outils de suppression des arènes pour le développeur"
   ]
 }

@@ -195,3 +195,27 @@ def test_google_login_disabled_without_credentials(tmp_path, monkeypatch):
     c = client(tmp_path, monkeypatch)
     assert c.get("/api/auth/google/url").status_code == 503
     assert c.post("/api/auth/google/finish", json={"ticket": "inconnu"}).status_code == 400
+
+
+
+def test_arena_antidote_delete_leave_and_clear(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    created = c.post("/api/brackets", json={"title": "Ar?ne test", "mode": "1v1", "nick": "Youssef"})
+    assert created.status_code == 201
+    bid = created.get_json()["id"]
+    c.post("/api/brackets/" + str(bid) + "/join", json={"nick": "Ami"})
+
+    assert c.post("/api/brackets/admin/leave", json={"id": bid, "nick": "Ami"}, headers=headers).status_code == 200
+    detail = c.get("/api/brackets/" + str(bid)).get_json()
+    assert all(e["nick"] != "Ami" for e in detail["entries"])
+
+    assert c.post("/api/brackets/admin/delete", json={"id": bid}, headers=headers).status_code == 200
+    assert c.get("/api/brackets/" + str(bid)).status_code == 404
+
+    c.post("/api/brackets", json={"title": "Autre", "mode": "1v1", "nick": "Youssef"})
+    assert c.post("/api/brackets/admin/clear-all", json={}, headers=headers).status_code == 200
+    assert c.get("/api/brackets").get_json() == []
+
+    assert c.post("/api/brackets/admin/clear-all", json={}).status_code == 403

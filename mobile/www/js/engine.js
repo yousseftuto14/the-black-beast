@@ -277,77 +277,77 @@
       principle: "Défendre à bas coût, puis relancer la win condition avant que l'adversaire n'ait récupéré son élixir.",
       why: "Le deck tourne très vite : vous revoyez vos cartes plus souvent et vous punissez les decks lents qui n'ont pas encore leur défense.",
       synergy: "Canon + Mousquetaire arrêtent la plupart des pushes ; Esprit de glace et Squelettes ne coûtent que 1 élixir et recyclent le deck.",
-      example: ["hog_rider", "musketeer", "cannon", "ice_spirit", "skeletons", "fireball", "the_log", "ice_golem"]
+      example: ["hog_rider", "musketeer", "cannon_evo", "ice_spirit", "skeletons", "fireball", "the_log", "ice_golem"]
     },
     hog_cycle: {
       label: "Hog Cycle",
       principle: "Envoyer le Chevaucheur de cochon dès que la défense adverse est épuisée.",
       why: "À 4 élixir, le Cochon est la win condition la plus rapide : en le relançant souvent, vous forcez l'adversaire à dépenser plus que vous.",
       synergy: "Golem de glace tank les tirs pendant que la Mousquetaire nettoie ; Boule de feu et La bûche dégagent les défenseurs.",
-      example: ["hog_rider", "ice_golem", "musketeer", "cannon", "ice_spirit", "skeletons", "fireball", "the_log"]
+      example: ["hog_rider", "ice_golem", "musketeer", "cannon_evo", "ice_spirit", "skeletons", "fireball", "the_log"]
     },
     beatdown: {
       label: "Beatdown",
       principle: "Construire une grosse attaque derrière un tank et détruire la tour en une ou deux vagues.",
       why: "Le tank absorbe les dégâts pendant que le soutien élimine les défenses : une fois la défense adverse tombée, la tour suit.",
       synergy: "Golem + Bébé dragon / Méga gargouille ; Foudre détruit les tours d'inferno et les bâtiments.",
-      example: ["golem", "baby_dragon", "mega_minion", "lightning", "tombstone", "battle_ram", "fireball", "zap"]
+      example: ["giant_evo", "baby_dragon", "mega_minion", "lightning", "tombstone", "battle_ram_evo", "fireball", "zap"]
     },
     golem_beatdown: {
       label: "Golem Beatdown",
       principle: "Poser le Golem en fond de terrain, accumuler du soutien, puis écraser une lane.",
       why: "Le Golem est le tank le plus résistant : avec un soutien à distance, il force l'adversaire à dépenser toute sa défense sur une seule lane.",
       synergy: "Golem + Bébé dragon / Méga gargouille / Foudre : le dragon nettoie les groupes et Foudre supprime Tour de l'enfer.",
-      example: ["golem", "baby_dragon", "mega_minion", "lightning", "tombstone", "elixir_collector", "fireball", "zap"]
+      example: ["golem", "baby_dragon", "ice_wizard_hero", "lightning", "tombstone", "elixir_collector", "fireball", "zap"]
     },
     control: {
       label: "Contrôle",
       principle: "Défendre activement, garder un avantage d'élixir, puis punir avec une contre-attaque.",
       why: "Vous laissez l'adversaire dépenser en premier, vous défendez avec un coût inférieur, puis vous transformez cet avantage en dégâts de tour.",
       synergy: "Bourreau + Tornade regroupent et éliminent ; Fantôme royal et Mousquetaire finissent les survivants.",
-      example: ["pekka", "executioner", "tornado", "royal_ghost", "musketeer", "poison", "the_log", "battle_ram"]
+      example: ["pekka", "executioner", "tornado", "royal_ghost", "musketeer_evo", "poison", "the_log", "battle_ram"]
     },
     siege: {
       label: "Siège",
       principle: "Protéger un bâtiment de siège qui attaque la tour à distance.",
       why: "Vous n'avez pas à traverser le terrain : votre bâtiment inflige des dégâts constants pendant que vous défendez le contre-push.",
       synergy: "Arc-X + Tesla / Canon forment un mur ; La bûche et Boule de feu dégagent les cartes qui approchent.",
-      example: ["x_bow", "tesla", "knight", "archers", "fireball", "the_log", "ice_spirit", "skeletons"]
+      example: ["x_bow", "tesla_evo", "knight", "archers", "fireball", "the_log", "ice_spirit", "skeletons"]
     },
     bridge_spam: {
       label: "Bridge Spam",
       principle: "Exercer une pression constante sur le pont avec des cartes à bon rapport d'élixir.",
       why: "L'adversaire doit répondre en permanence : il n'a jamais le temps de construire son propre push et finit par dépenser trop.",
       synergy: "Bélier de combat + Bandit forcent la défense ; Électro-sorcier et Foudre punissent les réponses groupées.",
-      example: ["battle_ram", "bandit", "electro_wizard", "valkyrie", "fireball", "the_log", "minions", "dark_prince"]
+      example: ["battle_ram_evo", "bandit", "electro_wizard_hero", "valkyrie", "fireball", "the_log", "minions", "dark_prince"]
     },
     miner_chip: {
       label: "Miner Chip",
       principle: "Envoyer le Mineur directement sur la tour pour grappiller des dégâts sans gros push.",
       why: "Le Mineur peut être placé n'importe où : vous choisissez le meilleur moment pour frapper et vous accumulez des dégâts de chip.",
       synergy: "Mineur + Poison punissent la défense ; Fût à gobelins et Ballon à squelettes forcent des réponses supplémentaires.",
-      example: ["miner", "poison", "goblin_barrel", "skeleton_army", "bats", "fireball", "the_log", "musketeer"]
+      example: ["miner", "poison", "goblin_barrel_evo", "skeleton_army", "bats", "fireball", "the_log", "musketeer_hero"]
     },
     logbait: {
       label: "Logbait",
       principle: "Présenter plusieurs cibles pour La bûche afin que l'adversaire gaspille son sort.",
       why: "Quand La bûche est utilisée sur un appât, le Fût à gobelins devient quasiment impossible à arrêter et détruit la tour.",
       synergy: "Princesse, Fût à gobelins et Gang de gobelins forcent La bûche ; une fois le sort dépensé, le Fût passe librement.",
-      example: ["goblin_barrel", "princess", "goblin_gang", "skeleton_army", "ice_spirit", "fireball", "the_log", "valkyrie"]
+      example: ["goblin_barrel_evo", "princess", "goblin_gang", "skeleton_army", "ice_spirit", "fireball", "the_log", "valkyrie"]
     },
     lava_air: {
       label: "Lava / Air",
       principle: "Monter une attaque aérienne que les decks terrestres ne peuvent pas arrêter.",
       why: "Le Molosse de lave absorbe les tirs pendant que le Ballon et les troupes volantes détruisent les tours sans être bloquées.",
       synergy: "Molosse + Ballon + Bébé dragon ; Flèches nettoient les Gargouilles et Électro-dragon détruit l'anti-air.",
-      example: ["lava_hound", "balloon", "baby_dragon", "mega_minion", "arrows", "lightning", "tombstone", "fireball"]
+      example: ["lava_hound", "balloon_hero", "baby_dragon", "inferno_dragon_evo", "arrows", "lightning", "tombstone", "fireball"]
     },
     pekka_control: {
       label: "P.E.K.K.A Contrôle",
       principle: "Utiliser la P.E.K.K.A comme défense massive, puis la transformer en contre-attaque.",
       why: "La P.E.K.K.A élimine les tanks adverses seule : après la défense, elle traverse le terrain avec le soutien restant.",
       synergy: "P.E.K.K.A + Bélier de combat / Bandit ; Électro-sorcier et Foudre gèrent les groupes et les bâtiments.",
-      example: ["p_e_k_k_a", "battle_ram", "bandit", "electro_wizard", "lightning", "fireball", "the_log", "minions"]
+      example: ["p_e_k_k_a_evo", "battle_ram", "bandit", "electro_wizard_hero", "lightning", "fireball", "the_log", "minions"]
     }
   };
 
@@ -387,8 +387,24 @@
     }
     return decks;
   }
+  /* M?ta observ?e en novembre 2026 (Supercell + classements communautaires). */
+  const META_NOTES = {
+    cycle: "M?ta nov. 2026 : ?volution Canon (tr?s jou?e, 50 % en haut niveau) et cycle ? 2,8-3,2 ?lixir. Les H?ros G?ant / Magicien de glace sont les ajouts les plus polyvalents.",
+    hog_cycle: "M?ta nov. 2026 : B?lier de combat ?vo est la win condition la plus pr?sente ; Hog reste une valeur s?re en cycle. Canon ?vo s?curise la d?fense.",
+    beatdown: "M?ta nov. 2026 : ?volution G?ant (enrages et laisse une tra?n?e de Fury) et B?lier de combat ?vo. Ces deux ?volutions occupent les 2 slots autoris?s.",
+    golem_beatdown: "M?ta nov. 2026 : Golem reste une win condition majeure ; H?ros Magicien de glace apporte un contr?le a?rien rare dans un deck lourd.",
+    control: "M?ta nov. 2026 : ?volutions Chevalier (meilleur winrate) et Fournaise (52,8 %) dominent le contr?le ; Mousquetaire ?vo punish les approches.",
+    siege: "M?ta nov. 2026 : Mortier ?vo est le deck S+ du moment (55,6 % en Path of Legends). Tesla ?vo prot?ge efficacement un Arc-X.",
+    bridge_spam: "M?ta nov. 2026 : B?lier de combat ?vo (50,5 %) et H?ros ?lectromagicien (58,2 % en forme H?ros) forment le c?ur des listes S+.",
+    miner_chip: "M?ta nov. 2026 : F?t ? gobelins ?vo et H?ros Mousquetaire sont les variantes les plus jou?es en chip ; Graveyard + Poison reste en hausse.",
+    logbait: "M?ta nov. 2026 : F?t ? gobelins ?vo (49,9 %) et Princesse restent la base du logbait ; La B?che demeure un sort S-tier.",
+    lava_air: "M?ta nov. 2026 : Molosse + Ballon reste une menace ; H?ros Ballon et Dragon infernal ?vo (50,9 %) renforcent la pouss?e a?rienne.",
+    pekka_control: "M?ta nov. 2026 : P.E.K.K.A est un top card ladder (54,7 %) ; P.E.K.K.A ?vo + H?ros ?lectromagicien transforment la d?fense en contre-pouss?e."
+  };
+
   Object.keys(STRATEGY_GUIDE).forEach(k => {
     STRATEGY_GUIDE[k].attack = ATTACK_NOTES[k] || '';
+    STRATEGY_GUIDE[k].meta = META_NOTES[k] || '';
     STRATEGY_GUIDE[k].decks = buildVariantDecks(STRATEGY_GUIDE[k].example, 8);
   });
 

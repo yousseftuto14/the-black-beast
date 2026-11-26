@@ -529,7 +529,8 @@ ode --check app.js ✅
 - python -m pytest -q → 39 tests ✅
 - python -m py_compile ✅
 - Synchronisation deploy_ready + push GitHub en cours.
-- Une seule sauvegarde obocopy /MIR à la fin.
+- Une seule sauvegarde 
+obocopy /MIR à la fin.
 
 ### Règle ajoutée
 - Règle 94 : bouton de vérification APK intégré au panneau de mise à jour ; compare la version installée (BuildConfig) à la version serveur ; affiche l'état en clair.
@@ -587,7 +588,8 @@ ode --check app.js ✅
 ### Actions effectuées
 - mobile/www/index.html : écran de maintenance avec boutons 🔄 Actualiser et 🚪 Quitter (+ ETA en direct).
 - mobile/www/css/app.css : style .maint-actions.
-- mobile/www/js/app.js : efreshMaintenance() (re-vérifie la maintenance, recharge si terminée), quitApp() (appel natif exit), compte à rebours ETA local qui décrémente chaque seconde.
+- mobile/www/js/app.js : 
+efreshMaintenance() (re-vérifie la maintenance, recharge si terminée), quitApp() (appel natif exit), compte à rebours ETA local qui décrémente chaque seconde.
 - MainActivity.java : ajout de la méthode native exit() (finish()) dans le pont JavaScript.
 - Bump version 2.1.9 → 2.1.10 (build 88, noticeId régénéré), recompilation APK v2.1.10 (35 687 275 o) mise en ligne.
 - Notes membres : « Boutons Actualiser et Quitter pendant la maintenance », « Compte à rebours en direct ».
@@ -745,3 +747,27 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 - Renseigner sur Render : `CR_SMTP_HOST=smtp.gmail.com`, `CR_SMTP_PORT=587`, `CR_SMTP_USER` (Gmail), `CR_SMTP_PASSWORD` (mot de passe d'application, 2FA activ?e). Tant que ces variables sont absentes, les boutons email restent masqu?s et les liens sont visibles au d?veloppeur.
 - Cr?er le projet Google Cloud + Client ID Web + URI `https://the-black-beast.onrender.com/api/auth/google/callback`, puis renseigner `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`. Tant qu'ils sont absents, le bouton Google reste masqu? et `/api/auth/google/url` renvoie 503.
 - Suite pr?vue : P1 social (typing, accus?s de lecture, bienvenue bot, r?ponse/transfert/?pinglage, DM, messages enregistr?s), puis P2 comp?tition et P3 architecture.
+
+
+---
+
+---
+
+## 2026-11-27 — Mise à jour visuelle, méta et antidote (v2.2.1)
+
+### Demandes
+- Règle absolue d'immobilisme « poison / médicament » : rien de non ciblé ne bouge ; toute création doit avoir son antidote dans le mode développeur et dans la documentation.
+- Thème plus sombre / blanc cassé, maintenance animée, titre « Tableau de bord » propre, decks sobres centrés sur « Stratégie », explications de stratégie, case centrale alignée, 9 decks compactés et courbe décalée, méta évolutions/héros, outil de suppression des arènes, « À propos » sans photo ni nom personnel.
+
+### Actions appliquées
+- CSS : variables `--bg #dfe7ee`, `--bg-2 #c5d3e0`, panneaux `#f4f7fa`/`#ebf1f7` ; dégradés atténués ; `.hero-label` et `.hero h2` en calligraphie Montserrat/Cinzel sans coupure ; bandeau `.maint-brand` (shimmer doré) + `.maint-live` (pulsation) avec espacement ; grille du deck `position: sticky` centrée (retour de la tentative `fixed` qui recouvrait le bandeau, vérifiée en capture) ; blocs 9 decks compactés, QR 110→84 px, badges réduits, courbe décalée de 6 px ; emblème doré carré et `.about-seal`.
+- HTML : retrait des libellés « Cartes obligatoires / exclues », boutons « Garder / Éviter / Construire », carte développeur « 11 — ARÈNES (ANTIDOTE) », emblème à la place de `youssef_avatar.png`, pied de page redesigné.
+- JS : `applyMaintenance()` écrit les nouvelles classes ; `renderStrategyGuide()` affiche un bloc structuré avec étapes et note de méta ; handlers antidote ; `engine.js` met à jour 10 decks de référence avec Évolutions/Héros et ajoute `META_NOTES` (nov. 2026).
+- Serveur : `/api/brackets/admin/delete`, `/leave`, `/clear-all` (jeton développeur ou grade 4+), test de non-régression ajouté.
+- Documentation : règle 96 dans `DOCUMENTATION_TOTALE.md`, section « Antidote systématique » dans `REGLE_EXECUTION_PERMANENTE.md`.
+- Version publiée : **2.2.1 (build 86), versionCode 77**, `noticeId` régénéré, cache SW `blackbeast-v2.2.1`.
+
+### Vérifications
+- `pytest` : **44 tests verts** ; `node --check app.js/engine.js`, `py_compile` OK.
+- Navigateur : 0 erreur console ; thème, titre, bandeau, stratégies (étapes + méta), emblème et sceau vérifiés ; grille sticky sans recouvrement.
+- Maintenance locale désactivée après contrôle (réactivée automatiquement pendant le travail, puis éteinte).

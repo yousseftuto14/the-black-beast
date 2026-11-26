@@ -289,6 +289,21 @@
       </div>
 
       <div class="dev-card">
+        <div class="section-title">11 — ARÈNES (ANTIDOTE)</div>
+        <small>Suppression effective des arènes créées et des participations. Aucune action sans bouton explicite.</small>
+        <div class="input-row">
+          <input id="dev-arena-id" type="number" placeholder="N° de l'arène">
+          <input id="dev-arena-nick" type="text" placeholder="Pseudo à retirer">
+        </div>
+        <div class="antidote-row">
+          <button class="btn tiny danger" id="dev-arena-delete">🗑 Supprimer l'arène</button>
+          <button class="btn tiny danger" id="dev-arena-leave">🚪 Retirer un joueur</button>
+          <button class="btn tiny danger" id="dev-arena-clear">🧹 Tout effacer</button>
+        </div>
+        <div id="dev-arena-result" class="tag-row"></div>
+      </div>
+
+      <div class="dev-card">
         <div class="section-title">7 — SÉCURITÉ</div>
         <small>Le code est demandé à chaque nouvelle session. Le token API reste uniquement sur le serveur, jamais dans l'application.</small>
         <div class="tag-row"><button class="btn tiny danger" id="dev-quit">⏪ Verrouiller le mode développeur</button></div>
@@ -304,7 +319,7 @@
       <div class="maint-row">
         <span class="maint-orbit maint-orbit-left" aria-hidden="true">✦</span>
         <span class="maint-dot" id="maint-dot"></span>
-        <span id="maint-text" class="maintenance-script">THE GOLDEN BEAST est en maintenance</span>
+        <span id="maint-text" class="maintenance-script"><span class="maint-brand">The Golden Beast</span> <span class="maint-live">est en maintenance</span></span>
         <span id="maint-eta" class="maint-eta hidden"></span>
         <span class="maint-orbit maint-orbit-right" aria-hidden="true">✦</span>
       </div>
@@ -401,11 +416,9 @@
               <p>Choisissez vos cartes : elles sont placées dans les 8 cases et le reste est complété automatiquement.</p></div>
           </div>
           <div class="card form-card">
-            <label>Cartes obligatoires</label>
-            <input id="lock-input" type="text" placeholder="Chevaucheur de cochon, Mousquetaire">
-            <label>Cartes exclues</label>
-            <input id="exclude-input" type="text" placeholder="Sparky, Golem">
-            <label>Stratégie</label>
+            <input id="lock-input" type="text" placeholder="Cartes à garder (facultatif)">
+            <input id="exclude-input" type="text" placeholder="Cartes à éviter (facultatif)">
+            <label class="strategy-label">Stratégie</label>
             <select id="strategy-select">
               <option value="">Automatique</option>
               <option value="cycle">Cycle rapide</option>
@@ -417,8 +430,8 @@
             </select>
             <div class="section-title">SÉLECTION DES CARTES</div>
             <div class="picker-toolbar">
-              <button class="seg-btn active" data-pick="lock">Verrouiller</button>
-              <button class="seg-btn" data-pick="exclude">Exclure</button>
+              <button class="seg-btn active" data-pick="lock">Garder</button>
+              <button class="seg-btn" data-pick="exclude">Éviter</button>
               <button class="seg-btn" data-pick="build">Construire</button>
               <small id="pick-hint">Cliquez sur une carte pour l'ajouter à la sélection</small>
             </div>
@@ -664,8 +677,9 @@
       <section class="screen" data-screen="about">
         <div class="about-hero">
           <div class="avatar-wrap">
-            <div class="crown small"><svg class="crown-svg medium"><use href="#crown-symbol"></use></svg></div>
-            <img class="creator-avatar" src="assets/youssef_avatar.png" alt="The Golden Beast">
+            <div class="emblem-gold" role="img" aria-label="Emblème The Golden Beast">
+              <svg class="crown-svg medium"><use href="#crown-symbol"></use></svg>
+            </div>
           </div>
           <h2 class="script">The Golden Beast</h2>
           <div class="about-welcome">Bienvenue dans l'univers The Golden Beast</div>
@@ -715,10 +729,11 @@
           </div>
         </div>
 
-        <div class="about-footer">
-          <span id="about-version">Version 1.0.0</span>
-          <a href="/privacy/" target="_blank">Politique de confidentialité</a>
-          <span>© 2026 The Golden Beast</span>
+        <div class="about-seal">
+          <span class="seal-title">THE GOLDEN BEAST</span>
+          <span class="seal-crown"><svg class="crown-svg"><use href="#crown-symbol"></use></svg></span>
+          <p id="about-version">Version 1.0.0</p>
+          <p><a href="/privacy/" target="_blank">Politique de confidentialité</a> · © 2026 The Golden Beast</p>
         </div>
 
         <div class="hidden" id="about-technical">
@@ -730,7 +745,7 @@
           <button class="btn outline wide" id="btn-save-settings">Enregistrer les paramètres</button>
           <div class="section-title">THÈME DE L'INTERFACE — Personnel</div>
           <div class="theme-grid">
-            <button class="theme-btn" data-theme="ciel" style="--sw:#eaf6ff"><span class="swatch"></span>Ciel</button>
+            <button class="theme-btn" data-theme="ciel" style="--sw:#dfe7ee"><span class="swatch"></span>Ciel</button>
             <button class="theme-btn" data-theme="nuit" style="--sw:#101728"><span class="swatch"></span>Nuit</button>
             <button class="theme-btn" data-theme="bleu" style="--sw:#1b3b8f"><span class="swatch"></span>Bleu</button>
             <button class="theme-btn" data-theme="rouge" style="--sw:#8f1f2e"><span class="swatch"></span>Rouge</button>

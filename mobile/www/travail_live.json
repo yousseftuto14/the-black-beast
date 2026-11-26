@@ -1,6 +1,6 @@
 {
-  "tache": "Reprise complete - reconciliation + authentification email/Google",
-  "detail": "Termine : maintenance Render alignee, MD synchronises, cahier reconcilie, regression sociale renforcee, authentification par couches livree (identites, magic link SMTP, reset par lien, Google OAuth pret), version 2.2.0 build 85. 43 tests verts, boot_check SAIN, local et Render synchronises, commit a42aa7a pousse. En attente de la configuration SMTP/Gmail et des identifiants Google cote Render pour activer les boutons.",
+  "tache": "Mise a jour visuelle, meta et antidote - v2.2.1",
+  "detail": "Termine : theme blanc casse reposant, titre Tableau de bord calligraphie propre, bandeau maintenance anime, decks sobres et strategies expliquees avec la meta de novembre 2026, blocs 9 decks compactes et courbe decalee, grille centree sans recouvrement, antidotes de suppression des arenes dans le mode developpeur, page A propos avec embleme dore. 44 tests verts, 0 erreur console, local et Render en 2.2.1/build 86.",
   "statut": "terminé",
   "date": "2026-11-27"
 }

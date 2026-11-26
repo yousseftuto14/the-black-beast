@@ -3,10 +3,10 @@
    The Golden Beast · v1.1.0
    ========================================================= */
 :root {
-  --bg: #eaf6ff;
-  --bg-2: #d6edff;
-  --panel: rgba(255, 255, 255, .95);
-  --panel-2: rgba(244, 251, 255, .92);
+  --bg: #dfe7ee;
+  --bg-2: #c5d3e0;
+  --panel: rgba(244, 247, 250, .96);
+  --panel-2: rgba(235, 241, 247, .94);
   --gold: #d99a09;
   --gold-2: #a96d00;
   --gold-dark: #e6bf6a;
@@ -26,8 +26,8 @@ html, body { margin: 0; padding: 0; height: 100%; }
 body {
   font-family: 'Montserrat', system-ui, sans-serif;
   background:
-    radial-gradient(circle at 12% -8%, rgba(79, 110, 247, .20), transparent 40%),
-    radial-gradient(circle at 92% 4%, rgba(255, 255, 255, .85), transparent 38%),
+    radial-gradient(circle at 12% -8%, rgba(79, 110, 247, .16), transparent 42%),
+    radial-gradient(circle at 92% 4%, rgba(255, 255, 255, .38), transparent 38%),
     linear-gradient(180deg, var(--bg-2), var(--bg));
   color: var(--text);
   overflow-x: hidden;
@@ -329,6 +329,22 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
   text-shadow: 0 1px 0 rgba(255,255,255,.8);
 }
 .maint-banner .maint-suffix { display: block; font-size: 11px; letter-spacing: .2px; margin-top: 1px; }
+/* Bandeau vivant : marque calligraphiée animée + suffixe doré pulsant */
+.maint-banner .maint-brand {
+  font-family: 'Great Vibes', cursive; font-size: 24px; line-height: 1.15; white-space: nowrap;
+  background: linear-gradient(100deg, #7a5200, #ffdf7e 45%, #a97605);
+  background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: golden-shine 6s ease-in-out infinite;
+}
+.maint-banner .maint-live {
+  display: inline-block; margin-left: 8px; vertical-align: middle; font-family: 'Montserrat', sans-serif;
+  font-size: 11px; font-weight: 800; letter-spacing: .6px; white-space: nowrap;
+  color: var(--gold-2); animation: maintGlow 2.2s ease-in-out infinite;
+}
+.maintenance-full .maint-full-suffix { animation: maintGlow 2.6s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .maint-banner .maint-brand, .maint-banner .maint-live, .maintenance-full .maint-full-suffix { animation: none; }
+}
 
 /* ---------- Layout ---------- */
 .app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: 76px; }
@@ -461,10 +477,11 @@ select option { background: #ffffff; color: var(--text); }
 
 /* ---------- Accueil ---------- */
 .hero { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 22px; padding: 20px; margin-bottom: 14px;
-  background: linear-gradient(135deg, rgba(79,110,247,.16), rgba(255,255,255,.9)), linear-gradient(160deg,#ffffff,#e8f5ff); box-shadow: var(--shadow); }
-.hero:after { content: '♛'; position: absolute; right: -10px; top: -26px; font-size: 130px; color: rgba(217,154,9,.14); }
-.hero-label { font-size: 9px; letter-spacing: 3px; color: var(--gold-2); }
-.hero h2 { margin: 8px 0 6px; font-size: 25px; }
+  background: linear-gradient(135deg, rgba(79,110,247,.14), rgba(244,247,250,.92)), linear-gradient(160deg,#f2f5f8,#d9e3ec); box-shadow: var(--shadow); }
+.hero:after { content: '♛'; position: absolute; right: -10px; top: -26px; font-size: 130px; color: rgba(217,154,9,.11); }
+.hero-label { font-family: 'Montserrat', sans-serif; font-size: 10px; letter-spacing: 1.4px; font-weight: 800; color: var(--gold-2); text-transform: uppercase; }
+.hero-label::after { content: ''; display: block; width: 56px; height: 2px; margin: 6px auto 0; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+.hero h2 { margin: 10px 0 6px; font-size: 25px; line-height: 1.2; font-family: 'Cinzel', 'Montserrat', serif; letter-spacing: .2px; text-decoration: none; }
 .hero h2 span { color: var(--gold-2); }
 .hero p { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0 0 16px; max-width: 300px; }
 .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1010,3 +1027,48 @@ body.on-decks .deck-builder { position: sticky; top: 112px; width: min(340px, 10
 .auth-hint { font-size: 12px; color: #8a6d2f; margin: 6px 0 2px; }
 #reset-email-box { margin-top: 8px; padding: 10px; border-radius: 12px; border: 1px solid rgba(245,196,81,.35); background: rgba(255,248,225,.6); }
 #reset-email-box input { width: 100%; margin-bottom: 8px; }
+
+/* ---------- Ajustements de la mise à jour (sans déplacement des zones fixes) ---------- */
+.strategy-label { text-align: center; letter-spacing: 1px; color: var(--gold-2); }
+.picker-toolbar small { width: 100%; text-align: center; }
+/* Grille centrale incrustée : collante et centrée, sans recouvrir l'en-tête ni le bandeau. */
+body.on-decks #deck-builder { position: sticky; top: 112px; margin-left: auto; margin-right: auto; z-index: 20; }
+body.on-decks #deck-builder.vertical { margin-left: auto; margin-right: auto; }
+/* Explication de stratégie : blocs courts et lisibles */
+.strat-explain { margin: 8px 0 10px; padding: 9px 10px; border-radius: 11px; border: 1px solid rgba(169,118,5,.35); background: rgba(255,253,247,.72); }
+.strat-explain b { color: var(--gold-2); font-size: 10px; }
+.strat-explain p { margin: 4px 0; font-size: 11px; line-height: 1.5; color: var(--text); }
+.strat-steps { margin: 6px 0 0; padding-left: 16px; font-size: 10px; line-height: 1.5; color: var(--muted); }
+.strat-meta { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 99px; background: rgba(217,154,9,.12); color: var(--gold-2); font-size: 9px; font-weight: 800; }
+/* Blocs des 9 decks : proportions réduites, courbe décalée */
+.deck-card.pro { padding: 10px; }
+.deck-card.pro .deck-hero { gap: 8px; padding-bottom: 7px; }
+.deck-rank { width: 26px; height: 26px; flex-basis: 26px; font-size: 12px; }
+.deck-title b { font-size: 13px; }
+.deck-grade { font-size: 17px; }
+.deck-cards-grid { gap: 5px; margin: 9px 0 6px; }
+.deck-qr { width: 84px; height: 84px; padding: 4px; }
+.deck-curve { margin-top: 6px; background-position: 0 3px; }
+/* À propos : emblème doré et pied de page soigné */
+.avatar-wrap .emblem-gold {
+  width: 112px; height: 112px; display: grid; place-items: center; margin: 0 auto;
+  border-radius: 26px; border: 2px solid var(--gold-dark);
+  background: linear-gradient(160deg, #fffdf6, #f6e6bd);
+  box-shadow: 0 0 0 5px rgba(255,248,225,.7), 0 10px 28px rgba(169,118,5,.26);
+  animation: avatar-breathe 4.5s ease-in-out infinite;
+}
+.avatar-wrap .emblem-gold svg { width: 66px; height: 52px; }
+.about-seal {
+  max-width: 620px; margin: 14px auto 4px; padding: 14px 18px; text-align: center;
+  border-radius: 24px; border: 1.5px solid var(--gold-dark);
+  background: linear-gradient(160deg, rgba(244,247,250,.96), rgba(248,235,200,.6));
+  box-shadow: 0 6px 20px rgba(18,42,68,.08);
+}
+.about-seal .seal-title { display: block; font: 700 13px 'Cinzel', Georgia, serif; color: var(--gold-2); letter-spacing: .4px; }
+.about-seal .seal-crown { display: block; margin: 2px auto 4px; }
+.about-seal .seal-crown svg { width: 28px; height: 22px; }
+.about-seal p { margin: 3px 0 0; font-size: 10px; line-height: 1.6; color: var(--muted); }
+.about-seal a { color: var(--gold-2); text-decoration: none; font-size: 10px; font-weight: 700; }
+/* Antidote : outils de suppression développeur */
+.antidote-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.antidote-row .btn.danger { font-size: 10px; }

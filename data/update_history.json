@@ -708,5 +708,14 @@
       "Réinitialisation du mot de passe par lien sécurisé",
       "Connexion avec Google prête à activer"
     ]
+  },
+  {
+    "version": "2.2.1",
+    "date": "2026-11-27",
+    "notes": [
+      "Interface plus reposante et calligraphie soignée",
+      "Stratégies expliquées avec la méta actuelle",
+      "Outils de suppression des arènes pour le développeur"
+    ]
   }
 ]

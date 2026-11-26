@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.0', maintenance: false,
+      version: '2.2.1', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -423,7 +423,7 @@
       const name = 'THE GOLDEN BEAST';
       if (message.toUpperCase().startsWith(name)) {
         const display = name.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
-        setHTML($('#maint-text'), `<span class="script">${display}</span> <span class="maint-suffix">est en maintenance</span>`);
+        setHTML($('#maint-text'), `<span class="maint-brand">${display}</span> <span class="maint-live">est en maintenance</span>`);
       } else if ($('#maint-text').textContent !== message) {
         $('#maint-text').textContent = message;
       }
@@ -1302,9 +1302,14 @@
         <summary><span class="strat-num">${idx + 1}</span><b>${esc(g.label)}</b>
           <span class="strat-count">8 decks</span><span class="strat-chev">▾</span></summary>
         <div class="strat-body">
-          <p><b>Principe :</b> ${esc(g.principle)}</p>
-          <p><b>Pourquoi :</b> ${esc(g.why)} — <b>Synergie :</b> ${esc(g.synergy)}</p>
-          <div class="attack-box"><b>⚔️ COMMENT ATTAQUER</b><p>${esc(g.attack || '')}</p></div>
+          <div class="strat-explain">
+            <b>COMMENT SE JOUER CETTE STRATÉGIE</b>
+            <p>${esc(g.principle)}</p>
+            <p>${esc(g.why)}</p>
+            <p><b>Synergie clé :</b> ${esc(g.synergy)}</p>
+            <ol class="strat-steps">${(g.attack || '').split(/\(\d+\)\s*/).filter(Boolean).slice(0, 5).map(s => `<li>${esc(s.trim())}</li>`).join('')}</ol>
+            ${g.meta ? `<span class="strat-meta">MÉTA · ${esc(g.meta)}</span>` : ''}
+          </div>
           <div class="strat-decks">${(g.decks || [g.example]).map((d, i) => {
             const link = linkForKeys(d);
             return `
@@ -1575,6 +1580,43 @@
       forgotBox.classList.add('hidden');
       $('#forgot-code').value = ''; $('#forgot-pass').value = '';
     } catch (e) { toast(e.message); }
+  });
+
+  /* ---------- Antidote développeur : suppression effective des arènes ---------- */
+  async function devArenaAction(path, body) {
+    const out = $('#dev-arena-result');
+    try {
+      const r = await fetch(serverBase().replace(/\/$/, '') + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Token': localStorage.getItem('cr_dev_token') || '' },
+        body: JSON.stringify(body)
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Action impossible');
+      if (out) out.innerHTML = `<span class="pill green">${esc(d.message || 'Action effectuée')}</span>`;
+      toast(d.message || 'Action effectuée');
+      if ($('#arena-list')) loadArenas();
+    } catch (e) {
+      if (out) out.innerHTML = `<span class="pill">${esc(e.message)}</span>`;
+      toast(e.message);
+    }
+  }
+  const devArenaDelete = $('#dev-arena-delete');
+  if (devArenaDelete) devArenaDelete.addEventListener('click', () => {
+    const id = Number($('#dev-arena-id').value);
+    if (!id) return toast('Indiquez le numéro de l’arène.');
+    devArenaAction('/api/brackets/admin/delete', { id });
+  });
+  const devArenaLeave = $('#dev-arena-leave');
+  if (devArenaLeave) devArenaLeave.addEventListener('click', () => {
+    const id = Number($('#dev-arena-id').value), nick = $('#dev-arena-nick').value.trim();
+    if (!id || !nick) return toast('Numéro de l’arène et pseudo requis.');
+    devArenaAction('/api/brackets/admin/leave', { id, nick });
+  });
+  const devArenaClear = $('#dev-arena-clear');
+  if (devArenaClear) devArenaClear.addEventListener('click', () => {
+    if (!window.confirm('Supprimer toutes les arènes, inscriptions et résultats ?')) return;
+    devArenaAction('/api/brackets/admin/clear-all', {});
   });
 
   /* ---------- Connexion par email (lien magique) et Google (prêt à l'emploi) ---------- */

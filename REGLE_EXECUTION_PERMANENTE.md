@@ -66,6 +66,10 @@ Aucune zone déjà fixe (grilles, boutons, en-têtes) ne doit bouger ou se redim
 
 Le bandeau de maintenance affiche uniquement « The Golden Beast est en maintenance », sans « Youssef ». Aucun identifiant technique ne change (pseudo admin, sauvegarde, URL, clés `cr_*`, `Liban1998$`, `.env`).
 
+## Antidote systématique (poison / médicament)
+
+À chaque ajout de fonction, de données ou de contrôle (arène, tournoi, deck, message, compte), fournir **dans le même lot** le contrôle de suppression ou de réinitialisation correspondant, accessible dans le mode développeur, puis l'inscrire dans `DOCUMENTATION_TOTALE.md` et dans `MEMOIRE_CONVERSATIONS.md`. Exemple appliqué : les arènes ont désormais « 11 — ARÈNES (ANTIDOTE) » avec suppression d'une arène, retrait d'un joueur et effacement global. Aucun élément non ciblé ne bouge : le remède ne doit jamais devenir un nouveau poison.
+
 ---
 
 Règle permanente — ne jamais la contourner, même pour une petite demande.
