@@ -84,19 +84,23 @@
   <!-- APPLICATION -->
   <div id="app" class="app hidden">
     <header class="topbar">
+      <div class="topbar-meta">
+        <div class="meta-left">
+          <span id="net-dot" class="dot offline"></span>
+          <span id="version-badge" class="version">v1.0.0</span>
+          <span id="live-clock" class="live-clock" title="Heure en temps réel">--:--:--</span>
+          <button id="btn-refresh" class="refresh-button" title="Actualiser en temps réel">🔄</button>
+        </div>
+        <div class="meta-right">
+          <button id="btn-sound" class="sound-button" title="Réglages des sons et de la musique">🎵</button>
+          <button id="btn-updates" class="updates-bell" title="Nouveautés de la mise à jour">🔔<span id="update-count" class="update-count hidden">0</span></button>
+          <button id="btn-dev" class="dev-button hidden">🔒 Mode développeur</button>
+        </div>
+      </div>
       <div class="brand">
         <span class="brand-crown"><svg class="crown-svg small"><use href="#crown-symbol"></use></svg></span>
         <div class="brand-script">The Black Beast</div>
         <div class="brand-sub">CLASH ROYALE API</div>
-      </div>
-      <div class="topbar-right">
-        <span id="net-dot" class="dot offline"></span>
-        <span id="version-badge" class="version">v1.0.0</span>
-        <span id="live-clock" class="live-clock" title="Heure en temps réel">--:--:--</span>
-        <button id="btn-refresh" class="refresh-button" title="Actualiser en temps réel">🔄</button>
-        <button id="btn-sound" class="sound-button" title="Réglages des sons et de la musique">🎵</button>
-        <button id="btn-updates" class="updates-bell" title="Nouveautés de la mise à jour">🔔<span id="update-count" class="update-count hidden">0</span></button>
-        <button id="btn-dev" class="dev-button hidden">🔒 Mode développeur</button>
       </div>
     </header>
 
@@ -346,6 +350,7 @@
           </div>
           <div id="card-picker" class="card-picker"></div>
           <div class="section-title">MON DECK EN COURS</div>
+          <div id="deck-limits" class="deck-limits"></div>
           <div id="deck-builder" class="deck-builder"></div>
           <div id="deck-analysis" class="deck-analysis"></div>
           <div id="strategy-guide" class="strategy-guide"></div>
@@ -437,6 +442,23 @@
             <button class="btn outline" id="btn-arena-join">Rejoindre</button>
           </div>
           <small>8 places. Le vainqueur de la finale reçoit la 👑 couronne et un son d'applaudissements.</small>
+        </div>
+        <div class="card amr-card">
+          <div class="section-title">🏆 AMR LEAGUE ROYAL</div>
+          <p class="amr-intro">Mini-championnat AMR — duels 1v1. Pas de cash prize pour l'instant : on prend la température. 10 joueurs minimum.</p>
+          <div class="amr-rules">
+            <div><b>Duel</b><span>Chaque combat se joue en 1v1.</span></div>
+            <div><b>Victoire</b><span>3 points · +1 si gagné sans perdre un jeu (3-0).</span></div>
+            <div><b>Défaite</b><span>0 point · +1 si au moins un jeu remporté (2-3).</span></div>
+            <div><b>Couronnes</b><span>La différence de couronnes est prise en compte : 3-0 ou 3-2 = +4, réduit si un set est perdu.</span></div>
+          </div>
+          <div class="input-row">
+            <input id="amr-nick" type="text" placeholder="Votre pseudo pour participer">
+            <button class="btn primary" id="amr-join">Je participe</button>
+          </div>
+          <div id="amr-standings" class="amr-standings"></div>
+          <div class="section-title">TABLEAU DES DUELS</div>
+          <div id="amr-bracket" class="amr-bracket"></div>
         </div>
         <div id="arena-list"></div>
         <div id="arena-detail"></div>

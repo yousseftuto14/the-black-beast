@@ -224,6 +224,17 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Push interrompu par l'utilisateur sur le commit `9a2309a`, repoussé ensuite avec succès.
 - Ajustement final : grille collante décalée à `top: 96px` pour ne plus passer sous l'en-tête fixe. Version **1.8.4 (build 54)**.
 
+### Suite — header propre, règles CR officielles et AMR League (même session)
+
+**Vérification en ligne** (Supercell, mars 2026) : deck = 8 cartes, 1 slot Évolution + 1 Héros + 1 Wild → **max 2 évolutions, max 2 héros, max 3 spéciales au total**. L'utilisateur pensait « 3 et 3 » : règle corrigée et expliquée.
+
+**Actions**
+- `index.html` / `app.css` : header restructuré — `.topbar-meta` avec version + heure + 🔄 à gauche, commandes à droite, titre centré en dessous, pastilles discrètes (plus de blanc opaque sur le titre). Grille collante à `top: 112px`.
+- `app.js` : limites officielles appliquées au mode Construire (2 évo / 2 héros / 3 spéciales) avec messages et compteurs `#deck-limits`.
+- `index.html` / `app.js` / `app.css` : section **AMR League Royal** dans les Arènes — règles, inscription (localStorage `cr_amr_players`), classement et bracket bleu barrages → quarts → demis → finale.
+- Règles 63, 64, 65 ajoutées à la MD.
+- Version publique : **1.8.5 (build 55)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

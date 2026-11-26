@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.8.4', maintenance: false,
+      version: '1.8.5', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -640,6 +640,14 @@
     const box = $('#deck-builder'), out = $('#deck-analysis');
     if (!box || !out) return;
     const cards = state.deckBuild.map(deckCardInfo);
+    const limits = $('#deck-limits');
+    if (limits) {
+      const e = cards.filter(c => c.form === 'Évolution').length;
+      const h = cards.filter(c => c.form === 'Héros').length;
+      limits.innerHTML = `<span class="${e >= 2 ? 'full' : ''}">Évolutions ${e}/2</span>` +
+        `<span class="${h >= 2 ? 'full' : ''}">Héros ${h}/2</span>` +
+        `<span class="${e + h >= 3 ? 'full' : ''}">Spéciaux ${e + h}/3</span>`;
+    }
     const slots = [];
     for (let i = 0; i < 8; i++) slots.push(cards[i] || null);
     box.innerHTML = slots.map((c, i) => c ? `
@@ -810,8 +818,20 @@
     const k = card.dataset.k;
     if (state.pickMode === 'build') {
       const at = state.deckBuild.indexOf(k);
-      if (at >= 0) state.deckBuild.splice(at, 1);
-      else if (state.deckBuild.length < 8) state.deckBuild.push(k);
+      if (at >= 0) {
+        state.deckBuild.splice(at, 1);
+        renderDeckBuilder();
+        return;
+      }
+      if (state.deckBuild.length >= 8) return toast('Deck complet : 8 cartes maximum.');
+      const evos = state.deckBuild.filter(x => /_evo$/.test(x)).length;
+      const heroes = state.deckBuild.filter(x => /_hero$/.test(x)).length;
+      if (/_evo$/.test(k) && evos >= 2) return toast('Maximum 2 évolutions par deck (règle officielle).');
+      if (/_hero$/.test(k) && heroes >= 2) return toast('Maximum 2 héros par deck (règle officielle).');
+      if ((/_evo$/.test(k) || /_hero$/.test(k)) && evos + heroes >= 3) {
+        return toast('Maximum 3 cartes spéciales par deck (1 emplacement libre).');
+      }
+      state.deckBuild.push(k);
       renderDeckBuilder();
       return;
     }
@@ -1335,6 +1355,48 @@
       }));
     } catch (e) { $('#arena-list').textContent = e.message; }
   }
+  /* AMR League Royal — tableau hiérarchique des duels (règles communiquées par Youssef). */
+  const AMR_KEY = 'cr_amr_players';
+  function amrPlayers() {
+    try {
+      const p = JSON.parse(localStorage.getItem(AMR_KEY) || '[]');
+      return Array.isArray(p) ? p.slice(0, 10) : [];
+    } catch (e) { return []; }
+  }
+  function renderAmrLeague() {
+    const bracket = $('#amr-bracket'), standings = $('#amr-standings');
+    if (!bracket || !standings) return;
+    const players = amrPlayers();
+    const name = i => players[i] || 'À déterminer';
+    const rounds = [
+      ['Barrages', [[8, 9]]],
+      ['Quarts de finale', [[0, 1], [2, 3], [4, 5], [6, 7]]],
+      ['Demi-finales', [[0, 1], [2, 3]]],
+      ['Finale 👑', [[0, 1]]]
+    ];
+    bracket.innerHTML = rounds.map(([label, matches]) => `
+      <div class="amr-round"><b>${esc(label)}</b>
+        ${matches.map(m => `<div class="amr-match"><span>${esc(name(m[0]))}</span><i>vs</i><span>${esc(name(m[1]))}</span></div>`).join('')}
+      </div>`).join('');
+    standings.innerHTML = players.length
+      ? players.map((p, i) => `<span class="amr-chip">${i + 1}. ${esc(p)}</span>`).join('')
+      : '<small>Aucun joueur inscrit pour le moment.</small>';
+  }
+  const amrJoin = $('#amr-join');
+  if (amrJoin) amrJoin.addEventListener('click', () => {
+    const nick = $('#amr-nick').value.trim();
+    if (!nick) return toast('Entrez votre pseudo.');
+    const list = amrPlayers();
+    if (list.some(p => p.toLowerCase() === nick.toLowerCase())) return toast('Déjà inscrit.');
+    if (list.length >= 10) return toast('Tableau complet : 10 joueurs maximum.');
+    list.push(nick);
+    localStorage.setItem(AMR_KEY, JSON.stringify(list));
+    $('#amr-nick').value = '';
+    renderAmrLeague();
+    toast('Inscription enregistrée : ' + nick);
+  });
+  renderAmrLeague();
+
   async function openArena(id) {
     try {
       const b = await api('/api/brackets/' + id);

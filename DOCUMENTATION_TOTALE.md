@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.8.4 (build 54).**
+> **Version courante : 1.8.5 (build 55).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -87,6 +87,12 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 61. **Mise à jour instantanée partout, à chaque modification** : dès que Youssef demande un changement, l'assistant le répercute dans le **même lot de travail** sur toutes les couches : source, `deploy_ready`, site local, site public Render, page « Travail en direct » et applications APK déjà installées (via incrément de `version` **et** `noticeId`, sans réinstallation). Aucune modification ne doit rester seulement locale. Vérifier immédiatement après le déploiement que `/api/version` local et public renvoient la même version et le même `noticeId`, que le tableau de bord affiche « Tout est synchronisé », et que les APK se rechargent seuls en moins de 60 s. Le bouton 🔄 et le contrôle au retour sur l'onglet offrent une actualisation immédiate supplémentaire.
 
 62. **Tableau de bord de deck et horloge temps réel** : la grille du deck comporte toujours **8 cases carrées compactes** visibles sans défilement (position collante, 4 × 2), chaque carte affichant son numéro, son code, son **niveau jusqu'à 16** et son image entière. Le panneau d'analyse ajoute un **profil en polygone** (Attaque, Défense, Cycle, Anti-air, Synergie), les **forces et faiblesses**, la courbe d'élixir expliquée et optimisée (légères/cœur/lourdes), des conseils sur **quand jouer chaque carte** et les statistiques d'équilibre. Une **horloge en temps réel** est affichée dans l'en-tête du site (`#live-clock`, HH:MM:SS, date au survol), actualisée chaque seconde.
+
+63. **En-tête propre — version et heure à gauche** : la version et l'heure sont regroupées dans une rangée `.topbar-meta` en haut à **gauche**, les commandes (🎵, 🔔, Mode développeur) à droite, et le titre « The Black Beast » centré **en dessous**, sans aucun chevauchement. Pastilles discrètes, fond crème translucide, pas de blanc opaque sur le titre. Vérifier visuellement après chaque modification de l'en-tête.
+
+64. **Règles officielles Clash Royale pour les formes spéciales** (vérifié sur Supercell, mise à jour mars 2026) : un deck contient **8 cartes**, avec **1 emplacement Évolution, 1 Héros et 1 Wild** — soit au maximum **2 évolutions, 2 héros et 3 cartes spéciales au total**. Le constructeur refuse l'ajout d'une 3ᵉ évolution, d'un 3ᵉ héros ou d'une 4ᵉ carte spéciale, affiche des compteurs `Évolutions x/2`, `Héros x/2`, `Spéciaux x/3`, et un message clair. Ne jamais annoncer « 3 évolutions et 3 héros » : c'est faux.
+
+65. **AMR League Royal dans les Arènes** : section dédiée avec règles professionnelles (duel 1v1, victoire 3 pts +1 si 3-0, défaite 0 pt +1 si un jeu gagné, différence de couronnes comptée), bouton « Je participe » et **tableau hiérarchique bleu** : barrages (10 → 8), quarts de finale, demi-finales, finale 👑. Le gagnant passe au tour suivant. Les inscriptions sont conservées sur l'appareil (`cr_amr_players`, 10 joueurs max). Intégrer toute nouvelle règle de compétition dans cette section.
 
 ## SOMMAIRE
 
