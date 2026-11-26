@@ -715,5 +715,13 @@
       "Page d'installation clarifiée avec mise à jour automatique",
       "Amélioration de la lisibilité pour les membres"
     ]
+  },
+  {
+    "version": "2.1.9",
+    "date": "2026-11-26",
+    "notes": [
+      "Nouvelle icône The Golden Beast",
+      "Pas besoin de réinstaller : tout arrive automatiquement"
+    ]
   }
 ]
