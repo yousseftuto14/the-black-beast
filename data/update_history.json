@@ -635,5 +635,12 @@
       "Mise en page stable des generateurs",
       "Nom Golden Beast dans l APK"
     ]
+  },
+  {
+    "version": "2.0.8",
+    "date": "2026-11-26",
+    "notes": [
+      "Espace corrige dans le bandeau de maintenance"
+    ]
   }
 ]

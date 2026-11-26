@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.0.7', maintenance: false,
+      version: '2.0.8', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -412,7 +412,7 @@
       const name = 'THE GOLDEN BEAST';
       if (message.toUpperCase().startsWith(name)) {
         const display = name.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
-        setHTML($('#maint-text'), `<span class="script">${display}</span><span class="maint-suffix">est en maintenance</span>`);
+        setHTML($('#maint-text'), `<span class="script">${display}</span> <span class="maint-suffix">est en maintenance</span>`);
       } else if ($('#maint-text').textContent !== message) {
         $('#maint-text').textContent = message;
       }

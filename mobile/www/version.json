@@ -1,13 +1,11 @@
 {
-  "version": "2.0.7",
-  "build": 76,
+  "version": "2.0.8",
+  "build": 77,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Noms de cartes francais partout",
-    "Mise en page stable des generateurs",
-    "Nom Golden Beast dans l APK"
+    "Espace corrige dans le bandeau de maintenance"
   ]
 }
