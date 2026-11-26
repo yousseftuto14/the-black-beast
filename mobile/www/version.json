@@ -1,12 +1,12 @@
 {
-  "version": "2.1.7",
-  "build": 85,
+  "version": "2.1.8",
+  "build": 86,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Nouveau bouton pour vérifier si votre application est à jour",
-    "Amélioration de la vérification de version"
+    "Page d'installation clarifiée avec mise à jour automatique",
+    "Amélioration de la lisibilité pour les membres"
   ]
 }

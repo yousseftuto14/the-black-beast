@@ -707,5 +707,13 @@
       "Nouveau bouton pour vérifier si votre application est à jour",
       "Amélioration de la vérification de version"
     ]
+  },
+  {
+    "version": "2.1.8",
+    "date": "2026-11-26",
+    "notes": [
+      "Page d'installation clarifiée avec mise à jour automatique",
+      "Amélioration de la lisibilité pour les membres"
+    ]
   }
 ]

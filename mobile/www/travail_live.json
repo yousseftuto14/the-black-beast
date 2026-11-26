@@ -1,6 +1,6 @@
 {
-  "tache": "Bouton Vérifier l'APK + version 2.1.7",
-  "detail": "Ajout du bouton 🔍 Vérifier l'APK, comparaison version installée vs serveur, bump version/build/noticeId, déploiement et tests verts.",
-  "statut": "terminé",
+  "tache": "Page d'installation clarifiée v2.1.8",
+  "detail": "Ajout de l'encadré mise à jour automatique, version affichée en direct, bump 2.1.7→2.1.8, déploiement en cours.",
+  "statut": "en cours",
   "date": "2026-11-26"
 }

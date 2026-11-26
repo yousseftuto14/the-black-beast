@@ -17,12 +17,21 @@
     ol{text-align:left;background:#fff6dd;border-radius:12px;padding:14px 16px 14px 34px;margin:10px 0;font-size:13px}
     .btn{display:inline-block;padding:11px 18px;border-radius:99px;background:linear-gradient(180deg,#d9a93c,#a97605);color:#fff;text-decoration:none;font-weight:800;font-size:13px}
     .note{font-size:11px;color:#667;margin-top:16px;max-width:700px;margin-left:auto;margin-right:auto}
+    .auto{max-width:700px;margin:14px auto 0;background:#fff8e1;border:2px solid #a97605;border-radius:16px;padding:12px 16px;text-align:left}
+    .auto b{color:#a97605}
+    .auto p{margin:6px 0;font-size:13px}
+    .ver{font-size:12px;color:#667}
   </style>
 </head>
 <body>
   <div class="sub">The Golden Beast</div>
   <h1>Installer l'application</h1>
   <p>Scannez le code de votre appareil, ou envoyez ce lien sur WhatsApp.</p>
+  <div class="auto">
+    <b>✅ Installation unique — mises à jour automatiques ensuite</b>
+    <p>Installez l'application une seule fois. Ensuite, chaque nouvelle version arrive <b>toute seule</b> sur votre téléphone (sous 60 secondes), sans réinstaller l'APK et sans action de votre part. Seul le contenu change ; l'icône et le nom <b>The Golden Beast</b> restent les mêmes.</p>
+    <p class="ver">Version actuelle : <b id="ver">2.1.7</b></p>
+  </div>
   <div class="grid">
     <div class="card">
       <h2>📱 Android — APK</h2>
@@ -50,5 +59,10 @@
     </div>
   </div>
   <p class="note">Sur iPhone, aucun APK, DMG ou IPA n'est nécessaire pour cette version PWA. Les mises à jour de l'interface arrivent automatiquement sur les deux plateformes.</p>
+  <script>
+    fetch('/mobile/version.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{
+      const el=document.getElementById('ver'); if(el && j.version) el.textContent=j.version+' (build '+j.build+')';
+    }).catch(()=>{});
+  </script>
 </body>
 </html>
