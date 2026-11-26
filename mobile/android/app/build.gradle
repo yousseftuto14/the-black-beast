@@ -12,6 +12,10 @@ android {
     namespace 'com.youssef.clashintel'
     compileSdk 35
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     signingConfigs {
         release {
             storeFile file(keystoreProperties['storeFile'])

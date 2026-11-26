@@ -57,6 +57,7 @@ $sdkmanager = Join-Path $sdk 'cmdline-tools\latest\bin\sdkmanager.bat'
 
 Step 'Compilation de l APK (release signe avec la cle officielle)'
 & (Join-Path $gradle 'bin\gradle.bat') -p (Join-Path $root 'mobile\android') assembleRelease --no-daemon | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Compilation Gradle a echoue (code $LASTEXITCODE) - aucun APK copie." }
 
 $apk = Join-Path $root 'mobile\android\app\build\outputs\apk\release\app-release.apk'
 if (-not (Test-Path $apk)) { throw "APK introuvable : $apk" }
