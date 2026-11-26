@@ -8,6 +8,34 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* Thème de la console : gris clair par défaut, ou sombre au choix (règle 67). */
+  async function loadAdminResets() {
+    const box = $('#admin-reset-list');
+    if (!box) return;
+    try {
+      const data = await api('/api/member/reset/list?' + qs());
+      const list = data.requests || [];
+      box.innerHTML = list.length ? list.map(r => {
+        const label = r.status === 'pending' ? '⏳ En attente' : r.status === 'approved' ? '✅ Approuvée' : '❌ Refusée';
+        return `<div class="admin-row"><div><b>${esc(r.nick)}</b><br><small>${esc(r.email || '')} · ${label} · ${esc(r.code)}</small></div>
+          ${r.status === 'pending' ? `<button class="btn small primary" data-admin-reset-ok="${r.id}">Approuver</button>
+          <button class="btn small danger" data-admin-reset-no="${r.id}">Refuser</button>` : ''}</div>`;
+      }).join('') : '<p>Aucune demande en attente.</p>';
+      box.querySelectorAll('[data-admin-reset-ok],[data-admin-reset-no]').forEach(b => b.addEventListener('click', async () => {
+        const approve = !!b.dataset.adminResetOk;
+        try {
+          const r = await post('/api/member/reset-decide', {
+            id: Number(approve ? b.dataset.adminResetOk : b.dataset.adminResetNo), approve
+          });
+          toast(approve ? 'Demande approuvée.' : (r.error || 'Demande refusée.'));
+          loadAdminResets();
+        } catch (e) { toast(e.message); }
+      }));
+    } catch (e) { box.textContent = e.message; }
+  }
+  const btnResetRefresh = $('#btn-reset-refresh');
+  if (btnResetRefresh) btnResetRefresh.addEventListener('click', loadAdminResets);
+  loadAdminResets();
+
   const setMaster = msg => { const s = $('#master-status'); if (s) s.textContent = msg; };
   const btnDelete = $('#btn-master-delete');
   if (btnDelete) btnDelete.addEventListener('click', async () => {
@@ -130,6 +158,7 @@
     if (name === 'tournaments') loadTournaments();
     if (name === 'maintenance') loadMaintenance();
     if (name === 'interface') loadSettings();
+    if (name === 'master') loadAdminResets();
     if (name === 'devtools') $('#endpoint-output').textContent = '—';
   }
   function loadAll() { loadPanel('overview'); loadPanel('members'); loadPanel('messages'); loadPanel('tournaments'); loadPanel('maintenance'); loadPanel('interface'); }

@@ -737,6 +737,16 @@ def create_online_app() -> Any:
             return jsonify({"error": "Réservé au développeur."}), 403
         return jsonify({"requests": [r for r in _share_requests() if r.get("status") == "pending"]})
 
+    @app.get("/api/member/reset/list")
+    def member_reset_list():
+        if not (_token_admin(request) or _role_level(str(request.args.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        try:
+            codes = json.loads(RESET_CODES_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            codes = []
+        return jsonify({"requests": [c for c in codes if float(c.get("expires", 0)) > time.time()]})
+
     @app.post("/api/share/decide")
     def share_decide():
         payload = request.get_json(silent=True) or {}
@@ -815,7 +825,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.0.2", "maintenance": False}
+            manifest = {"version": "2.0.3", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1237,18 +1247,17 @@ def create_online_app() -> Any:
         codes = [c for c in codes if str(c.get("nick", "")).lower() != nick.lower()]
         ip = str(request.remote_addr or "")
         codes.append({
+            "id": int(time.time() * 1000),
             "nick": row["nick"], "email": row["email"], "code": code,
             "deviceId": device_id, "ip": ip, "attempts": 0,
+            "status": "pending", "approved_by": "", "approved_at": 0,
             "created": time.time(), "expires": time.time() + 600,
         })
         DATA_DIR.mkdir(exist_ok=True)
         RESET_CODES_PATH.write_text(json.dumps(codes, ensure_ascii=False, indent=2), encoding="utf-8")
         sent = _send_reset_email(row["email"] or str(payload.get("email", "")), code)
-        return jsonify({
-            "ok": True, "sent": sent,
-            # Sans SMTP, le code est remis à l'appareil qui l'a demandé (pas à n'importe qui).
-            "code": None if sent else code,
-        })
+        # Le code n'est jamais utilisable avant l'accord explicite du développeur.
+        return jsonify({"ok": True, "sent": sent, "status": "pending"})
 
     @app.get("/api/member/reset-requests")
     def member_reset_requests():
@@ -1259,6 +1268,31 @@ def create_online_app() -> Any:
         except (OSError, ValueError):
             codes = []
         return jsonify({"requests": [c for c in codes if float(c.get("expires", 0)) > time.time()]})
+
+    @app.post("/api/member/reset-decide")
+    def member_reset_decide():
+        """Le développeur approuve ou refuse une demande, depuis un accès authentifié."""
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        rid = payload.get("id")
+        approve = bool(payload.get("approve"))
+        try:
+            codes = json.loads(RESET_CODES_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            codes = []
+        found = False
+        for c in codes:
+            if c.get("id") == rid and c.get("status") == "pending":
+                c["status"] = "approved" if approve else "denied"
+                c["approved_by"] = str(payload.get("admin", ""))[:40]
+                c["approved_at"] = time.time()
+                found = True
+        if not found:
+            return jsonify({"error": "Demande introuvable."}), 404
+        DATA_DIR.mkdir(exist_ok=True)
+        RESET_CODES_PATH.write_text(json.dumps(codes, ensure_ascii=False, indent=2), encoding="utf-8")
+        return jsonify({"ok": True, "status": "approved" if approve else "denied"})
 
     @app.post("/api/member/reset-confirm")
     def member_reset_confirm():
@@ -1277,6 +1311,10 @@ def create_online_app() -> Any:
                       and str(c.get("code", "")) == code and float(c.get("expires", 0)) > time.time()), None)
         if not valid:
             return jsonify({"error": "Code invalide ou expiré."}), 400
+        if valid.get("status") == "denied":
+            return jsonify({"error": "Demande refusée par le développeur."}), 403
+        if valid.get("status") != "approved":
+            return jsonify({"error": "En attente de l'accord du développeur."}), 403
         if valid.get("deviceId") and valid.get("deviceId") != device_id:
             return jsonify({"error": "Ce code appartient à un autre appareil."}), 403
         valid["attempts"] = int(valid.get("attempts", 0)) + 1
@@ -2055,7 +2093,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.0.2",
+            "version": "2.0.3",
         })
 
     @app.get("/api/admin/members")

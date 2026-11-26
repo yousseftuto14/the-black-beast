@@ -373,6 +373,16 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Actions** : `scripts/set_french_names.py` écrit les **123 noms français officiels** dans `mobile/www/js/french.js` ; `frName()` ajoute « Évolution » / « Héros » aux variantes et retire le script `refresh_french.py` (inutile). Règle 76 confirmée.
 **Version publique** : **2.0.2 (build 71)**.
 
+### Suite — approbation développeur obligatoire (prompt de Youssef)
+
+**Règle demandée** : jamais de validation automatique ; le développeur approuve/refuse manuellement depuis un accès authentifié ; le serveur bloque tout changement avant accord.
+**Actions**
+- `online_app.py` : `id`, `status` (pending/approved/denied), `approved_by`, `approved_at` dans `data/reset_codes.json` ; `/api/member/forgot` ne renvoie plus le code ; `/api/member/reset-decide` (dev auth) approuve/refuse ; `/api/member/reset/list` (dev auth) ; `/api/member/reset-confirm` refuse tant que `status != approved`.
+- `app.js` : message « en attente de l'accord du développeur », section 10 avec badge et boutons Approuver/Refuser, alerte à chaque demande.
+- `admin/index.html` / `admin.js` : liste des demandes avec approbation/refus dans « Commandes totales ».
+- Règle 74 mise à jour.
+- Version publique : **2.0.3 (build 72)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

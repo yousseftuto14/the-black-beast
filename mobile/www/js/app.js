@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.0.2', maintenance: false,
+      version: '2.0.3', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -1362,11 +1362,7 @@
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) return toast(d.error || 'Envoi impossible');
-      if (d.code) {
-        const field = $('#forgot-code');
-        if (field) field.value = d.code;
-        toast('Code lié à cet appareil : ' + d.code + ' (10 min)');
-      } else toast('Code envoyé par email.');
+      toast('Demande envoyée. En attente de l’accord du développeur.');
     } catch (e) { toast(e.message); }
   });
   const forgotConfirm = $('#btn-forgot-confirm');
@@ -1734,16 +1730,37 @@
     const box = $('#dev-reset-requests');
     if (!box || (state.devRole !== 'owner' && !(state.you && state.you.admin))) return;
     try {
-      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/member/reset-requests?admin=' + encodeURIComponent(state.nickname), {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/member/reset/list?admin=' + encodeURIComponent(state.nickname), {
         headers: { 'X-Admin-Token': localStorage.getItem('cr_dev_token') || '' }, cache: 'no-store'
       });
       if (!res.ok) return;
       const d = await res.json();
       const list = d.requests || [];
-      box.innerHTML = list.length ? list.map(r => `
-        <div class="admin-row"><div><b>${esc(r.nick)}</b><br><small>${esc(r.email || '')}</small></div>
-          <b style="letter-spacing:2px;color:var(--gold)">${esc(r.code)}</b></div>`).join('')
-        : '<small>Aucun code en attente.</small>';
+      const pending = list.filter(r => r.status === 'pending').length;
+      if (pending > (state.resetPendingCount || 0)) toast('🔑 Nouvelle demande de réinitialisation');
+      state.resetPendingCount = pending;
+      const badge = $('#dev-reset-badge');
+      if (badge) { badge.textContent = pending; badge.classList.toggle('hidden', pending === 0); }
+      box.innerHTML = list.length ? list.map(r => {
+        const label = r.status === 'pending' ? '⏳ En attente' : r.status === 'approved' ? '✅ Approuvée' : '❌ Refusée';
+        return `<div class="admin-row"><div><b>${esc(r.nick)}</b><br><small>${esc(r.email || '')} · ${label}</small></div>
+          <b style="letter-spacing:2px;color:var(--gold)">${esc(r.code)}</b>
+          ${r.status === 'pending' ? `<button class="btn tiny primary" data-reset-ok="${r.id}">Approuver</button>
+          <button class="btn tiny danger" data-reset-no="${r.id}">Refuser</button>` : ''}</div>`;
+      }).join('') : '<small>Aucune demande en attente.</small>';
+      box.querySelectorAll('[data-reset-ok],[data-reset-no]').forEach(b => b.addEventListener('click', async () => {
+        const approve = !!b.dataset.resetOk;
+        try {
+          const r = await fetch(serverBase().replace(/\/$/, '') + '/api/member/reset-decide', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': localStorage.getItem('cr_dev_token') || '' },
+            body: JSON.stringify({ id: Number(approve ? b.dataset.resetOk : b.dataset.resetNo), approve, admin: state.nickname })
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) return toast(j.error || 'Erreur');
+          toast(approve ? 'Demande approuvée.' : 'Demande refusée.');
+          renderResetRequests();
+        } catch (e) { toast(e.message); }
+      }));
     } catch (e) {}
   }
 

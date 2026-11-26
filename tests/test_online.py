@@ -15,6 +15,10 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "DB_PATH", tmp_path / "community.db")
     monkeypatch.setattr(mod, "MAINTENANCE_PATH", tmp_path / "maintenance.json")
     monkeypatch.setattr(mod, "ADMINS_PATH", tmp_path / "admins.json")
+    monkeypatch.setattr(mod, "RESET_CODES_PATH", tmp_path / "reset_codes.json")
+    monkeypatch.setattr(mod, "SHARE_REQUESTS_PATH", tmp_path / "share_requests.json")
+    monkeypatch.setattr(mod, "RATINGS_PATH", tmp_path / "ratings.json")
+    monkeypatch.setattr(mod, "AMR_PATH", tmp_path / "amr_league.json")
     app = create_online_app()
     app.config["TESTING"] = True
     return app.test_client()
@@ -57,6 +61,36 @@ def test_image_and_voice_upload(tmp_path, monkeypatch):
     msg = state["messages"][0]
     assert msg["type"] == "image" and msg["file"].endswith(".png")
     assert c.get("/uploads/" + msg["file"]).status_code == 200
+
+
+def test_reset_requires_developer_approval(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    c.post("/api/member/register", json={"nick": "Ami", "password": "Ancien123"})
+    oubli = c.post("/api/member/forgot", json={"nick": "Ami", "deviceId": "dev-test", "ip": "127.0.0.1"})
+    assert oubli.status_code == 200
+    assert oubli.get_json().get("status") == "pending"
+    assert "code" not in oubli.get_json()
+
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    liste = c.get("/api/member/reset/list", headers=headers).get_json()["requests"]
+    assert len(liste) == 1 and liste[0]["status"] == "pending"
+    demande = liste[0]
+
+    bloque = c.post("/api/member/reset-confirm", json={
+        "nick": "Ami", "code": demande["code"], "password": "Nouveau123", "deviceId": "dev-test"
+    })
+    assert bloque.status_code == 403
+    avis = c.post("/api/member/reset-decide", json={
+        "id": demande["id"], "approve": True, "admin": "Youssef"
+    }, headers=headers)
+    assert avis.status_code == 200
+
+    ok = c.post("/api/member/reset-confirm", json={
+        "nick": "Ami", "code": demande["code"], "password": "Nouveau123", "deviceId": "dev-test"
+    })
+    assert ok.status_code == 200
+    assert c.post("/api/member/login", json={"nick": "Ami", "password": "Nouveau123"}).status_code == 200
 
 
 def test_maintenance_toggle(tmp_path, monkeypatch):
