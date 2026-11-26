@@ -547,3 +547,13 @@ ode --check app.js ✅
 - MainActivity.java : ajout de la méthode native exit() (finish()) dans le pont JavaScript.
 - Bump version 2.1.9 → 2.1.10 (build 88, noticeId régénéré), recompilation APK v2.1.10 (35 687 275 o) mise en ligne.
 - Notes membres : « Boutons Actualiser et Quitter pendant la maintenance », « Compte à rebours en direct ».
+
+---
+
+## 2026-11-26 — Session 7 (Build) — Limites officielles lors de la sélection v2.1.11
+
+### Actions effectuées
+- mobile/www/js/app.js : en mode Construire et Verrouiller, les cartes qui dépasseraient les limites officielles (2 évolutions, 2 héros, 3 spéciaux, 8 cartes max) sont maintenant désactivées (grisées, non cliquables) avec l'infobulle « Limite atteinte ».
+- Le verrouillage d'une carte est annulé si l'ajout dépasse la limite (plus de carte « jaune » fantôme).
+- mobile/www/css/app.css : style .pick-card.disabled.
+- Bump version 2.1.10 → 2.1.11 (build 89).

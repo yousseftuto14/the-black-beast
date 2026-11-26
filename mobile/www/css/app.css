@@ -703,6 +703,7 @@ body.on-decks .deck-builder { position: sticky; top: 112px; width: min(340px, 10
 .pick-card .variant.hero { background: linear-gradient(90deg, #d99a09, #e83e8c); }
 .pick-card.locked { outline: 3px solid var(--gold); background: #fff8e1; }
 .pick-card.excluded { outline: 3px solid var(--red); opacity: .55; filter: grayscale(.8); }
+.pick-card.disabled { opacity: .45; filter: grayscale(.6); cursor: not-allowed; pointer-events: none; }
 .deck-plan { font-size: 12px; line-height: 1.5; color: var(--text); background: rgba(255,255,255,.75); padding: 11px; border-radius: 11px; }
 .deck-section { font-size: 10px; letter-spacing: 1.5px; color: var(--gold-2); font-weight: 800; margin: 12px 0 5px; }
 

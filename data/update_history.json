@@ -731,5 +731,13 @@
       "Boutons Actualiser et Quitter pendant la maintenance",
       "Compte à rebours en direct"
     ]
+  },
+  {
+    "version": "2.1.11",
+    "date": "2026-11-26",
+    "notes": [
+      "Limites officielles respectées lors de la sélection",
+      "Cartes désactivées quand la limite est atteinte"
+    ]
   }
 ]

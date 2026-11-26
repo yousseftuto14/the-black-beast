@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.1.10', maintenance: false,
+      version: '2.1.11', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -1235,11 +1235,22 @@
         default: return byName(a, b);
       }
     });
+    const _evos = state.deckBuild.filter(x => /_evo$/.test(x)).length;
+    const _heroes = state.deckBuild.filter(x => /_hero$/.test(x)).length;
+    const _full = state.deckBuild.length >= 8;
     el.innerHTML = filtered.map(t => {
       const order = state.deckBuild.indexOf(t.k);
+      // Carte non ajoutable si la limite officielle est atteinte (modes Construire et Verrouiller).
+      let disabled = false;
+      if ((state.pickMode === 'build' || state.pickMode === 'lock') && order < 0 && !state.locked.has(t.k)) {
+        if (_full) disabled = true;
+        else if (/_evo$/.test(t.k) && _evos >= 2) disabled = true;
+        else if (/_hero$/.test(t.k) && _heroes >= 2) disabled = true;
+        else if ((/_evo$/.test(t.k) || /_hero$/.test(t.k)) && _evos + _heroes >= 3) disabled = true;
+      }
       return `
-      <div class="pick-card ${state.locked.has(t.k) ? 'locked' : ''} ${state.excluded.has(t.k) ? 'excluded' : ''} ${order >= 0 ? 'selected' : ''}"
-           data-k="${t.k}" title="${esc(t.label)}${order >= 0 ? ' — Sélectionné n°' + (order + 1) : ''}">
+      <div class="pick-card ${state.locked.has(t.k) ? 'locked' : ''} ${state.excluded.has(t.k) ? 'excluded' : ''} ${order >= 0 ? 'selected' : ''} ${disabled ? 'disabled' : ''}"
+           data-k="${t.k}" title="${esc(t.label)}${order >= 0 ? ' — Sélectionné n°' + (order + 1) : (disabled ? ' — Limite atteinte (règle officielle)' : '')}">
         ${order >= 0 ? `<span class="pick-order">${order + 1}</span>` : ''}
         ${t.badge ? `<span class="variant ${t.badge === 'ÉVO' ? 'evo' : 'hero'}">${t.badge}</span>` : ''}
         <img src="assets/cards/${t.img}" alt="${esc(t.label)}" onerror="this.style.display='none'">
@@ -1273,6 +1284,7 @@
   $('#card-picker').addEventListener('click', e => {
     const card = e.target.closest('.pick-card');
     if (!card) return;
+    if (card.classList.contains('disabled')) return;
     const k = card.dataset.k;
     if (state.pickMode === 'build') {
       const at = state.deckBuild.indexOf(k);
@@ -1290,11 +1302,16 @@
         state.locked.delete(k);
         const at = state.deckBuild.indexOf(k);
         if (at >= 0) state.deckBuild.splice(at, 1);
-      } else {
-        state.locked.add(k);
-        addToDeck(k);
+        refreshDeckSuggestions();
+        return;
       }
-      refreshDeckSuggestions();
+      // N'ajoute à la sélection que si les limites officielles le permettent.
+      if (addToDeck(k)) {
+        state.locked.add(k);
+        refreshDeckSuggestions();
+      } else {
+        renderPicker();
+      }
       return;
     } else {
       state.locked.delete(k);
