@@ -349,6 +349,9 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
 .dot.online { background: var(--green); color: var(--green); }
 .dot.offline { background: #9db4c8; }
 .version { font-size: 10px; color: var(--gold-2); border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); border-radius: 99px; padding: 3px 8px; }
+.refresh-button { border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); color: var(--gold); border-radius: 99px; padding: 3px 8px; font-size: 12px; cursor: pointer; line-height: 1; }
+.refresh-button.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .sound-button { border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); color: var(--gold); border-radius: 99px; padding: 3px 8px; font-size: 12px; cursor: pointer; line-height: 1; }
 .sound-button.off { opacity: .45; }
 .sound-panel { position: absolute; right: 10px; top: 60px; z-index: 60; width: 250px; padding: 12px 14px;

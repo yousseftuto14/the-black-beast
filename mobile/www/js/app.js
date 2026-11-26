@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.8.0', maintenance: false,
+      version: '1.8.1', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -919,6 +919,38 @@
   }
   $('#btn-join').addEventListener('click', () => memberAuth('login'));
   $('#btn-register').addEventListener('click', () => memberAuth('register'));
+
+  /* Actualisation manuelle (règle 59) : vérifie la version et rafraîchit
+     la messagerie et la présence, ou lance la mise à jour si nécessaire. */
+  async function refreshNow() {
+    const btn = $('#btn-refresh');
+    if (btn) btn.classList.add('spin');
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Serveur indisponible');
+      const manifest = await res.json();
+      const live = String(manifest.version || '');
+      const seen = localStorage.getItem('cr_seen_version') || '';
+      const notice = String(manifest.noticeId || '');
+      const seenNotice = localStorage.getItem('cr_seen_notice') || '';
+      if ((live && seen && live !== seen) || (notice && seenNotice !== notice)) {
+        localStorage.setItem('cr_seen_version', live);
+        localStorage.setItem('cr_seen_notice', notice);
+        showUpdateNotice(manifest, true);
+        startUpdateRefresh();
+        toast('Mise à jour en cours…');
+      } else {
+        poll();
+        toast('✅ Tout est à jour.');
+      }
+    } catch (e) {
+      toast('Actualisation impossible : ' + e.message);
+    } finally {
+      if (btn) btn.classList.remove('spin');
+    }
+  }
+  const refreshBtn = $('#btn-refresh');
+  if (refreshBtn) refreshBtn.addEventListener('click', refreshNow);
 
   $$('.seg-btn[data-tab]').forEach(btn => btn.addEventListener('click', () => {
     state.onlineTab = btn.dataset.tab;

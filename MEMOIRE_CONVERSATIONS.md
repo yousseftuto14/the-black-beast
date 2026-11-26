@@ -193,5 +193,11 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Règle 58 ajoutée à la MD ; notes publiques réécrites de façon professionnelle et explicite.
 - Version publique : **1.8.0 (build 50)**.
 
+### Suite — option d'actualisation membre (même session)
+
+**Demande** : même pendant une mise à jour, les membres doivent pouvoir actualiser pour que l'écran monte en temps réel.
+**Action** : bouton 🔄 `#btn-refresh` dans l'en-tête (`index.html`), style avec rotation (`app.css`), fonction `refreshNow()` dans `app.js` — vérifie `/api/version`, lance la mise à jour si nécessaire, sinon rafraîchit messagerie/présence et affiche « Tout est à jour ». Règle 59 ajoutée à la MD.
+**Version publique** : **1.8.1 (build 51)**.
+
 **En attente**
 - Youssef a aussi évoqué des comptes membres avec mot de passe et une liste des membres en ligne avec date/heure de connexion. À clarifier avant implémentation (sécurité, règle 8 « pseudo seulement », portée admin ou publique).

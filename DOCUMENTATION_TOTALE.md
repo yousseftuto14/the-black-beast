@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.8.0 (build 50).**
+> **Version courante : 1.8.1 (build 51).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -79,6 +79,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 57. **Constructeur de deck et alerte de fin de mise à jour** : dans l'onglet Decks, le mode « Construire » ajoute les cartes choisies dans une colonne dédiée (8 max, clic pour retirer). Chaque carte affiche son code (`CRD-/EVO-/HER-` + identifiant), son élixir, sa rareté et sa forme. Dès deux cartes, un panneau millimétré affiche les **synergies** (archétypes communs ou rôles complémentaires), un **score d'équilibre /100** avec grade, la **courbe d'élixir** et des conseils pour un équilibre parfait (win condition, sort, anti-air, cycle) — valable pour 2, 3, 4 cartes ou plus, en forme normale, évolution ou héros. Graphisme soigné, doré et bleu ciel, bien cadré. À part : une **alerte distincte de fin de mise à jour** émet 3 brefs signaux avec la même sonorité que l'application et fait vibrer le téléphone (`navigator.vibrate`). **La musique d'ambiance reste inchangée** : l'alerte ne la modifie jamais.
 
 58. **Comptes membres officiels et changelog professionnel** : les membres se connectent avec un **pseudo et un mot de passe** ; les mots de passe sont hachés côté serveur (PBKDF2-SHA256, sel aléatoire, jamais stockés en clair) et les sessions durent 30 jours, une session active par compte. L'en-tête `X-Member-Token` accompagne les actions de messagerie ; le token n'est jamais exposé publiquement. La liste des membres connectés affiche **la date et l'heure de connexion** et la durée, visible par la communauté. Le filtre des notes membres (règle 52) est assoupli pour autoriser la mention fonctionnelle « mot de passe », mais interdit toujours secrets, tokens, IA, terminal, serveur local, sessions de travail, noms de fichiers et détails internes. Les notes publiées doivent **dire explicitement ce qui a changé**, avec un ton professionnel, clair et factuel : ce sont les seules informations que les membres reçoivent ; les détails de travail restent privés dans la MD et la mémoire.
+
+59. **Option d'actualisation pour les membres** : un bouton **🔄** est visible dans l'en-tête pour tous les membres. Au clic, il vérifie immédiatement `/api/version` : si une nouvelle version ou un nouveau `noticeId` existe, il lance la barre de progression et le rechargement automatique ; sinon il rafraîchit la messagerie et la présence en direct et affiche « Tout est à jour ». Le bouton tourne pendant la vérification. Cela complète le contrôle automatique des 60 s et le contrôle au retour sur l'onglet (règle 48/56), pour que l'écran monte toujours en temps réel pendant une mise à jour.
 
 ## SOMMAIRE
 
