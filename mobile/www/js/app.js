@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.9.6', maintenance: false,
+      version: '1.9.7', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -1118,24 +1118,25 @@
   function renderStrategyGuide() {
     const el = $('#strategy-guide');
     if (!el) return;
-    const key = $('#strategy-select').value || 'cycle';
-    const guide = (window.STRATEGY_GUIDE || {})[key] || (window.STRATEGY_GUIDE || {}).cycle;
-    if (!guide) return;
+    const all = window.STRATEGY_GUIDE || {};
+    const openKey = $('#strategy-select').value || 'cycle';
     const fr = k => (window.CR_FR || {})[k] || k.replace(/_/g, ' ');
-    const icons = cards => cards.map(k => `<img src="assets/cards/${k}.png" title="${esc(fr(k))}" alt="${esc(fr(k))}">`).join('');
-    el.innerHTML = `
-      <h4>🧠 ${esc(guide.label)} — pourquoi ça marche</h4>
-      <p><b>Principe :</b> ${esc(guide.principle)}</p>
-      <p><b>Pourquoi :</b> ${esc(guide.why)}</p>
-      <p><b>Synergie clé :</b> ${esc(guide.synergy)}</p>
-      <div class="attack-box"><b>⚔️ COMMENT ATTAQUER — PAS À PAS</b><p>${esc(guide.attack || '')}</p></div>
-      <div class="section-title">8 DECKS — ${esc(guide.label).toUpperCase()}</div>
-      ${(guide.decks || [guide.example]).map((d, i) => `
-        <div class="variant-deck">
-          <b>Deck ${i + 1}</b>
-          <div class="exemple">${icons(d)}</div>
-          <small>${d.map(fr).join(' · ')}</small>
-        </div>`).join('')}`;
+    const icons = cards => cards.map(k =>
+      `<img src="assets/cards/${k}.png" title="${esc(fr(k))}" alt="${esc(fr(k))}" loading="lazy">`).join('');
+    el.innerHTML = Object.entries(all).map(([key, g], idx) => `
+      <details class="strat-item" ${key === openKey ? 'open' : ''}>
+        <summary><span class="strat-num">${idx + 1}</span><b>${esc(g.label)}</b>
+          <span class="strat-count">8 decks</span><span class="strat-chev">▾</span></summary>
+        <div class="strat-body">
+          <p><b>Principe :</b> ${esc(g.principle)}</p>
+          <p><b>Pourquoi :</b> ${esc(g.why)} — <b>Synergie :</b> ${esc(g.synergy)}</p>
+          <div class="attack-box"><b>⚔️ COMMENT ATTAQUER</b><p>${esc(g.attack || '')}</p></div>
+          <div class="strat-decks">${(g.decks || [g.example]).map((d, i) => `
+            <div class="strat-deck" title="Deck ${i + 1} : ${esc(d.map(fr).join(' · '))}">
+              <span>${i + 1}</span><div class="strat-icons">${icons(d)}</div>
+            </div>`).join('')}</div>
+        </div>
+      </details>`).join('');
   }
   $('#strategy-select').addEventListener('change', renderStrategyGuide);
 

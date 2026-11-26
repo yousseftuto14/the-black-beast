@@ -323,6 +323,18 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Règles 69/73/74 mises à jour.
 - Version publique : **1.9.4 (build 63)**.
 
+### Suite — analyse complète et variété des decks (même session)
+
+**Analyse effectuée sur tous les écrans** : Accueil, Analyse, Decks, Tournois, Arènes, En ligne, À propos → tous actifs, 0 erreur console. Badge batterie masqué sur ordinateur, visible sur téléphone. Local et Render en **1.9.6 / build 65**, git propre, 39 tests OK.
+**Corrections finales** : 1.9.5 a forcé des archétypes distincts (insuffisant : le catalogue ne renvoyait que « Beatdown ») ; **1.9.6 (build 65)** affiche trois stratégies réellement différentes : « Cycle rapide · P.E.K.K.A », « Contrôle · Ballon », « Siège · Golem ».
+**Version déployée finale : 1.9.6 (build 65)**, commit `8f8db58`. Pages rouvertes : accueil local, tableau de bord, console admin et site officiel.
+
+### Suite — menu de stratégies compact (même session)
+
+**Demande** : les 8 decks par stratégie doivent être un menu repliable pour tous les membres, avec format miniature compact ; analyser le site de A à Z.
+**Actions** : `renderStrategyGuide()` réécrit en `<details>` par stratégie (principe, synergie, attaque, grille de 8 decks miniatures 4 colonnes avec titre complet au survol) ; CSS `.strat-item`, `.strat-decks`, `.strat-icons` ; `data-no-i18n` sur le guide. Règle 69 mise à jour.
+**Version publique** : **1.9.7 (build 66)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

@@ -544,5 +544,13 @@
     "notes": [
       "Strategies affichees reellement differentes par suggestion"
     ]
+  },
+  {
+    "version": "1.9.7",
+    "date": "2026-11-26",
+    "notes": [
+      "Guide des strategies en menu repliable",
+      "Huit decks miniatures compacts par strategie"
+    ]
   }
 ]

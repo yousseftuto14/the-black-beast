@@ -533,6 +533,21 @@ select option { background: #ffffff; color: var(--text); }
 }
 .strategy-guide .variant-deck b { font-size: 11px; color: var(--gold-2); }
 .strategy-guide .variant-deck small { display: block; margin-top: 6px; font-size: 9px; line-height: 1.4; color: var(--muted); }
+.strat-item { border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.8); margin-bottom: 5px; overflow: hidden; }
+.strat-item[open] { border-color: var(--gold-2); box-shadow: 0 3px 10px rgba(169,118,5,.10); }
+.strat-item summary { display: flex; align-items: center; gap: 7px; padding: 8px 10px; cursor: pointer; list-style: none; font-size: 11px; }
+.strat-item summary::-webkit-details-marker { display: none; }
+.strat-item summary b { color: var(--gold-2); flex: 1; }
+.strat-num { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: #fff; font-size: 9px; font-weight: 800; }
+.strat-count { font-size: 9px; font-weight: 800; color: var(--muted); }
+.strat-chev { color: var(--gold); font-size: 11px; transition: transform .2s; }
+.strat-item[open] .strat-chev { transform: rotate(180deg); }
+.strat-body { padding: 4px 10px 10px; border-top: 1px dashed rgba(169,118,5,.25); }
+.strat-decks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 7px; }
+.strat-deck { border: 1px solid var(--line); border-radius: 7px; background: #fff; padding: 3px; text-align: center; }
+.strat-deck > span { display: block; font-size: 8px; font-weight: 800; color: var(--gold-2); }
+.strat-icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; }
+.strat-icons img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border-radius: 3px; }
 
 .dual-inputs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .dual-inputs input { flex: 1 1 180px; min-width: 0; }
