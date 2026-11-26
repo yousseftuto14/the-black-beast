@@ -530,5 +530,12 @@
       "Code de reinitialisation lie a l appareil",
       "Badge batterie reserve au telephone"
     ]
+  },
+  {
+    "version": "1.9.5",
+    "date": "2026-11-26",
+    "notes": [
+      "Trois archetypes reellement differents dans le generateur"
+    ]
   }
 ]

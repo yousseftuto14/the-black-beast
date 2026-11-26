@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.9.4', maintenance: false,
+      version: '1.9.5', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -739,18 +739,23 @@
     const wcs = pool.filter(c => E.isWC(c.key) && !locked.includes(c.key));
 
     /* Une win condition différente et un archétype distinct par suggestion. */
-    const archs = [];
-    wcs.forEach(c => c.archs.forEach(a => { if (archs.indexOf(a) < 0) archs.push(a); }));
+    const archs = [], archLabels = {};
+    wcs.forEach(c => c.archs.forEach(a => {
+      const label = E.archLabel(a);
+      if (!(label in archLabels)) { archLabels[label] = a; archs.push(a); }
+    }));
     const picked = [];
-    const usedArch = new Set();
+    const usedLabels = new Set();
     for (let i = 0; i < 3 && wcs.length; i++) {
       let wc = null;
-      for (const a of archs) {
-        if (usedArch.has(a)) continue;
+      for (let d = 0; d < archs.length && !wc; d++) {
+        const a = archs[(state.wizSeed + i + d) % archs.length];
+        const label = E.archLabel(a);
+        if (usedLabels.has(label)) continue;
         const candidates = wcs.filter(c => c.archs.indexOf(a) >= 0 && picked.indexOf(c) < 0);
-        if (candidates.length) { wc = candidates[0]; usedArch.add(a); break; }
+        if (candidates.length) { wc = candidates[0]; usedLabels.add(label); }
       }
-      if (!wc) wc = wcs.find(c => picked.indexOf(c) < 0);
+      if (!wc) wc = wcs.find(c => picked.indexOf(c) < 0 && !usedLabels.has(E.archLabel(c.archs[0] || '')));
       if (!wc) break;
       picked.push(wc);
     }
