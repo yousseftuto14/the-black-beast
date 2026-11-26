@@ -465,3 +465,5 @@ Youssef a sélectionné `div.deck-cell.empty` (x=200, y=272, 465×235) : la zone
 
 Reproduction du défaut : cellule 77,8 px → 84 px puis hauteur 90 px pour 84 px de large (nom dans le flux). Correction MDN : `aspect-ratio:1`, `min-height:0`, `overflow:hidden`, image absolue `object-fit:contain`, nom en surimpression. Ajout des boutons ▦/▤, de `downloadStatus()`/`installUpdate()` avec `FileProvider`, interception de `/download/app.apk`, version native via `BuildConfig.VERSION_NAME`. Règle 93 ajoutée.
 **Version publique** : **2.1.6 (build 84)**.
+
+**Compilation APK v2.1.6 réussie** : `android.useAndroidX=true`, AndroidX core 1.13.1, `buildFeatures.buildConfig=true`, import de `BuildConfig`. APK signé with clé officielle, `applicationId` et signature identiques à l'installé → mise à jour sur place, sans doublon. Déployé dans `deploy_ready/downloads/app.apk` (34 451 935 octets), commit `614621b`.
