@@ -771,3 +771,9 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 - `pytest` : **44 tests verts** ; `node --check app.js/engine.js`, `py_compile` OK.
 - Navigateur : 0 erreur console ; thème, titre, bandeau, stratégies (étapes + méta), emblème et sceau vérifiés ; grille sticky sans recouvrement.
 - Maintenance locale désactivée après contrôle (réactivée automatiquement pendant le travail, puis éteinte).
+
+### Complément APK (même lot)
+- Recompilation réussie de `ClashIntelligence-v2.2.1.apk` (34 456 208 octets, SHA-256 `a20d32fd44aedaac…`) avec assets 2.2.1 intégrés et buildConfig actif.
+- Deux corrections nécessaires après la restauration v2.1.6 : `android.useAndroidX=true` dans `gradle.properties` et `buildFeatures { buildConfig = true }` dans `build.gradle` (sans cela, `BuildConfig.VERSION_NAME` ne compile pas).
+- `scripts/build_apk.ps1` interrompt désormais la copie si Gradle échoue (auparavant il copiait un APK périmé sous le nouveau nom).
+- APK copié dans `downloads/app.apk` et `deploy_ready/downloads/app.apk` ; commit `0a8a87d` poussé ; fichier servi par Render vérifié byte pour byte identique à l'APK compilé.
