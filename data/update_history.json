@@ -566,5 +566,14 @@
     "notes": [
       "Colonne de deck integree et cartes lisibles"
     ]
+  },
+  {
+    "version": "2.0.0",
+    "date": "2026-11-26",
+    "notes": [
+      "Commandes totales sur la messagerie",
+      "Refonte graphique des decks generes",
+      "Presentation compacte et professionnelle"
+    ]
   }
 ]

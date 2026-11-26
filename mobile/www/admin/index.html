@@ -32,6 +32,7 @@
         <button data-panel="interface">🎨 Interface</button>
         <button data-panel="devtools">⚙️ Outils développeur</button>
         <button data-panel="stream">📡 Diffusion & partage</button>
+        <button data-panel="master">🛡️ Commandes totales</button>
       </nav>
       <div class="side-foot"><span id="admin-status">● Connecté</span><button id="btn-theme" title="Changer le thème de la console">☀️ Clair</button><button id="btn-logout">Déconnexion</button></div>
     </aside>
@@ -123,6 +124,30 @@
             <div class="stream-card"><b>🟣 Twitch</b><small>Tableau de bord du stream</small><button class="btn small" data-stream="https://dashboard.twitch.tv/">Ouvrir</button></div>
             <div class="stream-card"><b>🎵 TikTok</b><small>TikTok Live — diffuser</small><button class="btn small" data-stream="https://www.tiktok.com/live/">Ouvrir</button></div>
             <div class="stream-card"><b>💬 Discord</b><small>Partager le lien dans un serveur</small><button class="btn small" data-stream="https://discord.com/app">Ouvrir</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="master">
+        <div class="card">
+          <h3>Commandes totales — messagerie</h3>
+          <p>Actions réservées au développeur. La suppression est définitive.</p>
+          <div class="inline">
+            <input id="master-msg-id" type="number" placeholder="ID du message à supprimer">
+            <button class="btn danger" id="btn-master-delete">Supprimer ce message</button>
+          </div>
+          <div class="inline">
+            <button class="btn danger" id="btn-master-delete-all">⚠️ Supprimer TOUS les messages</button>
+            <button class="btn" id="btn-master-archive-all">Archiver tous les messages</button>
+          </div>
+          <p id="master-status"></p>
+        </div>
+        <div class="card">
+          <h3>Raccourcis</h3>
+          <div class="quick-actions">
+            <button class="btn" data-go-panel="messages">Voir les messages</button>
+            <button class="btn" data-go-panel="members">Gérer les membres</button>
+            <button class="btn" data-go-panel="maintenance">Maintenance</button>
           </div>
         </div>
       </section>

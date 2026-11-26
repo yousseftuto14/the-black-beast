@@ -808,6 +808,26 @@ body.on-decks .deck-builder { position: sticky; top: 112px; width: 100%; margin:
 .tournament .tag-row code { background: rgba(255,255,255,.75); border: 1px solid var(--line); border-radius: 8px; padding: 3px 7px; }
 .tournament .tag-row .tournament-tag { font-size: 14px; font-weight: 800; color: var(--gold-2); padding: 5px 10px; background: #fff8e1; border-color: var(--gold-dark); }
 .deck-qr { width: 110px; height: 110px; border-radius: 10px; background: #fff; padding: 6px; border: 1px solid var(--line); }
+.deck-card.pro { border: 2px solid var(--gold-2); background: linear-gradient(165deg, #fffdf7, #fff6e4); padding: 14px; box-shadow: 0 10px 26px rgba(169,118,5,.14); }
+.deck-card.pro .deck-hero { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(169,118,5,.28); }
+.deck-rank { width: 30px; height: 30px; flex: 0 0 30px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg,#ffd76b,var(--gold)); color:#2b1a00; font: 800 14px Georgia,serif; box-shadow:0 3px 8px rgba(169,118,5,.35); }
+.deck-title { flex: 1; min-width: 0; }
+.deck-title b { display: block; font: 700 15px Georgia,serif; color: var(--gold); }
+.deck-title small { font-size: 10px; color: var(--muted); }
+.deck-grade { font: 800 20px Georgia,serif; color: var(--gold); }
+.deck-grade small { font-size: 10px; color: var(--muted); }
+.deck-cards-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 8px; }
+.deck-cards-grid .dc { position: relative; border: 1px solid rgba(169,118,5,.35); border-radius: 9px; background: #fff; padding: 4px 3px; text-align: center; box-shadow:0 2px 6px rgba(18,42,68,.08); }
+.deck-cards-grid .dc img { width: 100%; aspect-ratio: 1/1; object-fit: contain; display: block; }
+.deck-cards-grid .dc span { position:absolute; top:2px; right:2px; min-width:14px; height:14px; display:grid; place-items:center; border-radius:5px; background:var(--gold); color:#fff; font-size:8px; font-weight:800; }
+.deck-cards-grid .dc b { display:block; font-size:8px; line-height:1.1; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.deck-curve { display:flex; align-items:flex-end; gap:3px; height:26px; padding:3px 5px; border-radius:8px; background:rgba(255,255,255,.7); }
+.deck-curve span { flex:1; border-radius:3px 3px 0 0; background:linear-gradient(180deg,#ffd76b,var(--gold)); }
+.deck-details { margin:9px 0; border:1px solid rgba(169,118,5,.3); border-radius:10px; background:rgba(255,255,255,.7); overflow:hidden; }
+.deck-details summary { padding:8px 10px; cursor:pointer; font-size:10px; font-weight:800; color:var(--gold); list-style:none; }
+.deck-details summary::-webkit-details-marker { display:none; }
+.deck-details[open] summary { border-bottom:1px dashed rgba(169,118,5,.3); }
+.deck-details .advice, .deck-details .section-title { padding-left:10px; padding-right:10px; }
 .deck-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .deck-actions a { text-decoration: none; font-size: 10px; color: var(--purple); word-break: break-all; max-width: 220px; }
 .bot-fab {

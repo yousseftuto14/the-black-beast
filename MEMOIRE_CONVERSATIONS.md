@@ -347,6 +347,16 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Actions** : `body.on-decks .deck-builder` passe de `fixed` à `sticky` pleine largeur (bordure dorée, padding, ombre douce) ; cartes du sélecteur avec bordure dorée, ombre, survol, coche verte sur les cartes verrouillées. Règle 71 mise à jour.
 **Version publique** : **1.9.9 (build 68)**.
 
+### Suite — commandes totales et refonte des decks générés (même session)
+
+**Demandes** : supprimer les messages et disposer de toutes les commandes ; la génération de deck était graphiquement médiocre.
+**Actions**
+- `online_app.py` : `/api/online/admin/delete`, `/delete-all`, `/archive-all` (grade 5 ou jeton dev).
+- `admin/index.html` / `admin.js` : panneau « 🛡️ Commandes totales » avec suppression par ID, suppression totale confirmée, archivage global et raccourcis.
+- `app.js` / `app.css` : `doGenerate()` réécrit — cartes `.deck-card.pro` avec en-tête rang/nom/note, grille 4×2 de 8 cartes, mini-courbe, plan, détails repliables `<details>`, boutons ouvrir/copier et QR. Style doré dédié.
+- Règles 75 et 76 ajoutées à la MD.
+- Version publique : **2.0.0 (build 69)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

@@ -815,7 +815,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.9.9", "maintenance": False}
+            manifest = {"version": "2.0.0", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1045,6 +1045,49 @@ def create_online_app() -> Any:
         conn.commit()
         conn.close()
         return jsonify({"ok": True})
+
+    # ------------------------------------------- commandes totales (admin/dev)
+    @app.post("/api/online/admin/delete")
+    def master_delete_message():
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        try:
+            mid = int(payload.get("id", 0))
+        except (ValueError, TypeError):
+            return jsonify({"error": "Identifiant invalide."}), 400
+        conn = _db()
+        cur = conn.execute("DELETE FROM messages WHERE id=?", (mid,))
+        conn.commit()
+        conn.close()
+        if not cur.rowcount:
+            return jsonify({"error": "Message introuvable."}), 404
+        return jsonify({"ok": True, "deleted": cur.rowcount})
+
+    @app.post("/api/online/admin/delete-all")
+    def admin_delete_all_messages():
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        if not bool(payload.get("confirm")):
+            return jsonify({"error": "Confirmation requise."}), 400
+        conn = _db()
+        count = conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
+        conn.execute("DELETE FROM messages")
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "deleted": count})
+
+    @app.post("/api/online/admin/archive-all")
+    def admin_archive_all_messages():
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        conn = _db()
+        cur = conn.execute("UPDATE messages SET is_archived=1 WHERE is_archived=0")
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "archived": cur.rowcount})
 
     # ------------------------------------------- développement (admin uniquement)
     @app.post("/api/notifications/clear")
@@ -2012,7 +2055,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.9.9",
+            "version": "2.0.0",
         })
 
     @app.get("/api/admin/members")

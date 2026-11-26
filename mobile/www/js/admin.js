@@ -8,6 +8,33 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* Thème de la console : gris clair par défaut, ou sombre au choix (règle 67). */
+  const setMaster = msg => { const s = $('#master-status'); if (s) s.textContent = msg; };
+  const btnDelete = $('#btn-master-delete');
+  if (btnDelete) btnDelete.addEventListener('click', async () => {
+    const id = ($('#master-msg-id') || {}).value;
+    if (!id) return setMaster('Entrez un identifiant de message.');
+    if (!window.confirm('Supprimer définitivement le message #' + id + ' ?')) return;
+    try {
+      const r = await post('/api/online/admin/delete', { id: Number(id) });
+      setMaster(r.ok ? 'Message #' + id + ' supprimé.' : (r.error || 'Erreur'));
+    } catch (e) { setMaster(e.message); }
+  });
+  const btnDeleteAll = $('#btn-master-delete-all');
+  if (btnDeleteAll) btnDeleteAll.addEventListener('click', async () => {
+    if (!window.confirm('SUPPRIMER TOUS LES MESSAGES ? Cette action est définitive.')) return;
+    try {
+      const r = await post('/api/online/admin/delete-all', { confirm: true });
+      setMaster(r.ok ? r.deleted + ' message(s) supprimé(s).' : (r.error || 'Erreur'));
+    } catch (e) { setMaster(e.message); }
+  });
+  const btnArchiveAll = $('#btn-master-archive-all');
+  if (btnArchiveAll) btnArchiveAll.addEventListener('click', async () => {
+    try {
+      const r = await post('/api/online/admin/archive-all', {});
+      setMaster(r.ok ? r.archived + ' message(s) archivé(s).' : (r.error || 'Erreur'));
+    } catch (e) { setMaster(e.message); }
+  });
+
   const copyLink = $('#btn-copy-link');
   if (copyLink) copyLink.addEventListener('click', async () => {
     const v = ($('#stream-link') || {}).value || 'https://the-black-beast.onrender.com/mobile/';

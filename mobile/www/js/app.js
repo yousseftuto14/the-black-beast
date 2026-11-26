@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.9.9', maintenance: false,
+      version: '2.0.0', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -1164,32 +1164,45 @@
         }).filter(Boolean);
         return 'https://link.clashroyale.com/deck/fr?deck=' + ids.join(';');
       });
-      box.innerHTML = decks.map((d, i) => `
-        <div class="deck-card">
-          <div class="deck-head"><div><h3>#${i + 1} ${esc(d.name)}</h3><small>${d.cards.length} cartes · ${d.avg.toFixed(2)} élixir</small></div>
-            <div class="deck-score">${d.score}/100</div></div>
-          <div class="card-row">${d.cards.slice().sort((a, b) => E.elixir(a.key) - E.elixir(b.key)).map(c => `
-            <div class="mini-card ${c.evo ? 'evo' : ''}">
-              <img src="assets/cards/${iconFor(c)}" alt="${esc(c.name)}" onerror="this.src='assets/cards/${c.key}.png';this.onerror=null">
-              <b>${esc(c.name)}</b><span>${E.elixir(c.key)} el · n${c.level}</span></div>`).join('')}</div>
-          <div class="deck-plan">${esc(d.plan)}</div>
-          <div class="deck-section">SYNERGIES</div>
-          ${d.synergies.map(s => `<div class="advice"><i class="pill green">+</i>${esc(s)}</div>`).join('')}
-          <div class="deck-section">FAIBLESSES</div>
-          ${d.weaknesses.map(s => `<div class="advice"><i class="pill red">!</i>${esc(s)}</div>`).join('')}
-          <div class="deck-section">JUSTIFICATION DES 8 CARTES</div>
-          ${(d.detailed || []).map(s => `<div class="advice"><i>·</i>${esc(s)}</div>`).join('')}
-          <div class="deck-section">NIVEAU DE JEU</div>
-          <div class="deck-plan">${esc(d.skillNote || '')}</div>
-          <div class="deck-actions">
-            <a href="${deckLinks[i]}" target="_blank">${esc(deckLinks[i])}</a>
-            <button class="btn tiny primary" data-deeplink="${deckLinks[i]}">Ouvrir dans Clash Royale</button>
-            <img class="deck-qr" src="${serverBase()}/api/deck/qr?url=${encodeURIComponent(deckLinks[i])}" alt="QR code du deck">
-            <small>Activez manuellement les Évolitions / Héros après l'import (limitation du lien Supercell).</small>
+      box.innerHTML = decks.map((d, i) => {
+        const sorted = d.cards.slice().sort((a, b) => E.elixir(a.key) - E.elixir(b.key));
+        const curve = [1, 2, 3, 4, 5, 6, 7, 8].map(n => {
+          const count = sorted.filter(x => E.elixir(x.key) === n).length;
+          return `<span style="height:${Math.max(5, count * 20)}px"></span>`;
+        }).join('');
+        return `<div class="deck-card pro">
+          <div class="deck-hero">
+            <div class="deck-rank">${i + 1}</div>
+            <div class="deck-title"><b>${esc(d.name)}</b><small>${d.cards.length} cartes · ${d.avg.toFixed(2)} élixir moyen</small></div>
+            <div class="deck-grade">${d.score}<small>/100</small></div>
           </div>
-        </div>`).join('');
+          <div class="deck-cards-grid">${sorted.map(c => `
+            <div class="dc"><img src="assets/cards/${iconFor(c)}" alt="${esc(c.name)}" onerror="this.src='assets/cards/${c.key}.png';this.onerror=null">
+              <span>${E.elixir(c.key)}</span><b>${esc(c.name)}</b></div>`).join('')}</div>
+          <div class="deck-curve">${curve}</div>
+          <p class="deck-plan">${esc(d.plan)}</p>
+          <details class="deck-details"><summary>📋 Détails, synergies et conseils</summary>
+            <div class="deck-section">SYNERGIES</div>
+            ${(d.synergies || []).map(s => `<div class="advice"><i class="pill green">+</i>${esc(s)}</div>`).join('')}
+            <div class="deck-section">FAIBLESSES</div>
+            ${(d.weaknesses || []).map(s => `<div class="advice"><i class="pill red">!</i>${esc(s)}</div>`).join('')}
+            <div class="deck-section">JUSTIFICATION DES 8 CARTES</div>
+            ${(d.detailed || []).map(s => `<div class="advice"><i>·</i>${esc(s)}</div>`).join('')}
+            ${d.skillNote ? `<div class="deck-section">NIVEAU DE JEU</div><div class="deck-plan">${esc(d.skillNote)}</div>` : ''}
+          </details>
+          <div class="deck-actions">
+            <button class="btn tiny primary" data-deeplink="${deckLinks[i]}">Ouvrir dans Clash Royale</button>
+            <button class="btn tiny" data-copy-deck="${deckLinks[i]}">Copier le lien</button>
+            <img class="deck-qr" src="${serverBase()}/api/deck/qr?url=${encodeURIComponent(deckLinks[i])}" alt="QR code du deck">
+          </div>
+        </div>`;
+      }).join('');
       box.querySelectorAll('[data-deeplink]').forEach(b => b.addEventListener('click', () => {
         window.open(b.dataset.deeplink, '_blank');
+      }));
+      box.querySelectorAll('[data-copy-deck]').forEach(b => b.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(b.dataset.copyDeck); toast('Lien du deck copié.'); }
+        catch (e) { window.prompt('Copiez le lien :', b.dataset.copyDeck); }
       }));
     } catch (e) {
       box.innerHTML = `<div class="card"><div class="advice"><i class="pill red">!</i>${esc(e.message)}</div></div>`;
