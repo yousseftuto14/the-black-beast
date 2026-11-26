@@ -86,25 +86,23 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-crown"><svg class="crown-svg small"><use href="#crown-symbol"></use></svg></span>
-        <div>
-          <div class="brand-script">The Black Beast</div>
-          <div class="brand-sub">C L A S H &nbsp; R O Y A L E &nbsp; A P I</div>
-        </div>
+        <div class="brand-script">The Black Beast</div>
+        <div class="brand-sub">CLASH ROYALE API</div>
       </div>
       <div class="topbar-right">
         <span id="net-dot" class="dot offline"></span>
         <span id="version-badge" class="version">v1.0.0</span>
+        <button id="btn-updates" class="updates-bell" title="Nouveautés de la mise à jour">🔔<span id="update-count" class="update-count hidden">0</span></button>
+        <button id="btn-dev" class="dev-button hidden">🔒 Mode développeur</button>
       </div>
     </header>
 
-    <button id="btn-updates" class="updates-bell" title="Nouveautés de la mise à jour">🔔<span id="update-count" class="update-count hidden">0</span></button>
     <div id="update-notice" class="update-notice hidden">
       <div class="update-head"><b>✨ Nouveautés — <span id="update-version"></span></b><button id="update-close" aria-label="Fermer">✕</button></div>
       <ul id="update-list"></ul>
       <small>Mis à jour par The Black Beast — merci de votre confiance.</small>
     </div>
 
-    <button id="btn-dev" class="dev-button hidden">🔒 Mode développeur</button>
     <section id="dev-panel" class="dev-panel hidden" aria-label="Espace développeur The Black Beast">
       <div class="update-head dev-head">
         <b>🛠️ Espace développeur — The Black Beast</b>
@@ -488,6 +486,15 @@
             <li>Analyse de méta — observations communautaires et battlelogs.</li>
           </ul>
           <div class="section-title">PARAMÈTRES</div>
+          <div class="section-title">THÈME DE L'INTERFACE — Personnel</div>
+          <div class="theme-grid">
+            <button class="theme-btn" data-theme="ciel" style="--sw:#eaf6ff"><span class="swatch"></span>Ciel</button>
+            <button class="theme-btn" data-theme="nuit" style="--sw:#101728"><span class="swatch"></span>Nuit</button>
+            <button class="theme-btn" data-theme="bleu" style="--sw:#1b3b8f"><span class="swatch"></span>Bleu</button>
+            <button class="theme-btn" data-theme="rouge" style="--sw:#8f1f2e"><span class="swatch"></span>Rouge</button>
+            <button class="theme-btn" data-theme="vert" style="--sw:#14663f"><span class="swatch"></span>Vert</button>
+          </div>
+          <small>Votre choix est enregistré uniquement sur votre appareil : les autres membres ne voient aucun changement.</small>
           <div class="section-title">CONNEXION DES MEMBRES</div>
           <p style="font-size:11px;line-height:1.6;margin:0 0 10px">
             Pour rejoindre la communauté, un membre va simplement dans l'onglet <b>En ligne</b>,
@@ -518,11 +525,22 @@
             <a class="social pink" href="https://www.tiktok.com/@youuseftuto14" target="_blank"><span class="brand-icon"><img src="assets/social/tiktok.png" alt="TikTok"></span><div><b>TikTok</b><small>@youuseftuto14</small></div></a>
             <a class="social red" href="https://www.youtube.com/@yousefnetcom" target="_blank"><span class="brand-icon"><img src="assets/social/youtube.png" alt="YouTube"></span><div><b>YouTube</b><small>@yousefnetcom</small></div></a>
           </div>
-          <div class="section-title">INSTALLER SUR IPHONE</div>
-          <p>Scannez ce code avec votre iPhone, ou envoyez le lien sur WhatsApp. Dans Safari : <b>Partager</b> puis <b>Sur l'écran d'accueil</b>.</p>
-          <img src="assets/qr-iphone.png" alt="QR code installation iPhone" class="about-qr">
-          <button class="btn tiny primary" id="btn-ios-install">📲 Voir les étapes d'installation</button>
-          <a class="btn tiny outline" href="/mobile/iphone/">🧾 Page d'installation avec QR code</a>
+          <div class="section-title">INSTALLER L'APPLICATION — QR CODES</div>
+          <p>Scannez le code de votre appareil, ou envoyez le lien sur WhatsApp.</p>
+          <div class="qr-grid">
+            <div class="qr-item">
+              <b>🤖 Android — APK</b>
+              <img src="assets/qr-android.png" alt="QR code installation Android" class="about-qr">
+              <a class="btn tiny primary" href="/download/app.apk">Télécharger l'APK</a>
+            </div>
+            <div class="qr-item">
+              <b>🍎 iPhone — PWA</b>
+              <img src="assets/qr-iphone.png" alt="QR code installation iPhone" class="about-qr">
+              <a class="btn tiny outline" href="/mobile/iphone/">Guide iPhone</a>
+            </div>
+          </div>
+          <button class="btn tiny outline" id="btn-ios-install">📲 Voir les étapes d'installation</button>
+          <a class="btn tiny outline" href="/mobile/install/">🧾 Page d'installation complète</a>
           <div class="about-footer">
             <span id="about-version">Version 1.0.0</span>
             <a href="/privacy/" target="_blank">Politique de confidentialité</a>

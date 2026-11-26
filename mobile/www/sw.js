@@ -1,5 +1,5 @@
 /* Service worker de The Black Beast : installation iPhone/Android et mode hors ligne. */
-const CACHE = 'blackbeast-v1.4.6';
+const CACHE = 'blackbeast-v1.5.3';
 const SHELL = [
   '/mobile/',
   '/mobile/index.html',
@@ -30,8 +30,20 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+  if (url.pathname.startsWith('/api/') ||
+      url.pathname.endsWith('/version.json') ||
+      url.pathname.endsWith('/mobile/') ||
+      url.pathname.endsWith('/index.html')) {
+    // Réseau prioritaire : la version affichée doit toujours être la plus récente.
+    event.respondWith(
+      fetch(event.request).then(response => {
+        if (response && response.status === 200) {
+          const copy = response.clone();
+          caches.open(CACHE).then(c => c.put(event.request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(event.request))
+    );
     return;
   }
   event.respondWith(

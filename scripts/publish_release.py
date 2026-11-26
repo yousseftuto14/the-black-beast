@@ -66,6 +66,14 @@ def main() -> int:
     for relative, before, after in pairs:
         replace(ROOT / relative, before, after)
 
+    # Le cache du service worker doit changer à chaque version, sinon le
+    # téléphone continue d'afficher une ancienne version.json.
+    sw = ROOT / "mobile" / "www" / "sw.js"
+    if sw.exists():
+        text = sw.read_text(encoding="utf-8")
+        text = re.sub(r"const CACHE = 'blackbeast-v[^']+';", f"const CACHE = 'blackbeast-v{version}';", text)
+        sw.write_text(text, encoding="utf-8")
+
     print(f"Publié {old} -> {version} | build {old_build + 1} | versionCode {old_code + 1}")
     for note in notes:
         print("  -", note)

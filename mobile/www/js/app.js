@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.5.0', maintenance: false,
+      version: '1.5.3', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -318,6 +318,16 @@
       (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
     navigator.serviceWorker.register('/mobile/sw.js').catch(() => {});
   }
+  function applyTheme(theme) {
+    document.body.dataset.theme = theme;
+    $$('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+  }
+  applyTheme(localStorage.getItem('cr_theme') || 'ciel');
+  $$('.theme-btn').forEach(b => b.addEventListener('click', () => {
+    localStorage.setItem('cr_theme', b.dataset.theme);
+    applyTheme(b.dataset.theme);
+    toast('Thème ' + b.textContent.trim() + ' appliqué sur cet appareil.');
+  }));
   const iosInstall = $('#btn-ios-install');
   if (iosInstall) iosInstall.addEventListener('click', () => {
     window.alert('Sur iPhone :\n1. Ouvrez ce lien dans Safari.\n2. Touchez Partager (carré avec flèche).\n3. Choisissez « Sur l’écran d’accueil ».\n4. L’icône The Black Beast apparaît sur l’écran d’accueil.');

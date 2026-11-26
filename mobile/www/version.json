@@ -1,13 +1,12 @@
 {
-  "version": "1.5.0",
-  "build": 37,
+  "version": "1.5.3",
+  "build": 40,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "QR code d'installation Android scanner depuis le site",
-    "APK heberge en ligne avec lien de telechargement direct",
-    "Page d'installation commune Android et iPhone avec les deux QR codes"
+    "QR codes Android et iPhone integres dans A propos en petits carres",
+    "Lien de telechargement APK direct depuis A propos"
   ]
 }

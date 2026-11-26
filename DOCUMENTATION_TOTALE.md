@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.5.0 (build 37).**
+> **Version courante : 1.5.3 (build 40).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -46,6 +46,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 37. **iPhone** : un iPhone n'installe ni APK ni DMG/ISO. Il faut un **IPA signé** via l'App Store/TestFlight, impossible sans compte développeur Apple (99 USD/an), certificats et macOS/Xcode. La copie iPhone immédiate est une **PWA** : `manifest.webmanifest`, `sw.js`, icônes et balises `apple-mobile-web-app-*`. L'utilisateur ouvre le lien dans Safari puis « Partager → Sur l'écran d'accueil ». Le lien se partage sur WhatsApp. Un vrai IPA pourra être préparé plus tard si l'utilisateur obtient le compte Apple.
 38. **Fichiers à envoyer pour iPhone** : `INSTALLER_IPHONE_PWA.html` (carte autonome avec QR code intégré et lien cliquable) et `INSTALLER_IPHONE_PWA.txt` (lien + étapes) sont dans la racine du projet. L'utilisateur peut les copier et les envoyer sur WhatsApp ; le destinataire ouvre le lien dans Safari et ajoute l'application à l'écran d'accueil.
 39. **Installation Android par QR code** : l'APK est hébergé à `/download/app.apk` (copie dans `deploy_ready/downloads/app.apk`). La page `/mobile/install/` affiche les deux QR codes (Android et iPhone) ; un accès rapide « Installer » est sur l'accueil. Le QR Android pointe vers le téléchargement direct de l'APK.
+40. **Synchronisation des versions** : après chaque modification, vérifier que la même version est renvoyée partout : `mobile/www/version.json`, `http://127.0.0.1:5001/api/version`, `https://the-black-beast.onrender.com/api/version`, APK et `deploy_ready`. Le service worker doit utiliser le réseau en priorité pour `/api/version`, `version.json` et l'accueil, avec un nom de cache changé à chaque version par `scripts/publish_release.py`. Si un appareil affiche une ancienne version, c'est un cache du service worker : un rechargement corrige.
+41. **Thèmes personnels** : dans « À propos », cinq thèmes (ciel, nuit, bleu, rouge, vert) sont disponibles gratuitement pour tous les membres. Le choix est stocké dans `localStorage` (`cr_theme`) et s'applique uniquement sur l'appareil du membre, jamais chez les autres.
 
 ## SOMMAIRE
 
