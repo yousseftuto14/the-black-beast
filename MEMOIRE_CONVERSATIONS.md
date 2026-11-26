@@ -591,3 +591,27 @@ ode --check OK sur les deux fichiers, 39 tests OK.
 ### Prochaines étapes (à faire dans les sessions suivantes)
 - Extraire les autres écrans (Accueil, Analyse, Tournois, Arènes, En ligne, À propos) avec le même pattern.
 - Découper pp.css par composant.
+
+---
+
+## 2026-11-26 — Session 10 (Build) — Refactor : extraction du module Maintenance v2.1.12
+
+### Actions effectuees
+- Creation de mobile/www/js/maintenance.js : updateMaintEta (compte a rebours en direct), isOwner, applyMaintenance, checkMaintenance, retry, refreshMaintenance, quitApp, cablage des boutons.
+- Suppression du bloc maintenance de app.js (remplace par un commentaire de reference).
+- Mise a jour des appels dans app.js pour utiliser App.applyMaintenance, App.checkMaintenance.
+- index.html charge maintenance.js entre app.js et decks.js.
+- Le module expose window.App.Maintenance et fait Object.assign(window.App, ...) pour compatibilite.
+- Verification : node --check OK, 39 tests OK, quality_check SAIN, boot_check SAIN.
+
+### Architecture actuelle
+mobile/www/js/
+  core (app.js)        - etat, utilitaires, navigation, boot
+  maintenance.js       - bandeau, ecran, ETA, Actualiser, Quitter (fait)
+  decks.js             - module Decks (fait)
+  home.js              - a extraire
+  analyze.js           - a extraire
+  tournaments.js       - a extraire
+  arena.js             - a extraire
+  online.js            - a extraire
+  about.js             - a extraire

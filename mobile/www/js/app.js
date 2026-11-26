@@ -156,7 +156,7 @@
     });
 
     setProgress(42, 'Vérification du serveur…');
-    applyMaintenance(state.config);
+    App.applyMaintenance(state.config);
     try {
       const remote = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
       if (remote.ok) {
@@ -217,8 +217,8 @@
       window.App.Decks.buildWizard();
     }
     startPolling();
-    checkMaintenance();
-    setInterval(checkMaintenance, 10000);
+    App.checkMaintenance();
+    setInterval(() => App.checkMaintenance(), 10000);
     const tickClock = () => {
       const el = $('#live-clock');
       if (!el) return;
@@ -410,93 +410,7 @@
     }
   }
 
-  let maintEtaTimer = null;
-  function updateMaintEta(payload) {
-    if (maintEtaTimer) { clearInterval(maintEtaTimer); maintEtaTimer = null; }
-    const active = !!(payload && payload.maintenance);
-    let seconds = Number(payload && payload.eta_seconds || 0);
-    const render = () => {
-      const minutes = Math.ceil(seconds / 60);
-      const text = seconds > 60 ? '≈ ' + minutes + ' min restantes' : (seconds > 0 ? '≈ bientôt terminé' : '≈ en cours');
-      ['#maint-eta', '#maint-eta-lock', '#maint-eta-full'].forEach(sel => {
-        const el = $(sel);
-        if (!el) return;
-        if (!active) { el.classList.add('hidden'); return; }
-        el.textContent = text;
-        el.classList.remove('hidden');
-      });
-    };
-    render();
-    if (active && seconds > 0) {
-      maintEtaTimer = setInterval(() => {
-        seconds = Math.max(0, seconds - 1);
-        render();
-        if (seconds <= 0) { clearInterval(maintEtaTimer); maintEtaTimer = null; }
-      }, 1000);
-    }
-  }
-
-  // Le propriétaire conserve l'interface pendant la maintenance : seul le
-  // bandeau s'affiche pour lui, l'écran de fermeture reste réservé aux autres.
-  function isOwner() {
-    return state.devRole === 'owner' || localStorage.getItem('cr_owner') === '1' ||
-      !!(state.you && state.you.admin);
-  }
-  function applyMaintenance(payload) {
-    state.maintPayload = payload;
-    const active = !!(payload && payload.maintenance);
-    $('#maint-banner').classList.toggle('hidden', !active);
-    const locked = !!(active && payload.full && !isOwner());
-    $('#maintenance-full').classList.toggle('hidden', !locked);
-    document.body.classList.toggle('maintenance-lock', locked);
-    if (locked) {
-      // Les membres restent sur la messagerie pendant la maintenance.
-      setTimeout(() => {
-        go('online');
-        const chatTab = document.querySelector('.seg-btn[data-tab="chat"]');
-        if (chatTab) chatTab.click();
-      }, 0);
-    }
-    updateMaintEta(payload);
-    if (active) {
-      const message = payload.message || 'THE GOLDEN BEAST est en maintenance';
-      const name = 'THE GOLDEN BEAST';
-      if (message.toUpperCase().startsWith(name)) {
-        const display = name.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
-        setHTML($('#maint-text'), `<span class="script">${display}</span> <span class="maint-suffix">est en maintenance</span>`);
-      } else if ($('#maint-text').textContent !== message) {
-        $('#maint-text').textContent = message;
-      }
-    }
-  }
-  async function checkMaintenance() {
-    try {
-      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/maintenance', { cache: 'no-store' });
-      if (res.ok) applyMaintenance(await res.json());
-    } catch (e) { /* serveur indisponible : on garde l'état courant */ }
-  }
-  function retry() { location.reload(); }
-
-  /* ---------- Actualisation + quitter pour les membres ---------- */
-  async function refreshMaintenance() {
-    const btn = $('#btn-maint-refresh') || $('#btn-refresh');
-    if (btn) btn.classList.add('spinning');
-    try { await checkMaintenance(); } catch (e) {}
-    // Si la maintenance est terminée, on recharge pour afficher le site.
-    if (!(state.maintPayload && state.maintPayload.maintenance)) location.reload();
-    if (btn) btn.classList.remove('spinning');
-  }
-  function quitApp() {
-    const r = native('exit', {});
-    if (!r || r.error) {
-      try { window.close(); } catch (e) {}
-      toast("Fermez l'application depuis le lanceur si elle reste ouverte.");
-    }
-  }
-  const btnMaintQuit = $('#btn-maint-quit');
-  if (btnMaintQuit) btnMaintQuit.addEventListener('click', quitApp);
-  const btnMaintRefresh = $('#btn-maint-refresh');
-  if (btnMaintRefresh) btnMaintRefresh.addEventListener('click', refreshMaintenance);
+  /* ---------- Maintenance : voir js/maintenance.js ---------- */
 
   // Mise à jour visuelle : barre de progression 60 s puis rechargement.
   let updateTimer = null;
@@ -1409,7 +1323,7 @@
       state.level = state.you.level || 0;
       state.devRole = state.you.devRole || 'none';
       localStorage.setItem('cr_owner', state.devRole === 'owner' ? '1' : '0');
-      if (state.maintPayload && state.maintPayload.maintenance) applyMaintenance(state.maintPayload);
+      if (state.maintPayload && state.maintPayload.maintenance) App.applyMaintenance(state.maintPayload);
       updateDevButton();
       $('#dev-owner-tools').classList.toggle('hidden', state.devRole !== 'owner');
       $('#dev-guest-tools').classList.toggle('hidden', state.devRole !== 'guest');
@@ -2235,7 +2149,7 @@
       });
       $('#dev-task').value = '';
       toast('Temps ajouté : ' + minutes + ' min.');
-      checkMaintenance();
+      App.checkMaintenance();
     } catch (e) { toast(e.message); }
   });
   $('#dev-close').addEventListener('click', () => $('#dev-panel').classList.add('hidden'));
@@ -2541,8 +2455,7 @@
     state, $, $$, D, E, toast, esc, splitList, setHTML, native, serverBase,
     normalizeTag, rankLabel, fmtDuration, setProgress, showUpdateNotice,
     retry, go, refreshHome, fetchApi, doAnalyze, boot,
-    updateNet, applyTheme, applyMaintenance, checkMaintenance, updateMaintEta,
-    refreshMaintenance, quitApp, checkApkVersion, startUpdateRefresh, showUpdateCta
+    updateNet, applyTheme, checkApkVersion, startUpdateRefresh, showUpdateCta
   };
   document.addEventListener('DOMContentLoaded', boot);
 })();
