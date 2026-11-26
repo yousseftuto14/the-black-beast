@@ -45,3 +45,27 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Vérifier les deux serveurs (local et Render) à chaque session (règle 40), pas seulement le local.
 - Le `noticeId` doit changer à chaque publication, sinon le téléphone reste sur l'ancien contenu.
 - Le badge de la cloche ne doit jamais afficher 99 à cause de l'historique complet.
+
+### Suite — correction et déploiement (même session)
+
+**Correctifs appliqués**
+- `scripts/publish_release.py` : écrit maintenant un nouveau `noticeId` daté (`AAAA-MM-JJ-vX.Y.Z-bN`) à chaque publication.
+- `src/online/online_app.py` : ajout de `_bump_notice_id()`, appelé par `/api/notifications/clear`, `POST /api/developer/notes` et `DELETE /api/developer/notes`. Tout changement de message force désormais le rechargement des APK.
+- `mobile/www/js/app.js` : `showUpdateNotice(manifest, isNew)` — le badge ne compte plus que les nouveautés non vues (5 notes développeur + 3 notes de la version courante = 8 au lieu de 99) ; premier chargement considéré comme nouveau ; la cloche masque le badge quand on l'ouvre ; le toast « Nouveautés » s'affiche seulement s'il y a du nouveau.
+- `data/developer_notes.json` : titre et notes remplacés par « Mises à jour Android corrigées — v1.5.7 ».
+
+**Vérifications**
+- `node --check app.js` ✅, `python -m py_compile` sur les deux fichiers Python ✅, `python -m pytest -q` → **39 tests passés** ✅.
+- Sauvegarde `robocopy /MIR` vers `C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE` ✅ (code 1).
+- 15 fichiers synchronisés dans `deploy_ready`, commit `87ce150`, push `main` ✅.
+- Local : v1.5.7 / build 44, `noticeId` `2026-11-26-v1.5.7-b44` ✅.
+- Render : d'abord resté en 1.5.6, puis **v1.5.7 / build 44** avec le même `noticeId` après 15 s ✅.
+- `Render /mobile/js/app.js` contient bien `99+` et `showUpdateNotice(manifest, isNew)` ✅.
+- Simulation navigateur d'un Android non mis à jour (ancien `noticeId` forcé) : badge **8** (plus 99), barre dorée **58 s**, version **v1.5.7**, panneau « Nouveautés — 1.5.7 » ✅.
+- Aucune erreur console ✅.
+
+**Version déployée : 1.5.7 (build 44), versionCode 35.**
+
+**Non fait volontairement**
+- Pas de recompilation de l'APK : l'APK charge l'URL distante et se recharge tout seul grâce au nouveau `noticeId` (règle 4). Aucune réinstallation demandée à Youssef.
+- Pas de `POST /api/developer/notes` : les notes ont été déployées directement dans `deploy_ready/data/developer_notes.json`, donc l'API les lit déjà à jour.
