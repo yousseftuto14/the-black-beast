@@ -491,7 +491,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.4.6", "maintenance": False}
+            manifest = {"version": "1.4.8", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1447,7 +1447,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.4.6",
+            "version": "1.4.8",
         })
 
     @app.get("/api/admin/members")
@@ -1565,6 +1565,11 @@ def create_online_app() -> Any:
     @app.get("/privacy/<path:filename>")
     def privacy(filename: str = "index.html"):
         return send_from_directory(ROOT / "mobile" / "www" / "privacy", filename or "index.html")
+
+    @app.get("/mobile/iphone/")
+    @app.get("/mobile/iphone/<path:filename>")
+    def iphone_install(filename: str = "index.html"):
+        return send_from_directory(ROOT / "mobile" / "www" / "iphone", filename or "index.html")
 
     @app.get("/mobile/")
     @app.get("/mobile/<path:filename>")

@@ -1,13 +1,11 @@
 {
-  "version": "1.4.6",
-  "build": 33,
+  "version": "1.4.8",
+  "build": 35,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Version iPhone installable depuis Safari en PWA avec icone et ecran d'accueil",
-    "Mode hors ligne via service worker",
-    "Bouton etapes d'installation iPhone dans A propos"
+    "Route d'installation iPhone fonctionnelle avec QR code"
   ]
 }
