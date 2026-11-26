@@ -391,6 +391,11 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
 .up-menu { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .up-menu button { border: 1px solid var(--gold-2); border-radius: 9px; background: #fff; color: var(--gold); font-size: 10px; font-weight: 800; padding: 8px; cursor: pointer; }
 .up-actions .btn, .up-actions a { flex: 1; text-align: center; text-decoration: none; }
+.up-check { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.up-check .btn { flex: 0 0 auto; }
+.apk-check-result { font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.7); border: 1px solid var(--line); }
+.apk-check-result.ok { color: var(--green); border-color: var(--green); }
+.apk-check-result.warn { color: var(--red); border-color: var(--red); }
 .update-cta { border: 1.5px solid #d2342a; border-radius: 99px; background: #fff5f4; color: #b5261e; font-size: 10px; font-weight: 800; padding: 5px 10px; cursor: pointer; animation: update-pulse 1.8s ease-in-out infinite; white-space: nowrap; }
 .update-cta.hidden { display: none; }
 .update-cta::before { content: '●'; margin-right: 5px; color: #e23b4e; }

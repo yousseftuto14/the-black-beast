@@ -467,3 +467,25 @@ Reproduction du défaut : cellule 77,8 px → 84 px puis hauteur 90 px pour 84 p
 **Version publique** : **2.1.6 (build 84)**.
 
 **Compilation APK v2.1.6 réussie** : `android.useAndroidX=true`, AndroidX core 1.13.1, `buildFeatures.buildConfig=true`, import de `BuildConfig`. APK signé with clé officielle, `applicationId` et signature identiques à l'installé → mise à jour sur place, sans doublon. Déployé dans `deploy_ready/downloads/app.apk` (34 451 935 octets), commit `614621b`.
+
+---
+
+## 2026-11-26 — Session 2 (Build) — Bouton « Vérifier l'APK »
+
+### Actions effectuées
+- Ajout du bouton `🔍 Vérifier l'APK` dans le panneau de mise à jour (mobile/www/index.html), avec zone de résultat `#apk-check-result`.
+- CSS dédié (.up-check, .apk-check-result ok/warn) dans mobile/www/css/app.css.
+- Fonction checkApkVersion() dans mobile/www/js/app.js : lit la version native via AndroidBridge.getConfig() et la compare à /api/version (serveur), affiche ✅ si à jour ou ⚠️ si une mise à jour est disponible. Hors APK (navigateur) : affiche la version serveur.
+- Incrémentation version 2.1.6 → 2.1.7 (build 85, versionCode 76) via scripts/publish_release.py (noticeId régénéré).
+- Cache service worker mis à jour (lackbeast-v2.1.7).
+
+### Vérifications
+- 
+ode --check app.js ✅
+- python -m pytest -q → 39 tests ✅
+- python -m py_compile ✅
+- Synchronisation deploy_ready + push GitHub en cours.
+- Une seule sauvegarde obocopy /MIR à la fin.
+
+### Règle ajoutée
+- Règle 94 : bouton de vérification APK intégré au panneau de mise à jour ; compare la version installée (BuildConfig) à la version serveur ; affiche l'état en clair.

@@ -1,5 +1,7 @@
 package com.youssef.clashintel;
 
+import com.youssef.clashintel.BuildConfig;
+
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.app.Notification;

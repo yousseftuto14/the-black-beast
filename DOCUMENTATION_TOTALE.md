@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.1.6 (build 84).**
+> **Version courante : 2.1.7 (build 85).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -148,6 +148,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 92. **Sélection d'interface pour diagnostic** : le mode `?annotate=1` permet de glisser sur une zone ; le rapport (sélecteur, texte, position, dimensions) est automatiquement enregistré dans `localStorage.cr_annotation`, en plus d'être affiché et copiable. L'assistant peut ainsi lire précisément la zone signalée par Youssef et corriger uniquement cette partie, sans déplacer le reste. Cette méthode est à utiliser dès qu'un défaut de cadrage ou d'alignement est signalé.
 
 93. **Mise à jour APK native et stabilité de la grille** : le bouton « Mettre à jour » déclenche `DownloadManager` depuis l'application (plus d'ouverture dans Chrome), puis `installUpdate()` lance l'installation de l'APK téléchargé via `FileProvider`. Le numéro de version affiché par le pont natif vient de `BuildConfig.VERSION_NAME` : il change avec l'APK installé. Les cellules du deck utilisent `aspect-ratio:1`, `min-height:0`, `overflow:hidden`, image absolue et nom en surimpression : leur taille reste identique après chaque ajout de carte. Deux boutons compacts ▦/▤ permettent de choisir le format horizontal ou vertical.
+
+94. **Bouton de vérification APK** : le panneau de mise à jour contient un bouton « 🔍 Vérifier l'APK » qui compare la version installée (renvoyée par le pont natif `getConfig` / `BuildConfig.VERSION_NAME`) à la version serveur (`/api/version`). Résultat affiché en clair : ✅ si à jour, ⚠️ si une mise à jour est disponible (avec les deux versions). Hors APK (navigateur), la version serveur est affichée. Aucun élément fixe n'est déplacé.
 
 ## SOMMAIRE
 

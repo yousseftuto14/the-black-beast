@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.1.6', maintenance: false,
+      version: '2.1.7', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -471,6 +471,38 @@
   }
   const upDownload = $('#up-download');
   if (upDownload) upDownload.addEventListener('click', () => { startNativeUpdate(); });
+
+  /* ---------- Vérification APK vs serveur ---------- */
+  async function checkApkVersion() {
+    const res = $('#apk-check-result');
+    if (!res) return;
+    res.textContent = 'Vérification…';
+    res.className = 'apk-check-result';
+    const nativeCfg = native('getConfig') || {};
+    const nativeVer = nativeCfg.version || '—';
+    const nativeBuild = (typeof nativeCfg.build !== 'undefined') ? nativeCfg.build : '';
+    let serverVer = '—', serverBuild = '';
+    try {
+      const r = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
+      if (r.ok) {
+        const j = await r.json();
+        serverVer = j.version || serverVer;
+        serverBuild = (typeof j.build !== 'undefined') ? j.build : serverBuild;
+      }
+    } catch (e) { /* hors ligne */ }
+    const same = (nativeVer === serverVer) && (nativeBuild === '' || serverBuild === '' || nativeBuild === serverBuild);
+    const txt = same
+      ? `✅ APK à jour — v${nativeVer}${nativeBuild ? ' (build ' + nativeBuild + ')' : ''} = serveur`
+      : `⚠️ Mise à jour disponible — APK v${nativeVer}${nativeBuild ? ' (build ' + nativeBuild + ')' : ''} → serveur v${serverVer}${serverBuild ? ' (build ' + serverBuild + ')' : ''}`;
+    res.textContent = txt;
+    res.classList.add(same ? 'ok' : 'warn');
+    if (!window.AndroidBridge) {
+      res.textContent = 'ℹ️ Hors APK (navigateur) — version serveur v' + serverVer;
+      res.className = 'apk-check-result';
+    }
+  }
+  const btnCheckApk = $('#btn-check-apk');
+  if (btnCheckApk) btnCheckApk.addEventListener('click', checkApkVersion);
 
   const upNow = $('#up-now');
   if (upNow) upNow.addEventListener('click', () => {

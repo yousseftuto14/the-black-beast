@@ -699,5 +699,13 @@
       "Mise a jour APK native sans navigateur",
       "Grille du deck stable et compacte"
     ]
+  },
+  {
+    "version": "2.1.7",
+    "date": "2026-11-26",
+    "notes": [
+      "Nouveau bouton pour vérifier si votre application est à jour",
+      "Amélioration de la vérification de version"
+    ]
   }
 ]

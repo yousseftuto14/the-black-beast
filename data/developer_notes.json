@@ -1,8 +1,7 @@
 {
-  "title": "Mise à jour et affichage stable — v2.1.6",
+  "title": "Nouveau bouton pour vérifier si votre application est à jour",
   "notes": [
-    "La mise à jour se télécharge et s'installe depuis l'application, sans passer par le navigateur.",
-    "Les cartes sélectionnées gardent une taille fixe et un affichage net à chaque ajout.",
-    "Le format des cartes peut être choisi en horizontal ou en vertical."
+    "Nouveau bouton pour vérifier si votre application est à jour",
+    "Amélioration de la vérification de version"
   ]
 }
