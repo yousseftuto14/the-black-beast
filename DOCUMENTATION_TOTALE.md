@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.5.4 (build 41).**
+> **Version courante : 1.5.5 (build 42).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -49,6 +49,7 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 40. **Synchronisation des versions** : après chaque modification, vérifier que la même version est renvoyée partout : `mobile/www/version.json`, `http://127.0.0.1:5001/api/version`, `https://the-black-beast.onrender.com/api/version`, APK et `deploy_ready`. Le service worker doit utiliser le réseau en priorité pour `/api/version`, `version.json` et l'accueil, avec un nom de cache changé à chaque version par `scripts/publish_release.py`. Si un appareil affiche une ancienne version, c'est un cache du service worker : un rechargement corrige.
 41. **Thèmes personnels** : dans « À propos », cinq thèmes (ciel, nuit, bleu, rouge, vert) sont disponibles gratuitement pour tous les membres. Le choix est stocké dans `localStorage` (`cr_theme`) et s'applique uniquement sur l'appareil du membre, jamais chez les autres.
 42. **Suivi du travail en temps réel — développeur uniquement** : dans le mode développeur, la section « État du travail » affiche la version du site, celle du fichier, le dernier changement et un bouton « Vérifier la synchronisation ». Ces informations ne sont accessibles qu'au propriétaire.
+43. **Anti-cache strict** : le service worker utilise le réseau en priorité pour **toutes** les requêtes du site (API, HTML, JS, CSS, version.json, images). Le cache ne sert que hors ligne. Cela évite qu'un téléphone ou un PC affiche une ancienne version alors que Render est à jour.
 
 ## SOMMAIRE
 

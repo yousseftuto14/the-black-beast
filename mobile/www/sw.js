@@ -1,5 +1,5 @@
 /* Service worker de The Black Beast : installation iPhone/Android et mode hors ligne. */
-const CACHE = 'blackbeast-v1.5.4';
+const CACHE = 'blackbeast-v1.5.5';
 const SHELL = [
   '/mobile/',
   '/mobile/index.html',
@@ -30,32 +30,15 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') ||
-      url.pathname.endsWith('/version.json') ||
-      url.pathname.endsWith('/mobile/') ||
-      url.pathname.endsWith('/index.html')) {
-    // Réseau prioritaire : la version affichée doit toujours être la plus récente.
-    event.respondWith(
-      fetch(event.request).then(response => {
-        if (response && response.status === 200) {
-          const copy = response.clone();
-          caches.open(CACHE).then(c => c.put(event.request, copy));
-        }
-        return response;
-      }).catch(() => caches.match(event.request))
-    );
-    return;
-  }
+  // Réseau prioritaire pour TOUT : aucun écran ni fichier périmé ne doit
+  // rester affiché sur le téléphone ou le PC. Le cache sert uniquement hors ligne.
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      const network = fetch(event.request).then(response => {
-        if (response && response.status === 200) {
-          const copy = response.clone();
-          caches.open(CACHE).then(c => c.put(event.request, copy));
-        }
-        return response;
-      }).catch(() => cached);
-      return cached || network;
-    })
+    fetch(event.request).then(response => {
+      if (response && response.status === 200) {
+        const copy = response.clone();
+        caches.open(CACHE).then(c => c.put(event.request, copy));
+      }
+      return response;
+    }).catch(() => caches.match(event.request))
   );
 });
