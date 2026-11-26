@@ -626,3 +626,13 @@ mobile/www/js/
 - Mise a jour de boot() pour appeler App.refreshHome().
 - index.html charge home.js entre maintenance.js et decks.js.
 - Verification : node --check OK sur tous les fichiers, 39 tests OK, quality_check SAIN, boot_check SAIN.
+
+---
+
+## 2026-11-26 — Session 12 (Build) — Correction blocage initialisation
+
+Probleme : l'application restait bloquee sur Initialisation du moteur apres le refactor. Cause : le core (app.js) referencait App.applyMaintenance etc. mais App n'etait pas defini comme variable locale (seul window.App l'etait). Resultat : ReferenceError non capture, boot() echouait, splash jamais masque.
+
+Correction : remplacement de toutes les references App.xxx par window.App.xxx dans app.js. Ajout d'un try/catch dans le handler DOMContentLoaded pour masquer le splash et afficher l'erreur en cas d'echec.
+
+Verification : node --check OK, 39 tests OK, quality_check SAIN, boot_check SAIN.
