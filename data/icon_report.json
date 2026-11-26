@@ -1,0 +1,31 @@
+{
+  "at": "2026-11-26 18:41:12",
+  "ok": true,
+  "checks": [
+    {
+      "name": "Images présentes",
+      "ok": true,
+      "detail": "186 icônes, 0 manquantes"
+    },
+    {
+      "name": "Noms français",
+      "ok": true,
+      "detail": "123 noms, 0 vides"
+    },
+    {
+      "name": "Préchargement service worker",
+      "ok": true,
+      "detail": "sw-icons.js + importScripts + concat"
+    },
+    {
+      "name": "Cadrage des icônes",
+      "ok": true,
+      "detail": "contain + aspect-ratio"
+    },
+    {
+      "name": "Noms affichés partout",
+      "ok": true,
+      "detail": "frName() + cell-name"
+    }
+  ]
+}

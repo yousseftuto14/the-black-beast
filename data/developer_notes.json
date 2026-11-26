@@ -1,8 +1,8 @@
 {
-  "title": "Suppression definitive des tournois d exemple",
+  "title": "Controle et recadrage automatique des icones",
   "notes": [
-    "Suppression definitive des tournois d exemple",
-    "Messagerie style WhatsApp et actions developpeur",
-    "Analyse 4x4 et interface stable"
+    "Controle et recadrage automatique des icones",
+    "Prechargement complet des images du jeu",
+    "Bouton mise a jour avec point rouge chez les membres"
   ]
 }

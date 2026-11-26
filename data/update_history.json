@@ -651,5 +651,14 @@
       "Messagerie style WhatsApp et actions developpeur",
       "Analyse 4x4 et interface stable"
     ]
+  },
+  {
+    "version": "2.1.0",
+    "date": "2026-11-26",
+    "notes": [
+      "Controle et recadrage automatique des icones",
+      "Prechargement complet des images du jeu",
+      "Bouton mise a jour avec point rouge chez les membres"
+    ]
   }
 ]

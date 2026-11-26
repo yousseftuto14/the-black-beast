@@ -30,6 +30,10 @@ Cette règle s'applique à **chaque demande de Youssef**, y compris les signalem
 - Vérifier par simulation avec `robocopy ... /L` que source et sauvegarde sont identiques.
 - Réponse fluide et concrète : modifications/réparations, synchronisation local/Render, sauvegarde Bureau, page personnelle ouverte.
 
+## Icônes et mises à jour visibles
+
+Exécuter `python scripts/icon_check.py` après chaque modification d'icônes ; `scripts/generate_icon_preload.py` régénère le préchargement des 186 images dans le service worker. Toute icône reste cadrée (contain, 1/1) avec son nom français. Le bouton « ● Mise à jour » signale les nouvelles versions chez les membres sans bloquer l'usage de l'application.
+
 ## Immobilisme de l'interface
 
 Aucun élément déjà en place ne bouge lors de l'ouverture du mode développeur ou d'une mise à jour : panneau fixe, pas de transition de mise en page, place de la barre de défilement réservée. Seule la zone expressément demandée peut changer.

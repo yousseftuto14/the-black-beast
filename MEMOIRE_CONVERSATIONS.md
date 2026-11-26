@@ -419,3 +419,10 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Causes identifiées** : le tournoi d'exemple revenait car `data/tournament_seeded.json` manquait dans `deploy_ready` et le code réinsérait l'exemple à chaque démarrage ; l'interface bougeait à l'ouverture du mode développeur faute de `scrollbar-gutter: stable` et de `contain: layout paint`.
 **Actions** : suppression du réensemencement et endpoint de purge des exemples ; messagerie style WhatsApp alignée à droite avec horodatage, actions développeur Masquer/Supprimer et bouton « Remonter » ; robot guide réduit à 32 px ; analyse du tag avec noms réels des adversaires et grille 4×4 animée ; calligraphie de bienvenue et avatar stylisé (génération d'image échouée : identifiant non valide — avatar existant stylisé par CSS) ; script `scripts/boot_check.py` et rapport `data/boot_report.json` ; stabilité de l'interface (règle 84).
 **Version publique** : **2.0.9 (build 78)**.
+
+
+### Suite — contrôle des icônes et indicateur de mise à jour (même session)
+
+**Analyse des MD** : 5 fichiers Markdown actifs ; anomalie trouvée (règle 75 dupliquée) et corrigée ; outils manquants identifiés (contrôle d'icônes, préchargement, bouton de mise à jour visible).
+**Actions** : `scripts/icon_check.py` + `data/icon_report.json`, `scripts/generate_icon_preload.py` + `sw-icons.js` (186 icônes préchargées dans le service worker), règles CSS de recadrage verrouillé, bouton « ● Mise à jour » avec point rouge pulsant chez les membres. Règle 85 ajoutée et règle permanente mise à jour.
+**Version publique** : **2.1.0 (build 79)**.

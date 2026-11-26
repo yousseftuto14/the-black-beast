@@ -1,5 +1,6 @@
 /* Service worker de The Golden Beast : installation iPhone/Android et mode hors ligne. */
-const CACHE = 'blackbeast-v2.0.9';
+importScripts('./sw-icons.js');
+const CACHE = 'blackbeast-v2.1.0';
 const SHELL = [
   '/mobile/',
   '/mobile/index.html',
@@ -17,7 +18,7 @@ const SHELL = [
   '/mobile/assets/icon-192.png',
   '/mobile/assets/icon-512.png',
   '/mobile/version.json'
-];
+].concat(ICON_SHELL);
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

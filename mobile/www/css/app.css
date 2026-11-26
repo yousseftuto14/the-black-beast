@@ -373,6 +373,10 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
   animation: golden-shine 8s ease-in-out infinite;
 }
 @keyframes golden-shine { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+.update-cta { border: 1.5px solid #d2342a; border-radius: 99px; background: #fff5f4; color: #b5261e; font-size: 10px; font-weight: 800; padding: 5px 10px; cursor: pointer; animation: update-pulse 1.8s ease-in-out infinite; white-space: nowrap; }
+.update-cta.hidden { display: none; }
+.update-cta::before { content: '●'; margin-right: 5px; color: #e23b4e; }
+@keyframes update-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(226,59,78,.35); } 50% { box-shadow: 0 0 0 5px rgba(226,59,78,0); } }
 .sound-button { border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); color: var(--gold); border-radius: 99px; padding: 3px 8px; font-size: 12px; cursor: pointer; line-height: 1; }
 .sound-button.off { opacity: .45; }
 .sound-panel { position: absolute; right: 10px; top: 60px; z-index: 60; width: 250px; padding: 12px 14px;
@@ -579,6 +583,10 @@ select option { background: #ffffff; color: var(--text); }
 .strat-icons img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border-radius: 5px; background: #fff; }
 .strat-deck-actions { display: flex; flex-direction: column; gap: 4px; margin-top: 7px; }
 .strat-deck-actions a, .strat-deck-actions button { display: block; border: 1px solid var(--gold-2); border-radius: 7px; background: #fff; color: var(--gold); font-size: 8px; font-weight: 800; padding: 5px 3px; text-decoration: none; cursor: pointer; }
+/* Recadrage automatique et verrouillé de toutes les icônes de cartes. */
+img[src*="assets/cards/"] { object-fit: contain !important; aspect-ratio: 1 / 1; max-width: 100%; height: auto; image-rendering: auto; }
+.pick-card img, .deck-cell img, .wiz-tile img, .auto-card img, .strat-icon img,
+.dc img, .battle-icon img, .compare-card img, .swap-list img { object-fit: contain !important; }
 .strat-icon { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .strat-icon img { width: 100%; aspect-ratio: 1/1; object-fit: contain; background: #fff; border-radius: 4px; }
 .strat-icon span { display: block; width: 100%; font-size: 7px; line-height: 1.1; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

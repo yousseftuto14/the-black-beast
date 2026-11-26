@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.0.9', maintenance: false,
+      version: '2.1.0', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -149,7 +149,7 @@
         localStorage.setItem('cr_seen_version', live0);
         localStorage.setItem('cr_seen_notice', notice0);
         showUpdateNotice(manifest, changed);
-        if (changed) startUpdateRefresh();
+        if (changed) { showUpdateCta(); startUpdateRefresh(); }
       }
     } catch (e) { /* on garde l'URL connue */ }
 
@@ -266,6 +266,7 @@
           localStorage.setItem('cr_seen_version', live);
           localStorage.setItem('cr_seen_notice', noticeId);
           showUpdateNotice(manifest, true);
+          showUpdateCta();
           startUpdateRefresh();
         }
       } catch (e) { /* hors ligne : on garde la version courante */ }
@@ -287,6 +288,7 @@
           localStorage.setItem('cr_seen_version', live);
           localStorage.setItem('cr_seen_notice', notice);
           showUpdateNotice(manifest, true);
+          showUpdateCta();
           startUpdateRefresh();
         }
       } catch (e) { /* hors ligne : le prochain contrôle réessaiera */ }
@@ -435,6 +437,15 @@
 
   // Mise à jour visuelle : barre de progression 60 s puis rechargement.
   let updateTimer = null;
+  function showUpdateCta() {
+    const cta = $('#btn-update-cta');
+    if (cta) cta.classList.remove('hidden');
+  }
+  const updateCta = $('#btn-update-cta');
+  if (updateCta) updateCta.addEventListener('click', () => {
+    startUpdateRefresh();
+    toast('Mise à jour en cours…');
+  });
   function startUpdateRefresh() {
     if (updateTimer) return;
     const box = $('#update-progress'), bar = $('#update-bar'), label = $('#update-countdown');
@@ -1524,6 +1535,7 @@
         localStorage.setItem('cr_seen_version', live);
         localStorage.setItem('cr_seen_notice', notice);
         showUpdateNotice(manifest, true);
+        showUpdateCta();
         startUpdateRefresh();
         toast('Mise à jour en cours…');
       } else {

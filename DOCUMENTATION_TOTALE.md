@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.0.9 (build 78).**
+> **Version courante : 2.1.0 (build 79).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -114,7 +114,6 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 
 75. **Commandes totales dans la console admin** : un panneau « 🛡️ Commandes totales » regroupe tous les pouvoirs du développeur sur la messagerie : supprimer un message par son ID (`POST /api/online/admin/delete`), supprimer **tous** les messages avec confirmation explicite (`POST /api/online/admin/delete-all`) et archiver tous les messages (`POST /api/online/admin/archive-all`). Toutes ces actions exigent le grade 5 ou le jeton développeur. La console affiche le résultat de chaque commande et des raccourcis vers la gestion des membres, des messages et de la maintenance. Aucune suppression ne se fait sans confirmation.
 
-75. **Commandes totales dans la console admin** : un panneau « 🛡️ Commandes totales » regroupe tous les pouvoirs du développeur sur la messagerie : supprimer un message par son ID (`POST /api/online/admin/delete`), supprimer **tous** les messages avec confirmation explicite (`POST /api/online/admin/delete-all`) et archiver tous les messages (`POST /api/online/admin/archive-all`). Toutes ces actions exigent le grade 5 ou le jeton développeur. Aucune suppression ne se fait sans confirmation.
 
 76. **Présentation professionnelle des decks générés** : le bouton génère **9 decks** modifiables. Chaque deck est une carte dorée avec en-tête (rang, nom, élixir moyen, note /100, bouton ✕ de suppression), grille de 8 cartes en 4 × 2 (image pleine, pastille d'élixir, **nom français complet**), mini-courbe d'élixir, plan de jeu en une phrase et détails repliables. Cliquer sur une carte ouvre un sélecteur avec recherche pour la **remplacer** ; la suppression d'un deck est immédiate. Les noms français viennent de l'API officielle Clash Royale (`locale=fr`, script `scripts/refresh_french.py`, `js/french.js`) avec repli sur la base du nom. Actions : ouverture dans Clash Royale, copie du lien et QR code recalculés après modification.
 
@@ -133,6 +132,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 83. **Contrôle de démarrage et stabilité des 9 decks** : `scripts/boot_check.py` vérifie à la demande (et au démarrage) la syntaxe Python, les tests, la cohérence version/build local–Render, l'état de `deploy_ready` et la synchronisation de la sauvegarde Bureau, puis écrit `data/boot_report.json`. Il est non destructif et ne touche ni aux secrets ni aux paquets. Les panneaux « Nouveautés » et l'annonce de mise à jour se ferment automatiquement lors de la navigation pour ne jamais masquer les decks générés. La grille des 9 decks utilise `minmax(0,1fr)` et des cellules `min-width:0` : cartes entières, noms français, pastilles d'élixir, suppression et actions alignés, sans débordement ni déchirure. Les éléments déjà fixes ne bougent pas.
 
 84. **Immobilisme de l'interface** : l'ouverture/fermeture du mode développeur ne doit jamais déplacer, redimensionner ni réaligner une zone existante (en-tête, cartes, grilles, sections, navigation, messagerie). Le panneau est `position: fixed`, sans transition de mise en page, avec `contain: layout paint`, et `scrollbar-gutter: stable` réserve la place de la barre de défilement pour éviter tout saut horizontal. Seule la zone explicitement demandée peut changer.
+
+85. **Icônes : contrôle, recadrage et préchargement** : `scripts/icon_check.py` vérifie la présence de chaque image de `assets/cards`, les noms français, le préchargement et les règles de cadrage, puis écrit `data/icon_report.json`. `scripts/generate_icon_preload.py` génère `sw-icons.js` avec les 186 icônes et les ajoute au cache du service worker : aucune image n'est téléchargée à l'écran. Toutes les icônes utilisent `object-fit: contain`, `aspect-ratio: 1/1` et `max-width: 100%`, avec nom français visible et style doré The Golden Beast. Aucun élément déjà fixe ne bouge. Un bouton « ● Mise à jour » avec point rouge pulsant s'affiche chez les membres dès qu'une nouvelle version est détectée ; l'application reste utilisable si le membre ne clique pas, et le clic applique proprement la mise à jour.
 
 ## SOMMAIRE
 
