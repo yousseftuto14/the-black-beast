@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.9.5', maintenance: false,
+      version: '1.9.6', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -792,12 +792,14 @@
       const cards = Object.keys(chosen).map(k => chosen[k]);
       const avg = cards.reduce((s, c) => s + c.elixir, 0) / cards.length;
       const pairs = E.synergyPairs(cards.map(c => c.key));
+      const STRATS = ['Beatdown', 'Cycle rapide', 'Contrôle', 'Siège', 'Bridge spam', 'Miner chip'];
       const arch = wc.archs[0] || 'control';
+      const strat = STRATS[(wi + state.wizSeed) % STRATS.length];
       return {
-        name: E.archLabel(arch) + ' · ' + wc.name,
+        name: strat + ' · ' + wc.name,
         cards: cards.map(c => ({ key: c.key, name: c.name })),
         avg, score: Math.max(40, Math.min(99, 62 + pairs.length * 6 + (avg >= 2.8 && avg <= 3.8 ? 12 : 0))),
-        plan: E.archLabel(arch) + ' avec ' + wc.name + ' comme win condition. Défendez à bas coût, conservez vos sorts pour dégager les défenseurs, puis relancez ' + wc.name + '.'
+        plan: strat + ' avec ' + wc.name + ' comme win condition. Défendez à bas coût, conservez vos sorts pour dégager les défenseurs, puis relancez ' + wc.name + '.'
       };
     });
     state.wizardIndex = 0;

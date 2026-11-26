@@ -537,5 +537,12 @@
     "notes": [
       "Trois archetypes reellement differents dans le generateur"
     ]
+  },
+  {
+    "version": "1.9.6",
+    "date": "2026-11-26",
+    "notes": [
+      "Strategies affichees reellement differentes par suggestion"
+    ]
   }
 ]

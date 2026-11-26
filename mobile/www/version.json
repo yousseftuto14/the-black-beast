@@ -1,11 +1,11 @@
 {
-  "version": "1.9.5",
-  "build": 64,
+  "version": "1.9.6",
+  "build": 65,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Trois archetypes reellement differents dans le generateur"
+    "Strategies affichees reellement differentes par suggestion"
   ]
 }
