@@ -1,7 +1,7 @@
 {
-  "title": "Refactor : extraction du module Maintenance en fichier séparé",
+  "title": "Refactor : extraction du module Accueil en fichier séparé",
   "notes": [
-    "Refactor : extraction du module Maintenance en fichier séparé",
-    "Amélioration de l'architecture"
+    "Refactor : extraction du module Accueil en fichier séparé",
+    "Amélioration de la maintenabilité"
   ]
 }

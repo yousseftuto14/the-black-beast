@@ -207,7 +207,7 @@
       }).catch(() => paintMemberSession());
     } else paintMemberSession();
     renderLiveJoins();
-    refreshHome();
+    App.refreshHome();
     state.locked = new Set(splitList($('#lock-input').value));
     state.excluded = new Set(splitList($('#exclude-input').value));
     if (window.App && window.App.Decks) {
@@ -627,33 +627,7 @@
   }
   $$('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
 
-  /* ---------- Accueil ---------- */
-  function refreshHome() {
-    const p = D.player || {};
-    const b = E.analyzeBattles(D.battles || []);
-    const show = !!state.analyzedTag;
-    $('#home-trophies').textContent = show ? (p.trophies || 0).toLocaleString('fr-FR') : '—';
-    $('#home-winrate').textContent = show && b.total ? Math.round(b.winrate) + '%' : '—';
-    $('#home-cards').textContent = show ? (p.cards || []).length : '—';
-    if (!show) {
-      $('#meta-list').innerHTML = '<div class="card"><small>Analysez un tag pour afficher ses statistiques. Aucun compte n’est affiché par défaut.</small></div>';
-      return;
-    }
-    const meta = b.matchups.length ? b.matchups : [
-      { name: 'Hog Cycle', seen: 6, answers: ['Cannon', 'Musketeer'] },
-      { name: 'Golem Beatdown', seen: 5, answers: ['Inferno Tower', 'Bats'] },
-      { name: 'Miner Chip', seen: 4, answers: ['Barbarians', 'Valkyrie'] }
-    ];
-    const max = Math.max.apply(null, meta.map(m => m.seen)) || 1;
-    $('#meta-list').innerHTML = meta.slice(0, 3).map((m, i) => `
-      <div class="meta-item">
-        <div class="meta-rank">${i + 1}</div>
-        <div class="meta-info"><b>${esc((window.CR_FR || {})[m.key] || m.name)}</b><small>${m.seen} rencontre(s) · réponses : ${esc((m.answers || []).join(', ') || 'défense ciblée')}</small>
-          <div class="meta-bar"><span style="width:${Math.round(100 * m.seen / max)}%"></span></div>
-        </div>
-      </div>`).join('');
-  }
-
+  /* ---------- Accueil : voir js/home.js ---------- */
   /* ---------- Analyse ---------- */
   async function fetchApi(path) {
     // Le proxy du serveur communauté détient le token : aucun secret dans l'APK.
@@ -2454,7 +2428,7 @@
   window.App = {
     state, $, $$, D, E, toast, esc, splitList, setHTML, native, serverBase,
     normalizeTag, rankLabel, fmtDuration, setProgress, showUpdateNotice,
-    retry, go, refreshHome, fetchApi, doAnalyze, boot,
+    retry, go, fetchApi, doAnalyze, boot,
     updateNet, applyTheme, checkApkVersion, startUpdateRefresh, showUpdateCta
   };
   document.addEventListener('DOMContentLoaded', boot);

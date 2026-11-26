@@ -1,6 +1,6 @@
 {
-  "tache": "Refactor : extraction du module Maintenance v2.1.12",
-  "detail": "Le module Maintenance (bandeau, écran, ETA, Actualiser, Quitter) a été extrait dans mobile/www/js/maintenance.js. Le core expose window.App. Pattern établi pour les futurs modules.",
+  "tache": "Refactor : extraction du module Accueil v2.1.12",
+  "detail": "Le module Accueil a été extrait dans mobile/www/js/home.js. Le core expose window.App. Pattern établi pour les futurs modules.",
   "statut": "terminé",
   "date": "2026-11-26"
 }

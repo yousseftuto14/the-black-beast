@@ -615,3 +615,14 @@ mobile/www/js/
   arena.js             - a extraire
   online.js            - a extraire
   about.js             - a extraire
+
+---
+
+## 2026-11-26 — Session 11 (Build) — Refactor : extraction du module Accueil v2.1.12
+
+### Actions effectuees
+- Creation de mobile/www/js/home.js contenant : refreshHome, cablage du bouton meta-info.
+- Suppression du bloc Accueil de app.js (remplace par un commentaire de reference).
+- Mise a jour de boot() pour appeler App.refreshHome().
+- index.html charge home.js entre maintenance.js et decks.js.
+- Verification : node --check OK sur tous les fichiers, 39 tests OK, quality_check SAIN, boot_check SAIN.
