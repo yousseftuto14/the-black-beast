@@ -1,13 +1,13 @@
 {
-  "title": "Tout est à jour — The Black Beast v1.4.0",
+  "title": "Tout est synchronisé — v1.5.6",
   "notes": [
-    "L'application est maintenant en ligne dans sa dernière version : v1.4.0.",
-    "Notifications système : vous êtes averti des nouveaux messages du clan même lorsque l'application est en arrière-plan.",
-    "Mode hors ligne amélioré : l'application s'ouvre avec les données enregistrées si vous n'avez pas de réseau, avec un bouton pour revenir en ligne.",
-    "Espace développeur réorganisé, entièrement en français et plus lisible : messages, maintenance, temps estimé, autorisations des chefs et sécurité.",
-    "Le développeur décide individuellement des autorisations des chefs pour envoyer un fichier ou une note vocale.",
-    "La maintenance est automatique pendant le travail du développeur et s'éteint après une période d'inactivité.",
-    "Une politique de confidentialité est disponible dans l'onglet À propos.",
-    "Les mises à jour de l'interface arrivent automatiquement sur votre application installée, sans réinstaller."
+    "Bienvenue dans la version 1.5.5 : tout est synchronisé en temps réel.",
+    "Le titre et le sous-titre Clash Royale API sont correctement centrés, même sur téléphone.",
+    "Le badge de notifications est maintenant bien intégré dans la cloche.",
+    "Le cache du navigateur ne peut plus afficher une ancienne version : le site est toujours à jour.",
+    "Dans votre mode développeur, la section État du travail affiche la version du site et du fichier en direct.",
+    "Les QR codes Android et iPhone sont directement dans À propos, avec téléchargement de l APK.",
+    "Les thèmes personnels ciel, nuit, bleu, rouge et vert sont disponibles gratuitement.",
+    "Les applications déjà installées se mettent à jour automatiquement après 60 secondes."
   ]
 }
