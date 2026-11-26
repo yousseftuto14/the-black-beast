@@ -199,5 +199,25 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Action** : bouton 🔄 `#btn-refresh` dans l'en-tête (`index.html`), style avec rotation (`app.css`), fonction `refreshNow()` dans `app.js` — vérifie `/api/version`, lance la mise à jour si nécessaire, sinon rafraîchit messagerie/présence et affiche « Tout est à jour ». Règle 59 ajoutée à la MD.
 **Version publique** : **1.8.1 (build 51)**.
 
+### Suite — grille de deck carrée (même session)
+
+**Demande** : le deck ne doit pas être une longue barre mais des carrés, comme dans Clash Royale, avec 8 cases.
+**Actions** : `renderDeckBuilder()` affiche maintenant 8 cases carrées (4 × 2) avec image de carte, numéro et code ; les cases vides sont en pointillés ; clic sur une case remplie = retrait. CSS `.deck-builder` en grille et `.deck-cell` remplacent les anciennes barres. Règle 57 mise à jour.
+**Version publique** : **1.8.2 (build 52)**.
+
+### Suite — assistant flottant et grille carrée (même session)
+
+**Demandes** : deck en 8 cases carrées comme Clash Royale (fait) ; petit robot à droite doit être utile et bien travaillé, avec fermeture en cliquant n'importe où dans la page.
+**Actions**
+- `index.html` : panneau du robot enrichi d'un bloc « À propos — ce que je peux faire pour vous » et de 4 boutons rapides (Analyser, Decks, Tournois, À propos).
+- `app.css` : style `.bot-about` et `.bot-quick`, en-tête retravaillé.
+- `app.js` : navigation rapide depuis l'assistant + fermeture au clic hors panneau (le ✕ reste).
+- Règle 60 ajoutée à la MD.
+
+### Suite — courbe d'élixir expliquée et optimisée (même session)
+
+**Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.
+**Actions** : `renderDeckBuilder()` compte les cartes légères (1-2), le cœur (3-4) et les lourdes (5+), affiche une légende et une explication automatique adaptée (manque de cycle, excès de lourdes, coût moyen trop haut/bas), ajoutée aux conseils. CSS `.curve-legend` et `.curve-note`. Règle 57 mise à jour.
+
 **En attente**
 - Youssef a aussi évoqué des comptes membres avec mot de passe et une liste des membres en ligne avec date/heure de connexion. À clarifier avant implémentation (sécurité, règle 8 « pseudo seulement », portée admin ou publique).

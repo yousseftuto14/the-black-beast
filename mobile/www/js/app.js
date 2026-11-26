@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.8.1', maintenance: false,
+      version: '1.8.2', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -607,14 +607,14 @@
     const box = $('#deck-builder'), out = $('#deck-analysis');
     if (!box || !out) return;
     const cards = state.deckBuild.map(deckCardInfo);
-    box.innerHTML = cards.length ? cards.map((c, i) => `
-      <div class="deck-slot" data-k="${esc(c.k)}" title="Retirer ${esc(c.label)}">
-        <span class="deck-index">${i + 1}</span>
-        <img src="assets/cards/${c.k}.png" alt="" onerror="this.style.display='none'">
-        <div class="deck-slot-info"><b>${esc(c.label)}</b><small>${esc(c.code)} · ${c.elixir} el · ${esc(c.rarity || '—')}</small></div>
-        <span class="deck-remove">✕</span>
-      </div>`).join('')
-      : '<div class="deck-empty">Cliquez sur <b>Construire</b>, puis sur les cartes à assembler.</div>';
+    const slots = [];
+    for (let i = 0; i < 8; i++) slots.push(cards[i] || null);
+    box.innerHTML = slots.map((c, i) => c ? `
+      <div class="deck-cell" data-k="${esc(c.k)}" title="${esc(c.label)} — ${esc(c.code)} — cliquer pour retirer">
+        <img src="assets/cards/${c.k}.png" alt="${esc(c.label)}" onerror="this.style.display='none'">
+        <span class="cell-num">${i + 1}</span>
+        <span class="cell-code">${esc(c.code)}</span>
+      </div>` : `<div class="deck-cell empty" title="Case ${i + 1} vide"><span>${i + 1}</span></div>`).join('');
 
     if (!cards.length) { out.innerHTML = ''; return; }
     if (cards.length === 1) {
@@ -657,12 +657,29 @@
       return `<div class="curve-col"><i style="height:${Math.min(100, count * 30)}%"></i><small>${n}</small></div>`;
     }).join('');
 
+    const cheap = cards.filter(c => c.elixir <= 2).length;
+    const mid = cards.filter(c => c.elixir >= 3 && c.elixir <= 4).length;
+    const heavy = cards.filter(c => c.elixir >= 5).length;
+    const ideal = avg >= 2.8 && avg <= 3.6 && cheap >= 2 && heavy <= 2;
+    const curveNote = ideal
+      ? 'Courbe idéale : assez de cartes légères pour tourner vite, avec un haut de courbe maîtrisé.'
+      : cheap < 2
+        ? 'Il manque des cartes à 1-2 élixir : ajoutez-en deux pour accélérer le cycle et défendre les petits pushes.'
+        : heavy > 2
+          ? 'Trop de cartes lourdes (5+ élixir) : retirez-en une pour éviter les moments de vide.'
+          : avg > 3.6
+            ? 'Coût moyen élevé : visez 3,0 à 3,5 élixir pour un deck fluide et réactif.'
+            : 'Coût moyen bas : ajoutez une carte lourde pour conclure vos attaques.';
+    advice.push(curveNote);
+
     out.innerHTML = `
       <div class="deck-score"><span class="ds-grade grade-${grade}">${grade}</span>
         <div><b>Équilibre ${score >= 72 ? 'excellent' : score >= 58 ? 'bon' : 'à renforcer'} — ${score}/100</b><br>
         <small>${cards.length} cartes · ${avg.toFixed(2)} élixir en moyenne · ${attack} attaque / ${defense} défense</small></div></div>
       <div class="section-title">SYNERGIES</div>${syn}
       <div class="section-title">COURBE D'ÉLIXIR</div><div class="deck-curve">${curve}</div>
+      <div class="curve-legend"><span>${cheap} légères (1-2)</span><span>${mid} cœur (3-4)</span><span>${heavy} lourdes (5+)</span></div>
+      <div class="curve-note">${esc(curveNote)}</div>
       <div class="section-title">POUR UN ÉQUILIBRE PARFAIT</div>
       ${advice.map(a => `<div class="advice"><i>✦</i>${esc(a)}</div>`).join('')}`;
   }
@@ -754,7 +771,7 @@
     renderDeckBuilder();
   }));
   $('#deck-builder').addEventListener('click', e => {
-    const slot = e.target.closest('.deck-slot');
+    const slot = e.target.closest('.deck-cell[data-k]');
     if (!slot) return;
     const at = state.deckBuild.indexOf(slot.dataset.k);
     if (at >= 0) state.deckBuild.splice(at, 1);
@@ -1915,6 +1932,19 @@
     }
   });
   $('#bot-close').addEventListener('click', () => $('#bot-panel').classList.add('hidden'));
+
+  /* Navigation rapide depuis l'assistant, et fermeture en cliquant ailleurs. */
+  $$('[data-bot-go]').forEach(btn => btn.addEventListener('click', () => {
+    const nav = $$('[data-go]').find(b => b.dataset.go === btn.dataset.botGo);
+    if (nav) nav.click();
+    $('#bot-panel').classList.add('hidden');
+  }));
+  document.addEventListener('click', (e) => {
+    const panel = $('#bot-panel');
+    if (!panel || panel.classList.contains('hidden')) return;
+    if (panel.contains(e.target) || e.target.closest('#bot-fab')) return;
+    panel.classList.add('hidden');
+  });
   $('#bot-send').addEventListener('click', async () => {
     const command = $('#bot-input').value.trim();
     if (!command) return;

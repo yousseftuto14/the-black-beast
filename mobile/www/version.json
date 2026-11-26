@@ -1,13 +1,13 @@
 {
-  "version": "1.8.1",
-  "build": 51,
+  "version": "1.8.2",
+  "build": 52,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Option d actualisation en temps reel pour les membres",
-    "Comptes membres et connectes horodates",
-    "Notes professionnelles et explicites"
+    "Grille de deck en 8 cases carrees",
+    "Cartes cliquees rangees comme dans Clash Royale",
+    "Actualisation et comptes membres inchanges"
   ]
 }

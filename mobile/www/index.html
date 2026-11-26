@@ -591,7 +591,17 @@
 
   <button id="bot-fab" class="bot-fab" title="Guide THE BLACK BEAST">🤖</button>
   <div id="bot-panel" class="bot-panel hidden">
-    <div class="bot-head">THE BLACK BEAST GUIDE <button id="bot-close">✕</button></div>
+    <div class="bot-head"><span>🤖 THE BLACK BEAST — ASSISTANT</span><button id="bot-close" title="Fermer">✕</button></div>
+    <div class="bot-about">
+      <b>À propos — ce que je peux faire pour vous</b>
+      <p>Je vous guide pas à pas dans l'application : analyser un compte, créer un deck équilibré, suivre les tournois et installer l'application. Choisissez une destination ou tapez une commande ci-dessous.</p>
+    </div>
+    <div class="bot-quick">
+      <button data-bot-go="analyze">🔍 Analyser</button>
+      <button data-bot-go="decks">🧠 Decks</button>
+      <button data-bot-go="tournaments">🏆 Tournois</button>
+      <button data-bot-go="about">⭐ À propos</button>
+    </div>
     <div id="bot-content" class="bot-content"></div>
     <div class="chat-compose">
       <input id="bot-input" type="text" placeholder="/aide, /deck #TAG, /tournois...">
