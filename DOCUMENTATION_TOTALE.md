@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.4.5 (build 32).**
+> **Version courante : 1.4.6 (build 33).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -43,6 +43,7 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 34. **Déploiement continu** : l'utilisateur a autorisé le déploiement automatique après chaque modification. À chaque changement : incrémenter la version via `scripts/publish_release.py`, tester, sauvegarder, synchroniser `deploy_ready`, pousser sur GitHub et vérifier que `https://the-black-beast.onrender.com/api/version` renvoie la nouvelle version. Aucune action demandée à l'utilisateur, aucun APK à réinstaller.
 35. **Expérience de mise à jour** : quand une nouvelle version ou un nouveau `noticeId` est détecté, afficher une barre de progression dorée de 60 secondes avec compte à rebours, puis recharger automatiquement sans bouton manuel. Pendant une maintenance avec verrouillage, afficher une bannière calligraphique animée et garder uniquement la messagerie accessible (les autres écrans sont masqués).
 36. **Résumé obligatoire après chaque modification dans le terminal** : à chaque fois que l'assistant modifie le projet, il doit terminer par un petit résumé clair indiquant (1) ce qui a été changé, (2) si le travail est bien fait et vérifié (tests, aperçu), (3) si la sauvegarde `robocopy` vers `C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE` a bien été faite, (4) la version déployée. Ce résumé est exigé même pour les toutes petites modifications.
+37. **iPhone** : un iPhone n'installe ni APK ni DMG/ISO. Il faut un **IPA signé** via le Play Store Apple (App Store/TestFlight), impossible sans compte développeur Apple (99 USD/an), certificats et macOS/Xcode. La copie iPhone immédiate est une **PWA** : `manifest.webmanifest`, `sw.js`, icônes et balises `apple-mobile-web-app-*`. L'utilisateur ouvre le lien dans Safari puis « Partager → Sur l'écran d'accueil ». Le lien se partage sur WhatsApp. Un vrai IPA pourra être préparé plus tard si l'utilisateur obtient le compte Apple.
 
 ## SOMMAIRE
 

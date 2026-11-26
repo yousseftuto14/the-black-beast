@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.4.5', maintenance: false,
+      version: '1.4.6', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -313,6 +313,15 @@
     const banner = $('#offline-banner');
     if (banner) banner.classList.toggle('hidden', up);
   }
+  // Installation iPhone/Android ( écran d'accueil + hors ligne ).
+  if ('serviceWorker' in navigator &&
+      (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('/mobile/sw.js').catch(() => {});
+  }
+  const iosInstall = $('#btn-ios-install');
+  if (iosInstall) iosInstall.addEventListener('click', () => {
+    window.alert('Sur iPhone :\n1. Ouvrez ce lien dans Safari.\n2. Touchez Partager (carré avec flèche).\n3. Choisissez « Sur l’écran d’accueil ».\n4. L’icône The Black Beast apparaît sur l’écran d’accueil.');
+  });
   const offlineRetry = $('#offline-retry');
   if (offlineRetry) offlineRetry.addEventListener('click', () => {
     native('goOnline', {});

@@ -1,13 +1,13 @@
 {
-  "version": "1.4.5",
-  "build": 32,
+  "version": "1.4.6",
+  "build": 33,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Maintenance verrouillee : seule la messagerie accessible dans une carte design",
-    "Banniere calligraphique animee avec ETA en direct",
-    "Resume automatique apres chaque modification du terminal"
+    "Version iPhone installable depuis Safari en PWA avec icone et ecran d'accueil",
+    "Mode hors ligne via service worker",
+    "Bouton etapes d'installation iPhone dans A propos"
   ]
 }
