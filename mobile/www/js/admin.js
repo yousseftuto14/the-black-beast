@@ -8,6 +8,16 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* Thème de la console : gris clair par défaut, ou sombre au choix (règle 67). */
+  const copyLink = $('#btn-copy-link');
+  if (copyLink) copyLink.addEventListener('click', async () => {
+    const v = ($('#stream-link') || {}).value || 'https://the-black-beast.onrender.com/mobile/';
+    try { await navigator.clipboard.writeText(v); toast('Lien copié'); }
+    catch (e) { window.prompt('Copiez le lien :', v); }
+  });
+  $$('[data-stream]').forEach(b => b.addEventListener('click', () => {
+    window.open(b.dataset.stream, '_blank', 'noopener');
+  }));
+
   let lightTheme = (localStorage.getItem('cr_admin_theme') || 'clair') === 'clair';
   function paintTheme() {
     document.body.classList.toggle('theme-light', lightTheme);

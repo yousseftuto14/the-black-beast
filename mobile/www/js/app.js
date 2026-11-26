@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.8.7', maintenance: false,
+      version: '1.8.8', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -341,6 +341,16 @@
     if (isNew) {
       toast('✨ Nouveautés ' + version + ' disponibles');
       if (window.CRSound) CRSound.update();
+      const ov = $('#update-overlay');
+      if (ov) {
+        const t = $('#uo-title'), l = $('#uo-list');
+        if (t) t.textContent = dev.title || ('Version ' + version);
+        const lines = devNotes.length ? devNotes : ((history[history.length - 1] || {}).notes || []);
+        if (l) l.innerHTML = lines.slice(0, 8).map(n => `<li>${esc(n)}</li>`).join('');
+        ov.classList.remove('hidden');
+        clearTimeout(showUpdateNotice._t);
+        showUpdateNotice._t = setTimeout(() => ov.classList.add('hidden'), 8000);
+      }
     }
   }
 
@@ -987,6 +997,19 @@
     renderPicker();
     renderDeckBuilder();
   }));
+  const applyDeckLayout = () => {
+    const box = $('#deck-builder');
+    if (!box) return;
+    const layout = localStorage.getItem('cr_deck_layout') || 'horizontal';
+    box.classList.toggle('vertical', layout === 'vertical');
+    $$('[data-deck-layout]').forEach(b => b.classList.toggle('active', b.dataset.deckLayout === layout));
+  };
+  $$('[data-deck-layout]').forEach(b => b.addEventListener('click', () => {
+    localStorage.setItem('cr_deck_layout', b.dataset.deckLayout);
+    applyDeckLayout();
+  }));
+  applyDeckLayout();
+
   $('#deck-builder').addEventListener('click', e => {
     const slot = e.target.closest('.deck-cell[data-k]');
     if (!slot) return;
@@ -1335,6 +1358,7 @@
       $('#btn-dev-request').classList.toggle('hidden', state.devRole !== 'none');
       renderDevRequests(data.devRequests || []);
       renderShareRequests();
+      renderAmrLeague();
       state.maintenance = !!data.maintenance;
       const adminMenu = $('#chat-admin');
       if (adminMenu) adminMenu.classList.remove('hidden');
@@ -1548,45 +1572,60 @@
       }));
     } catch (e) { $('#arena-list').textContent = e.message; }
   }
-  /* AMR League Royal — tableau hiérarchique des duels (règles communiquées par Youssef). */
-  const AMR_KEY = 'cr_amr_players';
-  function amrPlayers() {
-    try {
-      const p = JSON.parse(localStorage.getItem(AMR_KEY) || '[]');
-      return Array.isArray(p) ? p.slice(0, 10) : [];
-    } catch (e) { return []; }
-  }
-  function renderAmrLeague() {
+  /* AMR League Royal — state serveur, résultats en direct et liaisons visuelles. */
+  async function renderAmrLeague() {
     const bracket = $('#amr-bracket'), standings = $('#amr-standings');
     if (!bracket || !standings) return;
-    const players = amrPlayers();
-    const name = i => players[i] || 'À déterminer';
-    const rounds = [
-      ['Barrages', [[8, 9]]],
-      ['Quarts de finale', [[0, 1], [2, 3], [4, 5], [6, 7]]],
-      ['Demi-finales', [[0, 1], [2, 3]]],
-      ['Finale 👑', [[0, 1]]]
-    ];
-    bracket.innerHTML = rounds.map(([label, matches]) => `
-      <div class="amr-round"><b>${esc(label)}</b>
-        ${matches.map(m => `<div class="amr-match"><span>${esc(name(m[0]))}</span><i>vs</i><span>${esc(name(m[1]))}</span></div>`).join('')}
-      </div>`).join('');
+    let state;
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/amr/state', { cache: 'no-store' });
+      if (!res.ok) return;
+      state = await res.json();
+    } catch (e) { return; }
+    const players = state.players || [], matches = state.matches || [];
     standings.innerHTML = players.length
-      ? players.map((p, i) => `<span class="amr-chip">${i + 1}. ${esc(p)}</span>`).join('')
+      ? players.map((p, i) => `<span class="amr-chip">${i + 1}. ${esc(p.nick)} · ${p.points || 0} pts${p.tag ? ' · ' + esc(p.tag) : ''}</span>`).join('')
       : '<small>Aucun joueur inscrit pour le moment.</small>';
+    const rounds = {};
+    matches.forEach(m => { (rounds[m.round] = rounds[m.round] || []).push(m); });
+    const isDev = !!(state.devRole === 'owner' || (state.you && state.you.admin));
+    bracket.innerHTML = Object.entries(rounds).map(([label, list]) => `
+      <div class="amr-round"><b>${esc(label)}</b>
+        ${list.map(m => `
+          <div class="amr-match ${m.winner ? 'done' : ''}">
+            <span class="${m.winner === m.a ? 'winner' : ''}">${esc(m.a || 'À déterminer')}</span>
+            <i>${m.score ? esc(m.score) : 'vs'}</i>
+            <span class="${m.winner === m.b ? 'winner' : ''}">${esc(m.b || 'À déterminer')}</span>
+            ${isDev ? `<div class="amr-actions"><button data-amr-win="${esc(m.id)}" data-n="${esc(m.a)}">A gagne</button><button data-amr-win="${esc(m.id)}" data-n="${esc(m.b)}">B gagne</button></div>` : ''}
+          </div>`).join('')}
+      </div>`).join('');
+    bracket.querySelectorAll('[data-amr-win]').forEach(b => b.addEventListener('click', async () => {
+      const score = window.prompt('Score du combat (ex. 3-0, 3-2, 2-3) :', '3-2');
+      if (!score) return;
+      try {
+        await fetch(serverBase().replace(/\/$/, '') + '/api/amr/result', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': localStorage.getItem('cr_dev_token') || '' },
+          body: JSON.stringify({ matchId: b.dataset.amrWin, winner: b.dataset.n, score, admin: state.nickname || 'Youssef' })
+        });
+        toast('Résultat enregistré.'); renderAmrLeague();
+      } catch (e) { toast(e.message); }
+    }));
   }
   const amrJoin = $('#amr-join');
-  if (amrJoin) amrJoin.addEventListener('click', () => {
+  if (amrJoin) amrJoin.addEventListener('click', async () => {
     const nick = $('#amr-nick').value.trim();
     if (!nick) return toast('Entrez votre pseudo.');
-    const list = amrPlayers();
-    if (list.some(p => p.toLowerCase() === nick.toLowerCase())) return toast('Déjà inscrit.');
-    if (list.length >= 10) return toast('Tableau complet : 10 joueurs maximum.');
-    list.push(nick);
-    localStorage.setItem(AMR_KEY, JSON.stringify(list));
-    $('#amr-nick').value = '';
-    renderAmrLeague();
-    toast('Inscription enregistrée : ' + nick);
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/amr/join', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nick })
+      });
+      const d = await res.json();
+      if (!res.ok) return toast(d.error || 'Inscription impossible');
+      $('#amr-nick').value = '';
+      toast('Inscription enregistrée : ' + nick);
+      renderAmrLeague();
+    } catch (e) { toast(e.message); }
   });
   renderAmrLeague();
 
@@ -1819,6 +1858,8 @@
     const badge = $('#update-count');
     if (badge) badge.classList.add('hidden');
   });
+  const updateOverlay = $('#update-overlay');
+  if (updateOverlay) updateOverlay.addEventListener('click', () => updateOverlay.classList.add('hidden'));
   $('#update-close').addEventListener('click', () => $('#update-notice').classList.add('hidden'));
 
   /* Sons : clic doux à la navigation, musique calme activable (règle 55). */
@@ -1836,10 +1877,11 @@
     };
     const fill = () => {
       const v = Math.round(CRSound.getVolume() * 100);
-      const music = $('#sp-music'), clicks = $('#sp-clicks'), vol = $('#sp-volume');
+      const music = $('#sp-music'), clicks = $('#sp-clicks'), vol = $('#sp-volume'), amb = $('#sp-ambiance');
       if (music) music.checked = CRSound.isMusicOn();
       if (clicks) clicks.checked = CRSound.isSfxOn();
       if (vol) vol.value = v;
+      if (amb) amb.value = CRSound.getAmbiance();
       const label = $('#sp-vol-val');
       if (label) label.textContent = v + ' %';
     };
@@ -1860,6 +1902,8 @@
       const label = $('#sp-vol-val');
       if (label) label.textContent = vol.value + ' %';
     });
+    const amb = $('#sp-ambiance');
+    if (amb) amb.addEventListener('change', () => CRSound.setAmbiance(amb.value));
     CRSound.startMusicIfWanted();
   }
   function renderChefPermissions() {

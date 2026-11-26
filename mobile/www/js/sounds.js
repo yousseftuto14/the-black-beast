@@ -4,17 +4,24 @@
 (function () {
   const KEY = 'cr_sound_prefs';
   let ctx = null, master = null, musicTimer = null, step = 0;
-  let musicOn = true, sfxOn = true, volume = 0.7;
+  let musicOn = true, sfxOn = true, volume = 0.7, ambiance = 'zen';
+
+  const AMBIANCES = {
+    zen: { tempos: [410, 430, 455], shift: 0, vol: 0.020 },
+    douceur: { tempos: [500, 530, 560], shift: 2, vol: 0.016 },
+    eveil: { tempos: [340, 360, 380], shift: 4, vol: 0.018 }
+  };
 
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || '{}');
     sfxOn = p.sfx !== false;
     musicOn = p.music !== false; /* musique activée par défaut */
     volume = typeof p.volume === 'number' ? Math.max(0, Math.min(1, p.volume)) : 0.7;
+    ambiance = AMBIANCES[p.ambiance] ? p.ambiance : 'zen';
   } catch (e) {}
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ sfx: sfxOn, music: musicOn, volume })); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ sfx: sfxOn, music: musicOn, volume, ambiance })); } catch (e) {}
   }
   function ensure() {
     if (!ctx) {
@@ -115,24 +122,25 @@
     if (!c || !musicOn) return;
     const t = c.currentTime;
     const phrase = Math.floor(step / 16);
-    const ton = TONALITES[phrase % TONALITES.length];
+    const amb = AMBIANCES[ambiance];
+    const ton = TONALITES[(phrase + amb.shift) % TONALITES.length];
     const motif = PATTERNS[(phrase + Math.floor(step / 8)) % PATTERNS.length];
     const deg = motif[step % 8] % ton.deg.length;
     const midi = ton.root + ton.deg[deg];
 
-    note(hz(midi + 12), 0.48, t, 'sine', 0.020, 0.05);                 /* mélodie */
-    if (step % 4 === 0) note(hz(midi - 12), 0.95, t, 'triangle', 0.012, 0.12); /* basse */
+    note(hz(midi + 12), 0.48, t, 'sine', amb.vol, 0.05);                 /* mélodie */
+    if (step % 4 === 0) note(hz(midi - 12), 0.95, t, 'triangle', amb.vol * 0.6, 0.12); /* basse */
     if (step % 8 === 0) {
-      [0, 2, 4].forEach(d => note(hz(ton.root + ton.deg[d]), 3.4, t, 'sine', 0.009, 0.4)); /* nappe */
+      [0, 2, 4].forEach(d => note(hz(ton.root + ton.deg[d]), 3.4, t, 'sine', amb.vol * 0.45, 0.4)); /* nappe */
     }
-    if (step % 16 === 12) note(hz(ton.root + ton.deg[6] + 24), 0.7, t, 'sine', 0.007, 0.05);
+    if (step % 16 === 12) note(hz(ton.root + ton.deg[6] + 24), 0.7, t, 'sine', amb.vol * 0.35, 0.05);
     step++;
   }
 
   function scheduleNext() {
     if (!musicOn) return;
     playStep();
-    musicTimer = setTimeout(scheduleNext, TEMPOS[step % TEMPOS.length]);
+    musicTimer = setTimeout(scheduleNext, AMBIANCES[ambiance].tempos[step % 3]);
   }
   function startMusic() {
     if (musicTimer || !musicOn) return;
@@ -161,13 +169,18 @@
     save();
     return volume;
   }
+  function setAmbiance(name) {
+    if (!AMBIANCES[name]) return ambiance;
+    ambiance = name; save();
+    return ambiance;
+  }
   function toggleSfx() { return setSfx(!sfxOn); }
   function toggleMusic() { return setMusic(!musicOn); }
 
   window.CRSound = {
     init: ensure, click, update, updateDone, memberJoin, toggleSfx, toggleMusic,
-    setSfx, setMusic, setVolume,
-    isMusicOn: () => musicOn, isSfxOn: () => sfxOn, getVolume: () => volume,
+    setSfx, setMusic, setVolume, setAmbiance,
+    isMusicOn: () => musicOn, isSfxOn: () => sfxOn, getVolume: () => volume, getAmbiance: () => ambiance,
     startMusicIfWanted: () => { if (musicOn) startMusic(); }
   };
 

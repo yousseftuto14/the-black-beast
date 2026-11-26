@@ -1,13 +1,13 @@
 {
-  "version": "1.8.7",
-  "build": 57,
+  "version": "1.8.8",
+  "build": 58,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Assistant de deck avec suggestions intelligentes",
-    "Archetype elixir moyen et plan de jeu affiches",
-    "Slots evolution et hero conformes aux regles"
+    "AMR en temps reel avec resultats et liaisons",
+    "Trois ambiances musicales et annonce calligraphiee",
+    "Diffusion console et manuel de reprise"
   ]
 }

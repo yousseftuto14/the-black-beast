@@ -31,6 +31,7 @@
         <button data-panel="maintenance">🛠️ Maintenance</button>
         <button data-panel="interface">🎨 Interface</button>
         <button data-panel="devtools">⚙️ Outils développeur</button>
+        <button data-panel="stream">📡 Diffusion & partage</button>
       </nav>
       <div class="side-foot"><span id="admin-status">● Connecté</span><button id="btn-theme" title="Changer le thème de la console">☀️ Clair</button><button id="btn-logout">Déconnexion</button></div>
     </aside>
@@ -105,6 +106,24 @@
           <input id="set-welcome" type="text">
           <button class="btn primary" id="btn-settings-save">Enregistrer</button>
           <small>Ces réglages sont servis par le serveur et pourront être appliqués à la prochaine version de l'APK.</small>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="stream">
+        <div class="card">
+          <h3>Lien de l'application</h3>
+          <div class="inline"><input id="stream-link" value="https://the-black-beast.onrender.com/mobile/"><button class="btn primary" id="btn-copy-link">Copier le lien</button></div>
+          <small>Ce lien sert au partage, aux QR codes et aux annonces.</small>
+        </div>
+        <div class="card">
+          <h3>Diffusion & partage</h3>
+          <p>Ouvrez la plateforme, connectez-vous et confirmez dans sa page. Aucun identifiant n'est stocké dans l'application.</p>
+          <div class="stream-grid">
+            <div class="stream-card"><b>▶️ YouTube</b><small>Live Studio — démarrer un live</small><button class="btn small" data-stream="https://studio.youtube.com/">Ouvrir</button></div>
+            <div class="stream-card"><b>🟣 Twitch</b><small>Tableau de bord du stream</small><button class="btn small" data-stream="https://dashboard.twitch.tv/">Ouvrir</button></div>
+            <div class="stream-card"><b>🎵 TikTok</b><small>TikTok Live — diffuser</small><button class="btn small" data-stream="https://www.tiktok.com/live/">Ouvrir</button></div>
+            <div class="stream-card"><b>💬 Discord</b><small>Partager le lien dans un serveur</small><button class="btn small" data-stream="https://discord.com/app">Ouvrir</button></div>
+          </div>
         </div>
       </section>
 

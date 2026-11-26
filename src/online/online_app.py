@@ -33,6 +33,7 @@ UPDATES_PATH = DATA_DIR / "update_history.json"
 DEVELOPER_NOTES_PATH = DATA_DIR / "developer_notes.json"
 RATINGS_PATH = DATA_DIR / "ratings.json"
 SHARE_REQUESTS_PATH = DATA_DIR / "share_requests.json"
+AMR_PATH = DATA_DIR / "amr_league.json"
 TOURNAMENT_SEED_PATH = DATA_DIR / "tournament_seeded.json"
 DEV_ACCESS_PATH = DATA_DIR / "dev_access.json"
 MAINTENANCE_PATH = DATA_DIR / "maintenance.json"
@@ -242,6 +243,37 @@ def _notice_id() -> str:
         return str(data.get("id", ""))
     except (OSError, ValueError):
         return "initial"
+
+
+def _amr_state() -> dict[str, Any]:
+    try:
+        data = json.loads(AMR_PATH.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and "players" in data and "matches" in data:
+            return data
+    except (OSError, ValueError):
+        pass
+    return {"players": [], "matches": []}
+
+
+def _save_amr_state(data: dict[str, Any]) -> None:
+    DATA_DIR.mkdir(exist_ok=True)
+    AMR_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _amr_reset(players: list[str]) -> dict[str, Any]:
+    p = [{"nick": n, "tag": "", "points": 0, "crowns": 0} for n in players[:10]]
+    nick = lambda i: p[i]["nick"] if i < len(p) else None
+    matches = [
+        {"id": "b1", "round": "Barrages", "a": nick(8), "b": nick(9), "winner": "", "score": "", "next": ("q4", "b")},
+        {"id": "q1", "round": "Quarts", "a": nick(0), "b": nick(1), "winner": "", "score": "", "next": ("s1", "a")},
+        {"id": "q2", "round": "Quarts", "a": nick(2), "b": nick(3), "winner": "", "score": "", "next": ("s1", "b")},
+        {"id": "q3", "round": "Quarts", "a": nick(4), "b": nick(5), "winner": "", "score": "", "next": ("s2", "a")},
+        {"id": "q4", "round": "Quarts", "a": nick(6), "b": "", "winner": "", "score": "", "next": ("s2", "b")},
+        {"id": "s1", "round": "Demi-finales", "a": "", "b": "", "winner": "", "score": "", "next": ("f1", "a")},
+        {"id": "s2", "round": "Demi-finales", "a": "", "b": "", "winner": "", "score": "", "next": ("f1", "b")},
+        {"id": "f1", "round": "Finale 👑", "a": "", "b": "", "winner": "", "score": "", "next": None},
+    ]
+    return {"players": p, "matches": matches}
 
 
 def _share_requests() -> list[dict[str, Any]]:
@@ -568,6 +600,63 @@ def create_online_app() -> Any:
         except Exception as error:  # pragma: no cover
             return jsonify({"error": str(error)}), 500
 
+    @app.get("/api/amr/state")
+    def amr_get_state():
+        return jsonify(_amr_state())
+
+    @app.post("/api/amr/join")
+    def amr_join():
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()[:40]
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        data = _amr_state()
+        if any(str(p.get("nick", "")).lower() == nick.lower() for p in data["players"]):
+            return jsonify({"error": "Déjà inscrit."}), 409
+        if len(data["players"]) >= 10:
+            return jsonify({"error": "Tableau complet : 10 joueurs."}), 400
+        data["players"].append({
+            "nick": nick, "tag": str(payload.get("tag", ""))[:20], "points": 0, "crowns": 0,
+        })
+        if not data.get("matches"):
+            data = _amr_reset([p["nick"] for p in data["players"]])
+        _save_amr_state(data)
+        return jsonify(data), 201
+
+    @app.post("/api/amr/result")
+    def amr_result():
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        mid = str(payload.get("matchId", ""))
+        winner = str(payload.get("winner", "")).strip()[:40]
+        score = str(payload.get("score", "")).strip()[:10]
+        data = _amr_state()
+        match = next((m for m in data["matches"] if m.get("id") == mid), None)
+        if not match or winner not in (match.get("a"), match.get("b")):
+            return jsonify({"error": "Combat ou joueur invalide."}), 400
+        loser = match.get("b") if winner == match.get("a") else match.get("a")
+        match["winner"] = winner
+        match["score"] = score
+        try:
+            wc, lc = (int(x) for x in score.split("-")[:2])
+        except (ValueError, TypeError):
+            wc, lc = 0, 0
+        by = {str(p.get("nick", "")).lower(): p for p in data["players"]}
+        if winner.lower() in by:
+            by[winner.lower()]["points"] = int(by[winner.lower()].get("points", 0)) + 3 + (1 if lc == 0 else 0)
+            by[winner.lower()]["crowns"] = int(by[winner.lower()].get("crowns", 0)) + (wc - lc)
+        if loser and loser.lower() in by and lc > 0:
+            by[loser.lower()]["points"] = int(by[loser.lower()].get("points", 0)) + 1
+            by[loser.lower()]["crowns"] = int(by[loser.lower()].get("crowns", 0)) + (lc - wc)
+        nxt = match.get("next")
+        if nxt:
+            target = next((m for m in data["matches"] if m.get("id") == nxt[0]), None)
+            if target:
+                target[nxt[1]] = winner
+        _save_amr_state(data)
+        return jsonify(data)
+
     @app.post("/api/share/request")
     def share_request():
         """Un membre connecté demande l'autorisation de partager l'application."""
@@ -663,7 +752,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.8.7", "maintenance": False}
+            manifest = {"version": "1.8.8", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1749,7 +1838,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.8.7",
+            "version": "1.8.8",
         })
 
     @app.get("/api/admin/members")

@@ -254,6 +254,19 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Action** : `index.html` section « Assistant de deck » + bouton de génération ; `app.js` `buildWizard()` (utilise `Engine.generateDecks` avec lock/exclude), `wizardSpecialForms()` (slots conformes), `renderWizard()` (3 suggestions, navigation, « Utiliser ce deck ») ; `app.css` style des suggestions. Règle 69 ajoutée à la MD.
 **Version publique** : **1.8.7 (build 57)**.
 
+### Suite — AMR serveur, ambiances, annonce, diffusion et manuel (même session)
+
+**Actions**
+- `online_app.py` : `AMR_PATH`, `_amr_state/_save_amr_state/_amr_reset`, endpoints `/api/amr/state|join|result` — résultats et gagnants diffusés en temps réel.
+- `app.js` / `app.css` : bracket AMR serveur avec liaisons bleues, gagnant étoilé, boutons developpeur de saisie du score (A/B + score 3-0, 3-2…), classement points/couronnes.
+- `sounds.js` : 3 ambiances (`zen`, `douceur`, `eveil`) avec tempos et tonalités différents, sélecteur `#sp-ambiance` mémorisé.
+- `index.html` / `app.css` / `app.js` : announce overlay `#update-overlay` centré, transparent, calligraphié, animé, 8 s, refermable au clic.
+- Console admin : panneau « 📡 Diffusion & partage » (lien copiable + YouTube/Twitch/TikTok/Discord), JS et style dédiés.
+- Deck : disposition horizontal 4×2 / vertical 2×4 au choix (`cr_deck_layout`) ; images `object-fit: contain` sans coupure.
+- `MANUEL_REPRISE.md` créé à la racine pour continuer sans IA.
+- Règles 70 et 71 ajoutées à la MD.
+- Version publique : **1.8.8 (build 58)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

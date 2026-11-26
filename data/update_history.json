@@ -476,5 +476,14 @@
       "Archetype elixir moyen et plan de jeu affiches",
       "Slots evolution et hero conformes aux regles"
     ]
+  },
+  {
+    "version": "1.8.8",
+    "date": "2026-11-26",
+    "notes": [
+      "AMR en temps reel avec resultats et liaisons",
+      "Trois ambiances musicales et annonce calligraphiee",
+      "Diffusion console et manuel de reprise"
+    ]
   }
 ]
