@@ -17,6 +17,7 @@ import socket
 import sqlite3
 import time
 import uuid
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -311,6 +312,15 @@ def create_online_app() -> Any:
     @app.get("/health")
     def health():
         return jsonify({"ok": True, "service": "community"})
+
+    @app.get("/api/debug/ip")
+    def debug_ip():
+        """Renvoie l'IP publique de sortie (utile pour autoriser une clé API)."""
+        try:
+            with urllib.request.urlopen("https://api.ipify.org", timeout=8) as response:
+                return jsonify({"ip": response.read().decode("utf-8").strip()})
+        except Exception as error:  # pragma: no cover
+            return jsonify({"error": str(error)}), 500
 
     @app.get("/api/version")
     def version():
