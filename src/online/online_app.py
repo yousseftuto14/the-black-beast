@@ -31,6 +31,8 @@ VERSION_PATH = ROOT / "mobile" / "www" / "version.json"
 NOTICE_ID_PATH = DATA_DIR / "notice_id.json"
 UPDATES_PATH = DATA_DIR / "update_history.json"
 DEVELOPER_NOTES_PATH = DATA_DIR / "developer_notes.json"
+RATINGS_PATH = DATA_DIR / "ratings.json"
+SHARE_REQUESTS_PATH = DATA_DIR / "share_requests.json"
 TOURNAMENT_SEED_PATH = DATA_DIR / "tournament_seeded.json"
 DEV_ACCESS_PATH = DATA_DIR / "dev_access.json"
 MAINTENANCE_PATH = DATA_DIR / "maintenance.json"
@@ -240,6 +242,19 @@ def _notice_id() -> str:
         return str(data.get("id", ""))
     except (OSError, ValueError):
         return "initial"
+
+
+def _share_requests() -> list[dict[str, Any]]:
+    try:
+        data = json.loads(SHARE_REQUESTS_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _save_share_requests(requests: list[dict[str, Any]]) -> None:
+    DATA_DIR.mkdir(exist_ok=True)
+    SHARE_REQUESTS_PATH.write_text(json.dumps(requests, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def _bump_notice_id() -> None:
@@ -553,12 +568,102 @@ def create_online_app() -> Any:
         except Exception as error:  # pragma: no cover
             return jsonify({"error": str(error)}), 500
 
+    @app.post("/api/share/request")
+    def share_request():
+        """Un membre connecté demande l'autorisation de partager l'application."""
+        nick = _member_token_nick()
+        if not nick:
+            return jsonify({"error": "Connectez-vous pour demander le partage."}), 401
+        requests = _share_requests()
+        low = nick.lower()
+        pending = [r for r in requests if str(r.get("nick", "")).lower() == low and r.get("status") == "pending"]
+        if pending:
+            return jsonify({"ok": True, "status": "pending"})
+        approved = [r for r in requests if str(r.get("nick", "")).lower() == low
+                    and r.get("status") == "approved"
+                    and float(r.get("approved_at", 0)) + 86400 > time.time()]
+        if approved:
+            return jsonify({"ok": True, "status": "approved"})
+        requests.append({
+            "id": int(time.time() * 1000), "nick": nick,
+            "created_at": time.time(), "status": "pending", "approved_at": 0,
+        })
+        _save_share_requests(requests)
+        return jsonify({"ok": True, "status": "pending"}), 201
+
+    @app.get("/api/share/status")
+    def share_status():
+        nick = _member_token_nick()
+        if not nick:
+            return jsonify({"status": "none"})
+        low = nick.lower()
+        own = [r for r in _share_requests() if str(r.get("nick", "")).lower() == low]
+        if not own:
+            return jsonify({"status": "none"})
+        last = own[-1]
+        if last.get("status") == "approved" and float(last.get("approved_at", 0)) + 86400 > time.time():
+            return jsonify({"status": "approved"})
+        if last.get("status") == "approved":
+            return jsonify({"status": "expired"})
+        return jsonify({"status": last.get("status", "none")})
+
+    @app.get("/api/share/requests")
+    def share_requests_list():
+        if not (_token_admin(request) or _role_level(str(request.args.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        return jsonify({"requests": [r for r in _share_requests() if r.get("status") == "pending"]})
+
+    @app.post("/api/share/decide")
+    def share_decide():
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        rid = payload.get("id")
+        approve = bool(payload.get("approve"))
+        requests = _share_requests()
+        found = False
+        for r in requests:
+            if r.get("id") == rid and r.get("status") == "pending":
+                r["status"] = "approved" if approve else "denied"
+                r["approved_at"] = time.time() if approve else 0
+                found = True
+        if not found:
+            return jsonify({"error": "Demande introuvable."}), 404
+        _save_share_requests(requests)
+        return jsonify({"ok": True, "status": "approved" if approve else "denied"})
+
+    @app.get("/api/ratings")
+    def get_ratings():
+        try:
+            data = json.loads(RATINGS_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {"likes": 0, "dislikes": 0}
+        return jsonify({
+            "likes": int(data.get("likes", 0)),
+            "dislikes": int(data.get("dislikes", 0)),
+        })
+
+    @app.post("/api/ratings")
+    def add_rating():
+        kind = str((request.get_json(silent=True) or {}).get("kind", ""))
+        if kind not in {"like", "dislike"}:
+            return jsonify({"error": "Avis invalide."}), 400
+        try:
+            data = json.loads(RATINGS_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {"likes": 0, "dislikes": 0}
+        key = "likes" if kind == "like" else "dislikes"
+        data[key] = int(data.get(key, 0)) + 1
+        DATA_DIR.mkdir(exist_ok=True)
+        RATINGS_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        return jsonify({"ok": True, **data})
+
     @app.get("/api/version")
     def version():
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.8.5", "maintenance": False}
+            manifest = {"version": "1.8.6", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -926,6 +1031,18 @@ def create_online_app() -> Any:
         if not nick:
             return jsonify({"error": "Session invalide ou expirée."}), 401
         return jsonify({"ok": True, "nick": nick, "level": _role_level(nick)})
+
+    @app.post("/api/online/leave")
+    def online_leave():
+        """Déconnexion immédiate à la fermeture de la page (signal de sortie temps réel)."""
+        nick = str((request.get_json(silent=True) or {}).get("nick", "")).strip()[:40]
+        if not nick:
+            return jsonify({"ok": True})
+        conn = _db()
+        conn.execute("UPDATE presence SET last_seen=0 WHERE nick=?", (nick,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True})
 
     @app.get("/api/online/state")
     def state():
@@ -1632,7 +1749,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.8.5",
+            "version": "1.8.6",
         })
 
     @app.get("/api/admin/members")

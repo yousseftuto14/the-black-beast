@@ -1,10 +1,8 @@
 {
-  "title": "En-tête et compétitions — v1.8.5",
+  "title": "Presence temps reel et autorisations de partage",
   "notes": [
-    "Les membres disposent désormais d'un compte personnel avec pseudo et mot de passe.",
-    "La liste des membres connectés indique la date et l'heure de connexion.",
-    "Le générateur de decks intègre une colonne de création avec synergies et équilibre.",
-    "Chaque carte sélectionnée affiche son code, sa forme et son coût en élixir.",
-    "Les nouvelles versions sont signalées par une alerte sonore et une vibration."
+    "Presence temps reel et autorisations de partage",
+    "Avis utilisateurs et images en cache pour economiser la 4G",
+    "Notes de version professionnelles et non repetitives"
   ]
 }

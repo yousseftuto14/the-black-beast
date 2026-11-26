@@ -6,6 +6,21 @@
   $('#admin-nick').value = admin;
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* Thème de la console : gris clair par défaut, ou sombre au choix (règle 67). */
+  let lightTheme = (localStorage.getItem('cr_admin_theme') || 'clair') === 'clair';
+  function paintTheme() {
+    document.body.classList.toggle('theme-light', lightTheme);
+    const btn = $('#btn-theme');
+    if (btn) btn.textContent = lightTheme ? '🌙 Sombre' : '☀️ Clair';
+  }
+  paintTheme();
+  const themeBtn = $('#btn-theme');
+  if (themeBtn) themeBtn.addEventListener('click', () => {
+    lightTheme = !lightTheme;
+    localStorage.setItem('cr_admin_theme', lightTheme ? 'clair' : 'sombre');
+    paintTheme();
+  });
   function toast(msg) {
     const el = $('#toast'); el.textContent = msg; el.classList.remove('hidden');
     clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), 2800);

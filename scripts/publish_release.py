@@ -50,6 +50,28 @@ def main() -> int:
     manifest["releaseNotes"] = notes
     VERSION_FILE.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    # Notes membres : uniquement les nouveautés de CETTE version, jamais un
+    # copier-coller des versions précédentes (règle 66). L'historique complet
+    # reste dans update_history.json, consultable du début à la fin.
+    notes_path = ROOT / "data" / "developer_notes.json"
+    if notes_path.exists():
+        notes_path.write_text(json.dumps({
+            "title": notes[0] if notes else f"Nouveautés — v{version}",
+            "notes": notes[:40],
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    history_path = ROOT / "data" / "update_history.json"
+    if history_path.exists():
+        try:
+            history = json.loads(history_path.read_text(encoding="utf-8"))
+            if not isinstance(history, list):
+                history = []
+        except (OSError, ValueError):
+            history = []
+        if not any(str(h.get("version", "")) == version for h in history):
+            history.append({"version": version, "date": time.strftime("%Y-%m-%d"), "notes": notes})
+            history_path.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     # Signal indépendant de la version (règle 48) : sans changement de noticeId,
     # les APK déjà installés ne détectent jamais la nouvelle version.
     notice_file = ROOT / "data" / "notice_id.json"

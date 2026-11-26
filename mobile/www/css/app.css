@@ -354,6 +354,8 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
 .dot.offline { background: #9db4c8; }
 .version { font-size: 9px; font-weight: 800; color: var(--gold); border: 1px solid rgba(169,118,5,.45); background: rgba(255,248,225,.6); border-radius: 99px; padding: 2px 7px; }
 .live-clock { font-size: 9px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--gold); border: 1px solid rgba(169,118,5,.45); background: rgba(255,248,225,.6); border-radius: 99px; padding: 2px 7px; }
+.live-date { font-size: 9px; font-weight: 800; color: var(--gold); border: 1px solid rgba(169,118,5,.45); background: rgba(255,248,225,.6); border-radius: 99px; padding: 2px 7px; white-space: nowrap; }
+.device-badge { font-size: 11px; line-height: 1; border: 1px solid rgba(169,118,5,.45); background: rgba(255,248,225,.6); border-radius: 99px; padding: 2px 6px; cursor: pointer; }
 .refresh-button { border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); color: var(--gold); border-radius: 99px; padding: 3px 8px; font-size: 12px; cursor: pointer; line-height: 1; }
 .refresh-button.spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -627,6 +629,12 @@ select option { background: #ffffff; color: var(--text); }
 .curve-note { margin-top: 6px; padding: 7px 9px; border-radius: 9px; background: #fff8e1; border-left: 3px solid var(--gold); font-size: 10px; line-height: 1.45; color: var(--ink); }
 .member-session { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: #e8f5ec; border: 1px solid #12924a; font-size: 11px; font-weight: 700; color: #0d6b37; }
 .member-session button { border: 0; background: #12924a; color: #fff; border-radius: 8px; padding: 4px 9px; font-size: 10px; font-weight: 800; cursor: pointer; }
+.rate-card { margin: 12px 0; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--gold-2); background: linear-gradient(160deg, #fffdf5, #fff6e0); text-align: center; }
+.rate-card b { display: block; font-size: 11px; color: var(--gold); }
+.rate-card small { font-size: 9px; color: var(--muted); }
+.rate-row { display: flex; justify-content: center; gap: 8px; margin: 8px 0 5px; }
+.rate-row button { border: 1px solid var(--gold-2); border-radius: 99px; background: #fff; padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer; color: var(--ink); }
+.rate-row button:active { background: #fff3d4; }
 .amr-card { border-color: #1e6fd9; background: linear-gradient(160deg, #f2f8ff, #e3f0ff); }
 .amr-intro { font-size: 11px; line-height: 1.5; color: var(--text); }
 .amr-rules { display: grid; gap: 5px; margin: 8px 0; }

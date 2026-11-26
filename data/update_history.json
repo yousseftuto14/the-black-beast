@@ -1,0 +1,471 @@
+[
+  {
+    "version": "1.2.3",
+    "date": "2026-11-26",
+    "notes": [
+      "Espace développeur réservé à l'administrateur : modifier les messages, la maintenance et les notifications",
+      "Notifications permanentes et cumulatives : elles restent jusqu'à ce que le développeur les efface",
+      "Badge rouge avec le nombre de messages sur la cloche de notification",
+      "Bandeau de maintenance animé avec deux ornements dorés",
+      "Stratégies détaillées avec plan d'attaque et 8 decks par archétype",
+      "Anonymisation des tags et statistiques personnelles"
+    ]
+  },
+  {
+    "version": "1.2.4",
+    "date": "2026-11-26",
+    "notes": [
+      "Mode développeur : bouton « Quitter » et touche Échap pour fermer la console",
+      "Présence animée : vert connecté, rouge déconnecté, orange inactif, violet en discussion",
+      "Correction : le tournoi épinglé supprimé ne revient plus au redémarrage",
+      "APK final prêt à charger le site en ligne : les mises à jour de l'interface arrivent sans réinstaller",
+      "Espace développeur complet : messages, maintenance, notifications, effacement du chat, export",
+      "Notifications permanentes et cumulatives avec badge rouge"
+    ]
+  },
+  {
+    "version": "1.2.5",
+    "date": "2026-11-26",
+    "notes": [
+      "Accès développeur sur autorisation : demande, notification, acceptation ou refus par le développeur",
+      "Invités autorisés limités aux messages de clan et à la discussion — jamais aux sources",
+      "Maintenance automatique pendant le travail avec extinction après 10/15/20/30 min d'inactivité",
+      "Gardien automatique : vérification du site toutes les 10 minutes",
+      "Lampes de présence animées et notifications permanentes avec badge",
+      "Espace développeur complet et bouton pour quitter"
+    ]
+  },
+  {
+    "version": "1.2.6",
+    "date": "2026-11-26",
+    "notes": [
+      "Mise à jour automatique de l'APK : rechargement dès qu'une nouvelle version est publiée",
+      "Accès développeur sur autorisation, invités limités aux messages",
+      "Maintenance automatique avec extinction après inactivité",
+      "Gardien du site toutes les 10 minutes",
+      "Lampes de présence animées et notifications permanentes",
+      "Tournoi épinglé supprimé sans réapparition"
+    ]
+  },
+  {
+    "version": "1.2.7",
+    "date": "2026-11-26",
+    "notes": [
+      "Temps de maintenance estimé affiché en direct à droite du bandeau",
+      "Compatibilité Android 5.0+ et mise en page automatique sur tablettes",
+      "Rappels permanents des détails du projet dans la documentation unique",
+      "Mise à jour automatique de l'APK dès qu'une version est publiée",
+      "Accès développeur sur autorisation et maintenance automatique",
+      "Anonymisation et notifications permanentes avec badge"
+    ]
+  },
+  {
+    "version": "1.2.8",
+    "date": "2026-11-26",
+    "notes": [
+      "Bouton Mode développeur déplacé en haut à droite, bien cadré, cloche décalée",
+      "Temps de maintenance estimé affiché en direct à droite du bandeau",
+      "Compatibilité Android 5.0+ et rendu automatique sur tablettes",
+      "Rappels permanents des détails du projet dans la documentation unique",
+      "Mise à jour automatique de l'APK et accès développeur sur autorisation"
+    ]
+  },
+  {
+    "version": "1.2.9",
+    "date": "2026-11-26",
+    "notes": [
+      "Boutons développeur et notifications placés dans l'en-tête, sans chevauchement ni texte derrière",
+      "Bouton Mode développeur bien cadré en haut à droite",
+      "Temps de maintenance estimé affiché en direct à droite du bandeau",
+      "Compatibilité Android 5.0+ et rendu automatique sur tablettes",
+      "Mise à jour automatique de l'APK et accès développeur sur autorisation"
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-11-26",
+    "notes": [
+      "Trafic réseau chiffré uniquement (HTTPS)",
+      "Boutons développeur et notifications bien cadrés dans l'en-tête",
+      "Temps de maintenance estimé affiché en direct",
+      "Compatibilité Android 5.0+ et rendu automatique sur tablettes",
+      "Mise à jour automatique de l'APK après publication"
+    ]
+  },
+  {
+    "version": "1.3.1",
+    "date": "2026-11-26",
+    "notes": [
+      "Caméra retirée : plus aucune permission demandée au démarrage",
+      "Micro demandé uniquement pour les messages vocaux",
+      "Trafic réseau chiffré uniquement (HTTPS)",
+      "Boutons développeur et notifications bien cadrés dans l'en-tête",
+      "Temps de maintenance estimé affiché en direct",
+      "Compatibilité Android 5.0+ et rendu automatique sur tablettes",
+      "Mise à jour automatique de l'APK après publication"
+    ]
+  },
+  {
+    "version": "1.3.2",
+    "date": "2026-11-26",
+    "notes": [
+      "APK signé avec la clé officielle The Black Beast (signature de release, plus de clé debug)",
+      "Caméra retirée : plus aucune permission demandée à l'ouverture",
+      "Micro demandé uniquement pour les messages vocaux",
+      "Trafic réseau chiffré uniquement (HTTPS)",
+      "Boutons développeur et notifications bien cadrés dans l'en-tête",
+      "Temps de maintenance estimé affiché en direct",
+      "Compatibilité Android 5.0+ et rendu automatique sur tablettes",
+      "Mise à jour automatique de l'APK après publication"
+    ]
+  },
+  {
+    "version": "1.3.3",
+    "date": "2026-11-26",
+    "notes": [
+      "Maintenance : le propriétaire garde l'interface avec le bandeau et l'ETA",
+      "Maintenance : l'écran de fermeture reste affiché uniquement aux autres membres",
+      "APK signé avec la clé officielle The Black Beast (signature de release)",
+      "Caméra retirée : plus aucune permission demandée à l'ouverture",
+      "Micro demandé uniquement pour les messages vocaux",
+      "Trafic réseau chiffré uniquement (HTTPS)",
+      "Compatibilité Android 5.0+ et rendu automatique sur tablettes",
+      "Mise à jour automatique de l'APK après publication"
+    ]
+  },
+  {
+    "version": "1.3.4",
+    "date": "2026-11-26",
+    "notes": [
+      "Mode développeur accessible uniquement avec le code, validé par le serveur",
+      "Jeton temporaire 24 h pour les actions réservées au développeur",
+      "Promotion limitée au grade Chef IV — jamais Administrateur",
+      "Rétrogradation d'un seul grade à la fois",
+      "Maintenance : le propriétaire garde l'interface, les autres voient l'écran fermé",
+      "APK signé avec la clé officielle The Black Beast",
+      "Caméra retirée et HTTPS uniquement",
+      "Compatibilité Android 5.0+ et mises à jour automatiques"
+    ]
+  },
+  {
+    "version": "1.3.5",
+    "date": "2026-11-26",
+    "notes": [
+      "Espace développeur restructuré : sections numérotées, tout en français, lecture aérée",
+      "Bouton « Console admin complète » mis en avant",
+      "Nouveaux réglages : copier le lien, site public, recharger, texte agrandi, nouvel onglet",
+      "Raccourci Ctrl + Maj + D et durée de session affichée",
+      "Mode développeur protégé par le code, validé par le serveur",
+      "Promotion limitée au grade Chef IV — jamais Admin ; rétrogradation d'un grade",
+      "Maintenance : le propriétaire garde l'interface, les autres voient l'écran fermé",
+      "APK signé avec la clé officielle The Black Beast, Android 5.0+"
+    ]
+  },
+  {
+    "version": "1.3.6",
+    "date": "2026-11-26",
+    "notes": [
+      "Mode développeur lié à ton appareil : ouverture automatique, sans code",
+      "Bouton développeur invisible pour les autres membres",
+      "Premier enregistrement par cinq appuis sur la version, puis code une seule fois",
+      "Sessions de la console conservées après redémarrage du serveur",
+      "Panneau développeur structuré, français, avec bouton Console complète en avant",
+      "Promotion limitée au Chef IV ; rétrogradation d'un grade",
+      "Maintenance : propriétaire voit l'interface, autres voient l'écran fermé",
+      "APK signé avec la clé officielle, Android 5.0+"
+    ]
+  },
+  {
+    "version": "1.3.7",
+    "date": "2026-11-26",
+    "notes": [
+      "Centre de mises à jour dans l'espace développeur : publier une version et ses notes",
+      "Mise à jour automatique chez tous les membres en moins de 60 s, sans réinstaller",
+      "Mode développeur lié à ton appareil : ouverture sans code après enregistrement",
+      "Bouton développeur invisible pour les autres membres",
+      "Sessions console conservées après redémarrage du serveur",
+      "Panneau développeur structuré et entièrement en français",
+      "Promotion limitée au Chef IV ; rétrogradation d'un grade",
+      "APK signé avec la clé officielle, Android 5.0+"
+    ]
+  },
+  {
+    "version": "1.3.8",
+    "date": "2026-11-26",
+    "notes": [
+      "Ordinateur et telephone separes : raccourci clavier sur PC, geste tactile sur mobile",
+      "Plus aucune publication manuelle dans l'application : versions et notes ecrites automatiquement par l'assistant",
+      "Mode developpeur lie a l'appareil et invisible pour les autres",
+      "Promotion limitee au Chef IV, retrogradation d'un grade",
+      "APK signe avec la cle officielle et compatible Android 5.0+"
+    ]
+  },
+  {
+    "version": "1.3.9",
+    "date": "2026-11-26",
+    "notes": [
+      "Maintenance uniquement dans le mode developpeur, plus rien chez les membres",
+      "Maintenance automatique : allumee a l'activite, eteinte apres 5 minutes sans rien faire, reactivee au retour",
+      "Autorisations des chefs accordees une par une dans le mode developpeur : fichier et note vocale",
+      "Interface des members propre et simple, sans configuration",
+      "Raccourci clavier sur ordinateur et geste tactile sur telephone"
+    ]
+  },
+  {
+    "version": "1.3.10",
+    "date": "2026-11-26",
+    "notes": [
+      "Correction du chargement : separation ordinateur/telephone fonctionnelle",
+      "Maintenance uniquement dans le mode developpeur",
+      "Maintenance automatique allumee a l'activite et eteinte apres inactivite",
+      "Autorisations des chefs accordees une par une par le developpeur"
+    ]
+  },
+  {
+    "version": "1.3.11",
+    "date": "2026-11-26",
+    "notes": [
+      "Affichage plus propre des nouveautes pour les membres",
+      "Interface developpeur et autorisations des chefs",
+      "Maintenance automatique et separation ordinateur/telephone"
+    ]
+  },
+  {
+    "version": "1.4.0",
+    "date": "2026-11-26",
+    "notes": [
+      "Notifications systeme natives pour les nouveaux messages",
+      "Mode hors ligne avec donnees embarquees et reconnexion",
+      "Politique de confidentialite accessible depuis A propos",
+      "Passerelle native pour les fonctions hors ligne et les notifications"
+    ]
+  },
+  {
+    "version": "1.4.1",
+    "date": "2026-11-26",
+    "notes": [
+      "Nouveautes affichees automatiquement sur tous les appareils installees",
+      "Signal de notification independant de la version",
+      "Site en ligne en v1.4.0 avec message de mise a jour"
+    ]
+  },
+  {
+    "version": "1.4.2",
+    "date": "2026-11-26",
+    "notes": [
+      "Barre de progression 60 secondes lors des mises a jour",
+      "Maintenance en banniere animated avec messagerie toujours ouverte",
+      "Signal de mise a jour independant de la version",
+      "Deploiement automatique apres chaque modification"
+    ]
+  },
+  {
+    "version": "1.4.3",
+    "date": "2026-11-26",
+    "notes": [
+      "Barre de mise a jour affichee des l'ouverture apres une mise a jour",
+      "Effet de maintenance anime avec messagerie disponible",
+      "Deploiement automatique apres modification"
+    ]
+  },
+  {
+    "version": "1.4.4",
+    "date": "2026-11-26",
+    "notes": [
+      "Rafraichissement automatique apres 60 secondes sans bouton manuel",
+      "Cloche de notifications fixee a droite a cote du mode developpeur sur telephone"
+    ]
+  },
+  {
+    "version": "1.4.5",
+    "date": "2026-11-26",
+    "notes": [
+      "Maintenance verrouillee : seule la messagerie accessible dans une carte design",
+      "Banniere calligraphique animee avec ETA en direct",
+      "Resume automatique apres chaque modification du terminal"
+    ]
+  },
+  {
+    "version": "1.4.6",
+    "date": "2026-11-26",
+    "notes": [
+      "Version iPhone installable depuis Safari en PWA avec icone et ecran d'accueil",
+      "Mode hors ligne via service worker",
+      "Bouton etapes d'installation iPhone dans A propos"
+    ]
+  },
+  {
+    "version": "1.4.7",
+    "date": "2026-11-26",
+    "notes": [
+      "Page d'installation iPhone avec QR code a partager sur WhatsApp",
+      "Lien d'installation iOS dans A propos"
+    ]
+  },
+  {
+    "version": "1.4.8",
+    "date": "2026-11-26",
+    "notes": [
+      "Route d'installation iPhone fonctionnelle avec QR code"
+    ]
+  },
+  {
+    "version": "1.5.0",
+    "date": "2026-11-26",
+    "notes": [
+      "QR code d'installation Android scanner depuis le site",
+      "APK heberge en ligne avec lien de telechargement direct",
+      "Page d'installation commune Android et iPhone avec les deux QR codes"
+    ]
+  },
+  {
+    "version": "1.5.3",
+    "date": "2026-11-26",
+    "notes": [
+      "QR codes Android et iPhone integres dans A propos en petits carres",
+      "Lien de telechargement APK direct depuis A propos"
+    ]
+  },
+  {
+    "version": "1.5.4",
+    "date": "2026-11-26",
+    "notes": [
+      "Etat du travail en temps reel visible uniquement dans le mode developpeur",
+      "Verification de synchronisation site et fichier de version",
+      "QR codes Android et iPhone dans A propos"
+    ]
+  },
+  {
+    "version": "1.5.5",
+    "date": "2026-11-26",
+    "notes": [
+      "Sous-titre du titre centre sans coupure sur telephone",
+      "Anti-cache strict dans le service worker pour synchronisation temps reel",
+      "Regle de synchronisation ajoutee aux details permanents"
+    ]
+  },
+  {
+    "version": "1.5.6",
+    "date": "2026-11-26",
+    "notes": [
+      "Badge de notifications correctement centre dans la cloche",
+      "En-tete et synchronisation des versions verifies"
+    ]
+  },
+  {
+    "version": "1.5.7",
+    "date": "2026-11-26",
+    "notes": [
+      "Badge de notifications limité aux nouveautés non vues",
+      "Signal de mise à jour corrigé pour les APK Android",
+      "Memoire vivante et regles de synchronisation ajoutees"
+    ]
+  },
+  {
+    "version": "1.5.8",
+    "date": "2026-11-26",
+    "notes": [
+      "Nouveauts et messages plus clairs",
+      "Synchronisation et stabilite ameliorees",
+      "Affichage des notifications corrige"
+    ]
+  },
+  {
+    "version": "1.5.9",
+    "date": "2026-11-26",
+    "notes": [
+      "Musique d ambiance illimitée et variée",
+      "Son activé par défaut avec bouton pour les membres",
+      "Nouveautés et synchronisation inchangées"
+    ]
+  },
+  {
+    "version": "1.6.0",
+    "date": "2026-11-26",
+    "notes": [
+      "Reglages sons pour les membres",
+      "Volume ajustable et sons des touches activables",
+      "Musique d ambiance toujours en arriere-plan"
+    ]
+  },
+  {
+    "version": "1.6.1",
+    "date": "2026-11-26",
+    "notes": [
+      "Detection immediate des mises a jour au retour sur l onglet",
+      "Fiabilite renforcee pour les membres deja connectes",
+      "Analyse complete systematique apres chaque travail"
+    ]
+  },
+  {
+    "version": "1.7.0",
+    "date": "2026-11-26",
+    "notes": [
+      "Constructeur de deck avec synergies et equilibre",
+      "Alerte sonore et vibration a la fin des mises a jour",
+      "Musique d ambiance inchangee"
+    ]
+  },
+  {
+    "version": "1.8.0",
+    "date": "2026-11-26",
+    "notes": [
+      "Comptes membres avec mot de passe securise",
+      "Liste des connectes avec date et heure",
+      "Notes de mise a jour professionnelles et explicites"
+    ]
+  },
+  {
+    "version": "1.8.1",
+    "date": "2026-11-26",
+    "notes": [
+      "Option d actualisation en temps reel pour les membres",
+      "Comptes membres et connectes horodates",
+      "Notes professionnelles et explicites"
+    ]
+  },
+  {
+    "version": "1.8.2",
+    "date": "2026-11-26",
+    "notes": [
+      "Grille de deck en 8 cases carrees",
+      "Cartes cliquees rangees comme dans Clash Royale",
+      "Actualisation et comptes membres inchanges"
+    ]
+  },
+  {
+    "version": "1.8.3",
+    "date": "2026-11-26",
+    "notes": [
+      "Profil de deck en polygone et forces faiblesses",
+      "Horloge temps reel dans le site",
+      "Grille compacte et synchronisation instantanee partout"
+    ]
+  },
+  {
+    "version": "1.8.4",
+    "date": "2026-11-26",
+    "notes": [
+      "Grille de deck ajustee sous l en-tete",
+      "Affichage integral des 8 cartes sans chevauchement"
+    ]
+  },
+  {
+    "version": "1.8.5",
+    "date": "2026-11-26",
+    "notes": [
+      "En-tete propre version et heure a gauche",
+      "Regles officielles evolutions et heroes respectees",
+      "AMR League Royal avec tableau de duels"
+    ]
+  },
+  {
+    "version": "1.8.6",
+    "date": "2026-11-26",
+    "notes": [
+      "Presence temps reel et autorisations de partage",
+      "Avis utilisateurs et images en cache pour economiser la 4G",
+      "Notes de version professionnelles et non repetitives"
+    ]
+  }
+]

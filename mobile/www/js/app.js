@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.8.5', maintenance: false,
+      version: '1.8.6', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -25,6 +25,7 @@
     locked: new Set(),
     excluded: new Set(),
     deckBuild: [],
+    seenOnline: null,
     members: [],
     messages: [],
     lastMessageId: 0,
@@ -178,10 +179,57 @@
       if (!el) return;
       const d = new Date();
       el.textContent = d.toLocaleTimeString('fr-FR', { hour12: false });
-      el.title = d.toLocaleDateString('fr-FR') + ' — ' + el.textContent;
+      const dateEl = $('#live-date');
+      if (dateEl) {
+        dateEl.textContent = d.toLocaleDateString('fr-FR', {
+          weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+        });
+        dateEl.title = d.toLocaleDateString('fr-FR', {
+          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        });
+      }
+      el.title = (dateEl ? dateEl.title : d.toLocaleDateString('fr-FR')) + ' — ' + el.textContent;
     };
     tickClock();
     setInterval(tickClock, 1000);
+
+    /* Badge appareil : batterie en direct et écouteurs si le navigateur les expose. */
+    const deviceBadge = $('#device-badge');
+    const detectDevice = () => {
+      if (!deviceBadge) return;
+      const ua = navigator.userAgent || '';
+      const mobile = /Android/i.test(ua);
+      const apple = /iPhone|iPad|iPod/i.test(ua);
+      const icon = mobile ? '🤖' : apple ? '🍎' : '💻';
+      const device = mobile ? 'Android' : apple ? 'iPhone' : 'Ordinateur';
+      const paint = (suffix, title) => {
+        deviceBadge.textContent = icon + (suffix ? ' ' + suffix : '');
+        deviceBadge.title = device + ' — ' + (title || 'appareil connecté');
+      };
+      paint('', 'appareil connecté');
+      if (navigator.getBattery) {
+        try {
+          navigator.getBattery().then(b => {
+            const upd = () => paint(Math.round(b.level * 100) + '%',
+              'batterie ' + Math.round(b.level * 100) + '%' + (b.charging ? ' en charge' : ''));
+            upd();
+            b.addEventListener('levelchange', upd);
+            b.addEventListener('chargingchange', upd);
+          }).catch(() => {});
+        } catch (e) {}
+      }
+      if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+        try {
+          navigator.mediaDevices.enumerateDevices().then(list => {
+            const head = (list || []).find(d => d.kind === 'audiooutput' &&
+              /head|airpod|casque|écouteur|earbud|buds/i.test((d.label || '').toLowerCase()));
+            if (head) paint('🎧', 'écouteurs connectés : ' + head.label);
+          }).catch(() => {});
+        } catch (e) {}
+      }
+    };
+    if (deviceBadge) deviceBadge.addEventListener('click', detectDevice);
+    detectDevice();
     // Mise à jour automatique de l'APK : si une nouvelle version est publiée,
     // l'application se recharge toute seule sans réinstallation.
     setInterval(async () => {
@@ -224,6 +272,13 @@
     };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkOnFocus(); });
     window.addEventListener('focus', checkOnFocus);
+    window.addEventListener('pagehide', () => {
+      if (!state.nickname) return;
+      try {
+        const body = new Blob([JSON.stringify({ nick: state.nickname })], { type: 'application/json' });
+        navigator.sendBeacon(serverBase().replace(/\/$/, '') + '/api/online/leave', body);
+      } catch (e) {}
+    });
 
     // Espace de travail privé : maintenance automatique pendant la session,
     // désactivation après 5 minutes sans activité.
@@ -653,10 +708,7 @@
     box.innerHTML = slots.map((c, i) => c ? `
       <div class="deck-cell" data-k="${esc(c.k)}" title="${esc(c.label)} — ${esc(c.code)} — cliquer pour retirer">
         <img src="assets/cards/${c.k}.png" alt="${esc(c.label)}" onerror="this.style.display='none'">
-        <span class="cell-num">${i + 1}</span>
-        <span class="cell-level">${cardMeta(c.k).level || 16}</span>
-        <span class="cell-code">${esc(c.code)}</span>
-      </div>` : `<div class="deck-cell empty" title="Case ${i + 1} vide"><span>${i + 1}</span></div>`).join('');
+      </div>` : `<div class="deck-cell empty" title="Case vide"></div>`).join('');
 
     if (!cards.length) { out.innerHTML = ''; return; }
     if (cards.length === 1) {
@@ -1110,12 +1162,67 @@
     }));
   }
 
+  async function renderShareRequests() {
+    const box = $('#dev-share-requests');
+    if (!box || state.devRole !== 'owner') return;
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/share/requests?admin=' + encodeURIComponent(state.nickname), {
+        headers: { 'X-Admin-Token': localStorage.getItem('cr_dev_token') || '' }, cache: 'no-store'
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = data.requests || [];
+      const sig = JSON.stringify(list);
+      if (box.dataset.sig === sig) return;
+      if (list.length && state.shareRequestCount !== undefined && list.length > state.shareRequestCount) {
+        toast('🔗 Nouvelle demande de partage');
+      }
+      state.shareRequestCount = list.length;
+      box.dataset.sig = sig;
+      box.innerHTML = list.length ? list.map(r => `
+        <div class="admin-row"><div><b>${esc(r.nick)}</b><br><small>${new Date(r.created_at * 1000).toLocaleString('fr-FR')}</small></div>
+          <button class="btn tiny primary" data-share-approve="${r.id}">Accorder</button>
+          <button class="btn tiny danger" data-share-deny="${r.id}">Refuser</button></div>`).join('')
+        : '<small>Aucune demande en attente.</small>';
+      box.querySelectorAll('[data-share-approve]').forEach(b => b.addEventListener('click', async () => {
+        try {
+          await fetch(serverBase().replace(/\/$/, '') + '/api/share/decide', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': localStorage.getItem('cr_dev_token') || '' },
+            body: JSON.stringify({ id: Number(b.dataset.shareApprove), approve: true, admin: state.nickname })
+          });
+          toast('Partage autorisé.'); renderShareRequests();
+        } catch (e) { toast(e.message); }
+      }));
+      box.querySelectorAll('[data-share-deny]').forEach(b => b.addEventListener('click', async () => {
+        try {
+          await fetch(serverBase().replace(/\/$/, '') + '/api/share/decide', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': localStorage.getItem('cr_dev_token') || '' },
+            body: JSON.stringify({ id: Number(b.dataset.shareDeny), approve: false, admin: state.nickname })
+          });
+          toast('Partage refusé.'); renderShareRequests();
+        } catch (e) { toast(e.message); }
+      }));
+    } catch (e) {}
+  }
+
   async function poll() {
     if (!state.nickname) return;
     try {
       const channel = encodeURIComponent($('#chat-channel').value || 'général');
       const data = await api('/api/online/state?nick=' + encodeURIComponent(state.nickname) + '&after=' + state.lastMessageId + '&channel=' + channel);
       state.members = data.members || [];
+      const onlineNow = new Set(state.members
+        .filter(m => m.online && m.nick && m.nick.toLowerCase() !== (state.nickname || '').toLowerCase())
+        .map(m => m.nick.toLowerCase()));
+      if (state.seenOnline === null) state.seenOnline = onlineNow;
+      else {
+        const joined = Array.from(onlineNow).filter(n => !state.seenOnline.has(n));
+        if (joined.length && window.CRSound && (state.devRole === 'owner' || (state.you && state.you.admin))) {
+          CRSound.memberJoin();
+          toast('👥 Connexion : ' + joined.join(', '));
+        }
+      }
+      state.seenOnline = onlineNow;
       const msgs = data.messages || [];
       if (msgs.length) {
         const fresh = msgs.filter(m => m.nick && m.nick.toLowerCase() !== (state.nickname || '').toLowerCase());
@@ -1142,6 +1249,7 @@
       $('#dev-guest-tools').classList.toggle('hidden', state.devRole !== 'guest');
       $('#btn-dev-request').classList.toggle('hidden', state.devRole !== 'none');
       renderDevRequests(data.devRequests || []);
+      renderShareRequests();
       state.maintenance = !!data.maintenance;
       const adminMenu = $('#chat-admin');
       if (adminMenu) adminMenu.classList.remove('hidden');
@@ -1396,6 +1504,61 @@
     toast('Inscription enregistrée : ' + nick);
   });
   renderAmrLeague();
+
+  /* Avis simple sur l'application (règle 68). */
+  async function loadRatings() {
+    try {
+      const r = await fetch(serverBase().replace(/\/$/, '') + '/api/ratings', { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      const l = $('#rate-likes'), x = $('#rate-dislikes');
+      if (l) l.textContent = d.likes;
+      if (x) x.textContent = d.dislikes;
+    } catch (e) {}
+  }
+  async function sendRating(kind) {
+    try {
+      const r = await fetch(serverBase().replace(/\/$/, '') + '/api/ratings', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind })
+      });
+      if (!r.ok) return;
+      const d = await r.json();
+      if ($('#rate-likes')) $('#rate-likes').textContent = d.likes;
+      if ($('#rate-dislikes')) $('#rate-dislikes').textContent = d.dislikes;
+      toast('Merci pour votre avis !');
+    } catch (e) { toast(e.message); }
+  }
+  const rateLike = $('#rate-like'), rateDislike = $('#rate-dislike');
+  if (rateLike) rateLike.addEventListener('click', () => sendRating('like'));
+  if (rateDislike) rateDislike.addEventListener('click', () => sendRating('dislike'));
+  const doShare = async () => {
+    const url = 'https://the-black-beast.onrender.com/mobile/';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'The Black Beast', text: 'The Black Beast — Clash Royale API', url });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        toast('Lien copié — partagez-le !');
+      } else {
+        window.prompt('Copiez ce lien :', url);
+      }
+    } catch (e) { if (e.name !== 'AbortError') toast('Partage indisponible'); }
+  };
+  const shareBtn = $('#rate-share');
+  if (shareBtn) shareBtn.addEventListener('click', async () => {
+    if (!state.memberToken) return toast('Connectez-vous pour demander le partage.');
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/share/request', {
+        method: 'POST', headers: { 'X-Member-Token': state.memberToken }
+      });
+      const d = await res.json().catch(() => ({}));
+      if (d.status === 'approved') return doShare();
+      if (d.status === 'denied') return toast('Autorisation de partage refusée.');
+      toast('Demande envoyée au développeur.');
+    } catch (e) { toast(e.message); }
+  });
+  loadRatings();
 
   async function openArena(id) {
     try {

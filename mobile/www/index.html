@@ -89,6 +89,8 @@
           <span id="net-dot" class="dot offline"></span>
           <span id="version-badge" class="version">v1.0.0</span>
           <span id="live-clock" class="live-clock" title="Heure en temps réel">--:--:--</span>
+          <span id="live-date" class="live-date" title="Date complète">—</span>
+          <span id="device-badge" class="device-badge" title="Appareil connecté">📱</span>
           <button id="btn-refresh" class="refresh-button" title="Actualiser en temps réel">🔄</button>
         </div>
         <div class="meta-right">
@@ -210,6 +212,12 @@
         <div id="dev-sync-status">Vérification en cours…</div>
         <div class="tag-row"><button class="btn tiny" id="dev-sync-check">🔄 Vérifier la synchronisation</button></div>
         <small>Ce tableau n'est visible que dans votre mode développeur.</small>
+      </div>
+
+      <div class="dev-card">
+        <div class="section-title">8 — AUTORISATIONS DE PARTAGE</div>
+        <small>Chaque membre qui veut partager l'application vous envoie une demande. Approuvez ou refusez ici.</small>
+        <div id="dev-share-requests" class="tag-row"></div>
       </div>
 
       <div class="dev-card">
@@ -592,6 +600,15 @@
           </div>
           <button class="btn tiny outline" id="btn-ios-install">📲 Voir les étapes d'installation</button>
           <a class="btn tiny outline" href="/mobile/install/">🧾 Page d'installation complète</a>
+          <div class="rate-card">
+            <b>Vous aimez l'application ?</b>
+            <div class="rate-row">
+              <button id="rate-like" title="J'aime">👍 <span id="rate-likes">0</span></button>
+              <button id="rate-dislike" title="Je n'aime pas">👎 <span id="rate-dislikes">0</span></button>
+            </div>
+            <small>Votre avis nous aide à améliorer l'application.</small>
+            <button class="btn tiny outline" id="rate-share">🔗 Partager l'application</button>
+          </div>
           <div class="about-footer">
             <span id="about-version">Version 1.0.0</span>
             <a href="/privacy/" target="_blank">Politique de confidentialité</a>

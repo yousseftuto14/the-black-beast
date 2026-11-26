@@ -235,6 +235,19 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Règles 63, 64, 65 ajoutées à la MD.
 - Version publique : **1.8.5 (build 55)**.
 
+### Suite —avis, partage autorisé, sobriété 4G et présence (même session)
+
+**Demandes** : voir qui entre/sort en temps réel ; son privé développeur à chaque connexion (2 ting distincts) ; date complète + badge appareil/batterie/écouteurs ; console claire gris clair avec thème choisissable ; notes non répétitives et professionnelles ; likes/dislikes + partage avec autorisation développeur ; images intégrées pour économiser la 4G ; cases de deck propres sans numéros.
+**Actions**
+- `online_app.py` : endpoint `/api/online/leave`, `/api/ratings`, `/api/share/request|status|requests|decide`, `RATINGS_PATH`, `SHARE_REQUESTS_PATH`, helpers.
+- `app.js` : détection des arrivées avec son developpeur uniquement, `pagehide` beacon, date complète, badge appareil (batterie + écouteurs), `loadRatings/sendRating`, `doShare` avec demande d'autorisation, `renderShareRequests()` avec Accorder/Refuser.
+- `index.html` / `app.css` : `live-date`, `device-badge`, carte d'avis 👍/👎 + Partager, section 8 du panneau développeur, cases de deck nettoyées.
+- `admin.js` / `admin.css` / `admin/index.html` : thème clair par défaut (`cr_admin_theme`) + bouton 🌙/☀️.
+- `sw.js` : cache d'abord pour `/mobile/assets/cards/` (économie 4G).
+- `publish_release.py` : réécrit `developer_notes.json` avec les seules notes de la version et ajoute l'entrée à `update_history.json` sans doublon.
+- Règles 66, 67, 68 ajoutées à la MD.
+- Version publique : **1.8.6 (build 56)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

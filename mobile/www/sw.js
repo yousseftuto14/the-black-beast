@@ -1,5 +1,5 @@
 /* Service worker de The Black Beast : installation iPhone/Android et mode hors ligne. */
-const CACHE = 'blackbeast-v1.8.5';
+const CACHE = 'blackbeast-v1.8.6';
 const SHELL = [
   '/mobile/',
   '/mobile/index.html',
@@ -33,7 +33,21 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  // Réseau prioritaire pour TOUT : aucun écran ni fichier périmé ne doit
+  // Images de cartes : cache d'abord (économie de forfait 4G). Une fois
+  // téléchargées, elles sont intégrées à l'application et ne se rechargent plus.
+  if (url.pathname.startsWith('/mobile/assets/cards/')) {
+    event.respondWith(
+      caches.open(CACHE).then(async cache => {
+        const hit = await cache.match(event.request);
+        if (hit) return hit;
+        const response = await fetch(event.request);
+        if (response && response.status === 200) cache.put(event.request, response.clone());
+        return response;
+      }).catch(() => caches.match(event.request))
+    );
+    return;
+  }
+  // Réseau prioritaire pour TOUT le reste : aucun écran ni fichier périmé ne doit
   // rester affiché sur le téléphone ou le PC. Le cache sert uniquement hors ligne.
   event.respondWith(
     fetch(event.request).then(response => {

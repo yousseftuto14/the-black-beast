@@ -1,13 +1,13 @@
 {
-  "version": "1.8.5",
-  "build": 55,
+  "version": "1.8.6",
+  "build": 56,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "En-tete propre version et heure a gauche",
-    "Regles officielles evolutions et heroes respectees",
-    "AMR League Royal avec tableau de duels"
+    "Presence temps reel et autorisations de partage",
+    "Avis utilisateurs et images en cache pour economiser la 4G",
+    "Notes de version professionnelles et non repetitives"
   ]
 }

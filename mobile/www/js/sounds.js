@@ -79,6 +79,17 @@
     try { if (navigator.vibrate) navigator.vibrate([200, 120, 200, 120, 320]); } catch (e) {}
   }
 
+  /* Signal privé développeur : quelqu'un vient d'entrer (deux « ting » différents). */
+  function memberJoin() {
+    if (!sfxOn) return;
+    const c = ensure(); if (!c) return;
+    const t0 = c.currentTime;
+    [0, 0.55].forEach(d => {
+      note(784, 0.12, t0 + d, 'triangle', 0.07);
+      note(988, 0.18, t0 + d + 0.09, 'sine', 0.075);
+    });
+  }
+
   /* Tonalités qui se succèdent : la musique change de couleur sans jamais s'arrêter. */
   const TONALITES = [
     { root: 60, deg: [0, 2, 4, 7, 9, 12, 14, 16] },  /* Do majeur */
@@ -154,7 +165,7 @@
   function toggleMusic() { return setMusic(!musicOn); }
 
   window.CRSound = {
-    init: ensure, click, update, updateDone, toggleSfx, toggleMusic,
+    init: ensure, click, update, updateDone, memberJoin, toggleSfx, toggleMusic,
     setSfx, setMusic, setVolume,
     isMusicOn: () => musicOn, isSfxOn: () => sfxOn, getVolume: () => volume,
     startMusicIfWanted: () => { if (musicOn) startMusic(); }
