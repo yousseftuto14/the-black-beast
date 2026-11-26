@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.8.9', maintenance: false,
+      version: '1.9.0', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -28,6 +28,7 @@
     seenOnline: null,
     wizard: [],
     wizardIndex: 0,
+    liveJoins: [],
     members: [],
     messages: [],
     lastMessageId: 0,
@@ -167,6 +168,7 @@
         paintMemberSession();
       }).catch(() => paintMemberSession());
     } else paintMemberSession();
+    renderLiveJoins();
     refreshHome();
     state.locked = new Set(splitList($('#lock-input').value));
     state.excluded = new Set(splitList($('#exclude-input').value));
@@ -1314,6 +1316,27 @@
     } catch (e) {}
   }
 
+  function renderLiveJoins() {
+    const box = $('#dev-live-joins');
+    if (!box || (state.devRole !== 'owner' && !(state.you && state.you.admin))) return;
+    box.innerHTML = state.liveJoins.length ? state.liveJoins.map(j => `
+      <div class="admin-row"><div><b>${esc(j.nick)}</b><br><small>${new Date(j.at).toLocaleTimeString('fr-FR')}</small></div>
+        <button class="btn tiny" data-lj="mute" data-n="${esc(j.nick)}">Mute</button>
+        <button class="btn tiny" data-lj="kick" data-n="${esc(j.nick)}">Kick</button>
+        <button class="btn tiny danger" data-lj="ban" data-n="${esc(j.nick)}">Ban</button></div>`).join('')
+      : '<small>En attente de connexions…</small>';
+    box.querySelectorAll('[data-lj]').forEach(b => b.addEventListener('click', async () => {
+      try {
+        await api('/api/online/admin/' + b.dataset.lj, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ admin: state.nickname, target: b.dataset.n, minutes: 60 })
+        });
+        toast('Action effectuée : ' + b.dataset.lj + ' · ' + b.dataset.n);
+        renderLiveJoins(); poll();
+      } catch (e) { toast(e.message); }
+    }));
+  }
+
   async function poll() {
     if (!state.nickname) return;
     try {
@@ -1326,9 +1349,12 @@
       if (state.seenOnline === null) state.seenOnline = onlineNow;
       else {
         const joined = Array.from(onlineNow).filter(n => !state.seenOnline.has(n));
-        if (joined.length && window.CRSound && (state.devRole === 'owner' || (state.you && state.you.admin))) {
-          CRSound.memberJoin();
+        if (joined.length && (state.devRole === 'owner' || (state.you && state.you.admin))) {
+          if (window.CRSound) CRSound.memberJoin();
           toast('👥 Connexion : ' + joined.join(', '));
+          joined.forEach(n => state.liveJoins.unshift({ nick: n, at: Date.now() }));
+          state.liveJoins = state.liveJoins.slice(0, 8);
+          renderLiveJoins();
         }
       }
       state.seenOnline = onlineNow;

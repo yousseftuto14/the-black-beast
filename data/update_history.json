@@ -494,5 +494,14 @@
       "Grille du deck fixe pendant le defilement",
       "Selecteur de cartes compact comme Clash Royale"
     ]
+  },
+  {
+    "version": "1.9.0",
+    "date": "2026-11-26",
+    "notes": [
+      "Son dedie a chaque connexion membre",
+      "Panneau developpeur connexions en direct",
+      "Gestion immediate mute kick ban"
+    ]
   }
 ]

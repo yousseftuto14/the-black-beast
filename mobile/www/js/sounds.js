@@ -98,15 +98,17 @@
     try { if (navigator.vibrate) navigator.vibrate([200, 120, 200, 120, 320]); } catch (e) {}
   }
 
-  /* Signal privé développeur : quelqu'un vient d'entrer (deux « ting » différents). */
+  /* Signal privé développeur : quelqu'un vient d'entrer.
+     Timbre volontairement différent (bois/cloche ronde, notes descendantes
+     puis montantes) pour ne jamais se confondre avec les sons de mise à jour. */
   function memberJoin() {
     if (!sfxOn) return;
     const c = ensure(); if (!c) return;
-    const t0 = c.currentTime;
-    [0, 0.55].forEach(d => {
-      note(784, 0.12, t0 + d, 'triangle', 0.07);
-      note(988, 0.18, t0 + d + 0.09, 'sine', 0.075);
-    });
+    const t = c.currentTime;
+    note(880, 0.10, t, 'square', 0.035);
+    note(659, 0.10, t + 0.11, 'square', 0.035);
+    note(523, 0.14, t + 0.22, 'triangle', 0.055);
+    note(784, 0.22, t + 0.38, 'sine', 0.07);
   }
 
   /* Tonalités qui se succèdent : la musique change de couleur sans jamais s'arrêter. */

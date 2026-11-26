@@ -275,6 +275,16 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - `app.js` / `app.css` : classe `body.on-decks` ; grille du deck `position: fixed` pendant le défilement ; sélecteur compact 8 colonnes, images seules. Règles 70/71 mises à jour.
 - Version publique : **1.8.9 (build 59)**.
 
+### Suite — son de connexion dédié et gestion immédiate (même session)
+
+**Demande** : Youssef s'est connecté depuis son téléphone ; il veut que chaque connexion s'affiche chez lui en temps réel avec un son **différent de tous les autres**, et pouvoir gérer le membre tout de suite.
+**Actions**
+- `sounds.js` : `memberJoin()` remplacé par un timbre unique (880 → 659 → 523 → 784 Hz, carré/triangle/sinus) distinct du ting de mise à jour, du suspense et de l'alerte de fin.
+- `index.html` : section « 9 — CONNEXIONS EN DIRECT » dans le mode développeur.
+- `app.js` : `state.liveJoins` (8 dernières arrivées), `renderLiveJoins()` avec boutons Mute / Kick / Ban via `/api/online/admin/<action>`, déclenché à la détection d'une nouvelle présence avec toast + son.
+- Règle 72 ajoutée à la MD.
+- Version publique : **1.9.0 (build 60)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.
