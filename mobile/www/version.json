@@ -1,15 +1,14 @@
 {
-  "version": "1.1.0",
-  "build": 2,
+  "version": "1.4.0",
+  "build": 27,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
-  "minSupportedVersion": "1.0.0",
+  "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Nouveau theme bleu ciel clair",
-    "Statistiques completes et liste de tous les combats",
-    "Administration : ban, mute, promotion, maintenance",
-    "Temps de connexion et d'absence des membres",
-    "Mode maintenance avec bandeau, chat toujours ouvert"
+    "Notifications systeme natives pour les nouveaux messages",
+    "Mode hors ligne avec donnees embarquees et reconnexion",
+    "Politique de confidentialite accessible depuis A propos",
+    "Passerelle native pour les fonctions hors ligne et les notifications"
   ]
 }

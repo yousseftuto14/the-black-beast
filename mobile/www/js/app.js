@@ -9,11 +9,12 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.0.0', maintenance: false,
+      version: '1.4.0', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
     nickname: localStorage.getItem('cr_nick') || '',
+    analyzedTag: '',
     onlineTab: 'members',
     pickMode: 'lock',
     pickFilter: 'all',
@@ -42,9 +43,20 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
   function splitList(v) { return (v || '').split(/[;,]/).map(x => x.trim()).filter(Boolean); }
+  // Ne réécrit le DOM que si le contenu change réellement : évite les à-coups de mise en page.
+  function setHTML(el, html) {
+    if (!el || el.dataset.htmlSig === html) return;
+    el.dataset.htmlSig = html;
+    el.innerHTML = html;
+  }
+  function rankLabel(level) {
+    const n = Number(level || 0);
+    if (n <= 0) return 'Membre';
+    return 'Chef ' + ['I', 'II', 'III', 'IV'][Math.min(4, n) - 1];
+  }
   function fmtDuration(s) {
     s = Math.max(0, Math.round(s || 0));
-    if (s < 60) return s + 's';
+    if (s < 60) return Math.floor(s / 10) * 10 + 's';
     const m = Math.floor(s / 60);
     if (m < 60) return m + ' min';
     const h = Math.floor(m / 60);
@@ -110,6 +122,7 @@
           localStorage.setItem('cr_server', manifest.serverUrl);
           $('#server-input').value = manifest.serverUrl;
         }
+        showUpdateNotice(manifest);
       }
     } catch (e) { /* on garde l'URL connue */ }
 
@@ -128,6 +141,21 @@
     startPolling();
     checkMaintenance();
     setInterval(checkMaintenance, 10000);
+    // Mise à jour automatique de l'APK : si une nouvelle version est publiée,
+    // l'application se recharge toute seule sans réinstallation.
+    setInterval(async () => {
+      try {
+        const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
+        if (!res.ok) return;
+        const manifest = await res.json();
+        const live = String(manifest.version || '');
+        const seen = localStorage.getItem('cr_seen_version') || '';
+        if (live && seen && live !== seen) {
+          localStorage.setItem('cr_seen_version', live);
+          location.reload();
+        }
+      } catch (e) { /* hors ligne : on garde la version courante */ }
+    }, 60000);
 
     // Espace de travail privé : maintenance automatique pendant la session,
     // désactivation après 5 minutes sans activité.
@@ -152,17 +180,70 @@
     }
     if (state.nickname) $('#nick-input').value = state.nickname;
   }
+  function showUpdateNotice(manifest) {
+    const version = String(manifest.version || '');
+    if (!version) return;
+    state.config.version = version;
+    $('#about-version').textContent = 'Version ' + version;
+    $('#maint-version').textContent = 'Version ' + version;
+    const seen = localStorage.getItem('cr_seen_version') || '';
+    const dev = manifest.developerNotes || {};
+    const devNotes = Array.isArray(dev.notes) ? dev.notes : [];
+    const history = Array.isArray(manifest.updateHistory) ? manifest.updateHistory : [];
+    let html = '';
+    if (devNotes.length) {
+      html += `<li><b>${esc(dev.title || 'Message du développeur')}</b></li>`;
+      html += devNotes.map(n => `<li>${esc(n)}</li>`).join('');
+    }
+    history.slice().reverse().forEach(h => {
+      html += `<li><b>v${esc(h.version || '')} — ${esc(h.date || '')}</b></li>`;
+      html += (h.notes || []).map(n => `<li>${esc(n)}</li>`).join('');
+    });
+    $('#update-version').textContent = version;
+    $('#update-list').innerHTML = html || '<li>Aucune mise à jour.</li>';
+    $('#update-notice').classList.remove('hidden');
+    const count = devNotes.length + history.reduce((n, h) => n + (h.notes || []).length, 0);
+    const badge = $('#update-count');
+    badge.textContent = count > 99 ? '99' : String(count);
+    badge.classList.toggle('hidden', count === 0);
+    localStorage.setItem('cr_seen_version', version);
+    if (devNotes.length) {
+      $('#dev-title').value = dev.title || '';
+      $('#dev-notes').value = devNotes.join('\n');
+    }
+    if (seen !== version) toast('✨ Nouveautés ' + version + ' disponibles');
+  }
+
+  function updateMaintEta(payload) {
+    const el = $('#maint-eta');
+    if (!el) return;
+    const active = !!(payload && payload.maintenance);
+    if (!active) { el.classList.add('hidden'); return; }
+    const seconds = Number(payload.eta_seconds || 0);
+    const minutes = Math.ceil(seconds / 60);
+    el.textContent = seconds > 60 ? '≈ ' + minutes + ' min restantes' : (seconds > 0 ? '≈ bientôt terminé' : '≈ en cours');
+    el.classList.remove('hidden');
+  }
+
+  // Le propriétaire conserve l'interface pendant la maintenance : seul le
+  // bandeau s'affiche pour lui, l'écran de fermeture reste réservé aux autres.
+  function isOwner() {
+    return state.devRole === 'owner' || localStorage.getItem('cr_owner') === '1' ||
+      !!(state.you && state.you.admin);
+  }
   function applyMaintenance(payload) {
+    state.maintPayload = payload;
     const active = !!(payload && payload.maintenance);
     $('#maint-banner').classList.toggle('hidden', !active);
-    $('#maintenance-full').classList.toggle('hidden', !(active && payload.full));
+    $('#maintenance-full').classList.toggle('hidden', !(active && payload.full) || isOwner());
+    updateMaintEta(payload);
     if (active) {
       const message = payload.message || 'YOUSSEF THE BLACK BEAST est en maintenance';
       const name = 'YOUSSEF THE BLACK BEAST';
       if (message.toUpperCase().startsWith(name)) {
         const display = name.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
-        $('#maint-text').innerHTML = `<span class="script">${display}</span><span class="maint-suffix">est en maintenance</span>`;
-      } else {
+        setHTML($('#maint-text'), `<span class="script">${display}</span><span class="maint-suffix">est en maintenance</span>`);
+      } else if ($('#maint-text').textContent !== message) {
         $('#maint-text').textContent = message;
       }
     }
@@ -179,7 +260,14 @@
     const up = networkUp();
     $('#net-dot').className = 'dot ' + (up ? 'online' : 'offline');
     $('#net-dot').title = up ? 'En ligne' : 'Hors ligne';
+    const banner = $('#offline-banner');
+    if (banner) banner.classList.toggle('hidden', up);
   }
+  const offlineRetry = $('#offline-retry');
+  if (offlineRetry) offlineRetry.addEventListener('click', () => {
+    native('goOnline', {});
+    setTimeout(() => location.reload(), 500);
+  });
 
   /* ---------- Navigation ---------- */
   function go(name) {
@@ -198,9 +286,14 @@
   function refreshHome() {
     const p = D.player || {};
     const b = E.analyzeBattles(D.battles || []);
-    $('#home-trophies').textContent = (p.trophies || 0).toLocaleString('fr-FR');
-    $('#home-winrate').textContent = b.total ? Math.round(b.winrate) + '%' : '—';
-    $('#home-cards').textContent = (p.cards || []).length;
+    const show = !!state.analyzedTag;
+    $('#home-trophies').textContent = show ? (p.trophies || 0).toLocaleString('fr-FR') : '—';
+    $('#home-winrate').textContent = show && b.total ? Math.round(b.winrate) + '%' : '—';
+    $('#home-cards').textContent = show ? (p.cards || []).length : '—';
+    if (!show) {
+      $('#meta-list').innerHTML = '<div class="card"><small>Analysez un tag pour afficher ses statistiques. Aucun compte n’est affiché par défaut.</small></div>';
+      return;
+    }
     const meta = b.matchups.length ? b.matchups : [
       { name: 'Hog Cycle', seen: 6, answers: ['Cannon', 'Musketeer'] },
       { name: 'Golem Beatdown', seen: 5, answers: ['Inferno Tower', 'Bats'] },
@@ -233,13 +326,15 @@
     const box = $('#analyze-results');
     box.innerHTML = '<div class="card"><span class="spinner"></span> Analyse en cours…</div>';
     try {
-      let player, battles, source = 'API officielle';
+      let player, battles, source = 'API officielle', live = true;
       try {
         const [p, b] = await Promise.all([fetchApi('players/{tag}'), fetchApi('players/{tag}/battlelog')]);
         player = p; battles = Array.isArray(b) ? b : (b.items || []);
       } catch (_e) {
         player = D.player; battles = D.battles; source = 'snapshot local (serveur indisponible)';
+        live = false;
       }
+      if (live) state.analyzedTag = normalizeTag($('#tag-input').value);
       const profile = {
         name: player.name || 'Joueur', tag: player.tag || normalizeTag($('#tag-input').value),
         kingTowerLevel: player.kingTowerLevel || 0, trophies: player.trophies || 0,
@@ -440,13 +535,20 @@
     const guide = (window.STRATEGY_GUIDE || {})[key] || (window.STRATEGY_GUIDE || {}).cycle;
     if (!guide) return;
     const fr = k => (window.CR_FR || {})[k] || k.replace(/_/g, ' ');
+    const icons = cards => cards.map(k => `<img src="assets/cards/${k}.png" title="${esc(fr(k))}" alt="${esc(fr(k))}">`).join('');
     el.innerHTML = `
       <h4>🧠 ${esc(guide.label)} — pourquoi ça marche</h4>
       <p><b>Principe :</b> ${esc(guide.principle)}</p>
       <p><b>Pourquoi :</b> ${esc(guide.why)}</p>
       <p><b>Synergie clé :</b> ${esc(guide.synergy)}</p>
-      <div class="exemple">${guide.example.map(k => `<img src="assets/cards/${k}.png" title="${esc(fr(k))}" alt="${esc(fr(k))}">`).join('')}</div>
-      <small>Exemple de deck : ${guide.example.map(fr).join(' · ')}</small>`;
+      <div class="attack-box"><b>⚔️ COMMENT ATTAQUER — PAS À PAS</b><p>${esc(guide.attack || '')}</p></div>
+      <div class="section-title">8 DECKS — ${esc(guide.label).toUpperCase()}</div>
+      ${(guide.decks || [guide.example]).map((d, i) => `
+        <div class="variant-deck">
+          <b>Deck ${i + 1}</b>
+          <div class="exemple">${icons(d)}</div>
+          <small>${d.map(fr).join(' · ')}</small>
+        </div>`).join('')}`;
   }
   $('#strategy-select').addEventListener('change', renderStrategyGuide);
 
@@ -509,10 +611,21 @@
 
   /* ---------- Communauté ---------- */
   function serverBase() {
-    return state.config.serverUrl || 'http://127.0.0.1:5000';
+    // Une page web est toujours servie par le même serveur que ses API :
+    // utiliser l'origine courante évite les anciennes adresses restées en mémoire
+    // et les erreurs « Failed to fetch » (notamment sur DELETE).
+    if (/^https?:$/i.test(location.protocol)) return location.origin;
+    return state.config.serverUrl || localStorage.getItem('cr_server') || 'http://127.0.0.1:5000';
   }
   async function api(path, options) {
-    const res = await fetch(serverBase().replace(/\/$/, '') + path, options);
+    const opts = Object.assign({}, options || {});
+    const devToken = localStorage.getItem('cr_dev_token');
+    if (devToken) {
+      const headers = new Headers(opts.headers || {});
+      headers.set('X-Admin-Token', devToken);
+      opts.headers = headers;
+    }
+    const res = await fetch(serverBase().replace(/\/$/, '') + path, opts);
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.error || ('Serveur HTTP ' + res.status));
@@ -537,6 +650,60 @@
     $('#online-chat').classList.toggle('hidden', state.onlineTab !== 'chat');
   }));
 
+  function renderChatMenu() {
+    const el = $('#chat-admin-menu');
+    if (!el) return;
+    const L = state.level || 0;
+    const parts = [
+      '<div class="menu-cat">CONSULTATION</div>',
+      '<button data-a="view-members">👥 Membres en ligne</button>',
+      '<button data-a="view-chat">💬 Messages en direct</button>'
+    ];
+    if (L >= 2) parts.push('<div class="menu-cat">MODÉRATION</div>',
+      '<button data-a="delete">🗑️ Supprimer un message</button>',
+      '<button data-a="pin">📌 Épingler un message</button>');
+    if (L >= 3) parts.push('<button data-a="archive">📦 Archiver un message</button>');
+    if (L >= 5) parts.push('<div class="menu-cat">ADMINISTRATION</div>',
+      '<button data-a="console">🛡️ Console admin complète</button>');
+    setHTML(el, parts.join(''));
+  }
+
+  function renderDevRequests(requests) {
+    const box = $('#dev-requests-box');
+    const list = $('#dev-requests');
+    if (!box || !list) return;
+    if (requests.length > (state.devRequestCount || 0) && state.devRole === 'owner') {
+      toast('🔑 Nouvelle demande d’accès développeur');
+    }
+    state.devRequestCount = requests.length;
+    box.classList.toggle('hidden', state.devRole !== 'owner' || !requests.length);
+    const sig = JSON.stringify(requests);
+    if (list.dataset.sig === sig) return;
+    list.dataset.sig = sig;
+    list.innerHTML = requests.map(r => `
+      <div class="admin-row"><div><b>${esc(r.nick)}</b><br><small>${esc(r.reason || '')} · ${esc(r.at || '')}</small></div>
+        <button class="btn tiny primary" data-approve="${r.id}">Autoriser</button>
+        <button class="btn tiny" data-reject="${r.id}">Refuser</button></div>`).join('');
+    list.querySelectorAll('[data-approve]').forEach(b => b.addEventListener('click', async () => {
+      try {
+        await api('/api/dev/requests/' + b.dataset.approve + '/approve', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ admin: state.nickname, scopes: ['chat', 'clan'] })
+        });
+        toast('Accès limité accordé.'); poll();
+      } catch (e) { toast(e.message); }
+    }));
+    list.querySelectorAll('[data-reject]').forEach(b => b.addEventListener('click', async () => {
+      try {
+        await api('/api/dev/requests/' + b.dataset.reject + '/reject', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ admin: state.nickname })
+        });
+        toast('Demande refusée.'); poll();
+      } catch (e) { toast(e.message); }
+    }));
+  }
+
   async function poll() {
     if (!state.nickname) return;
     try {
@@ -545,14 +712,30 @@
       state.members = data.members || [];
       const msgs = data.messages || [];
       if (msgs.length) {
+        const fresh = msgs.filter(m => m.nick && m.nick.toLowerCase() !== (state.nickname || '').toLowerCase());
         msgs.forEach(m => {
           if (m.id > state.lastMessageId) state.lastMessageId = m.id;
           if (!state.messages.some(x => x.id === m.id)) state.messages.push(m);
         });
         renderChat();
+        if (document.hidden && fresh.length && window.AndroidBridge) {
+          const last = fresh[fresh.length - 1];
+          native('notify', {
+            title: 'The Black Beast — ' + (last.channel || 'général'),
+            text: (last.nick || 'Membre') + ' : ' + String(last.text || '').slice(0, 120)
+          });
+        }
       }
       state.you = data.you || {};
       state.level = state.you.level || 0;
+      state.devRole = state.you.devRole || 'none';
+      localStorage.setItem('cr_owner', state.devRole === 'owner' ? '1' : '0');
+      if (state.maintPayload && state.maintPayload.maintenance) applyMaintenance(state.maintPayload);
+      updateDevButton();
+      $('#dev-owner-tools').classList.toggle('hidden', state.devRole !== 'owner');
+      $('#dev-guest-tools').classList.toggle('hidden', state.devRole !== 'guest');
+      $('#btn-dev-request').classList.toggle('hidden', state.devRole !== 'none');
+      renderDevRequests(data.devRequests || []);
       state.maintenance = !!data.maintenance;
       const adminMenu = $('#chat-admin');
       if (adminMenu) adminMenu.classList.remove('hidden');
@@ -567,6 +750,12 @@
       }
       renderMembers();
       renderAdmin();
+      renderChefPermissions();
+      const perms = state.you.chefPerms || {};
+      const isOwner = !!(state.you.admin || state.devRole === 'owner');
+      const fileBtn = $('#btn-file'), voiceBtn = $('#btn-voice');
+      if (fileBtn) fileBtn.classList.toggle('hidden', !(isOwner || perms.file));
+      if (voiceBtn) voiceBtn.classList.toggle('hidden', !(isOwner || perms.voice));
       $('#net-dot').className = 'dot online';
     } catch (e) {
       $('#net-dot').className = 'dot offline';
@@ -579,14 +768,14 @@
   }
   function renderMembers() {
     const el = $('#online-members');
-    if (!state.members.length) { el.innerHTML = '<div class="empty">Aucun membre connecté pour le moment.</div>'; return; }
-    el.innerHTML = state.members.map(m => `
-      <div class="member"><div class="avatar">${esc((m.nick || '?').charAt(0).toUpperCase())}</div>
+    if (!state.members.length) { setHTML(el, '<div class="empty">Aucun membre connecté pour le moment.</div>'); return; }
+    setHTML(el, state.members.map(m => `
+      <div class="member"><div class="avatar">${esc((m.nick || '?').charAt(0).toUpperCase())}<span class="presence ${esc(m.status || 'offline')}" title="${esc(m.status || 'offline')}"></span></div>
         <div><b>${esc(m.nick)} ${m.admin ? '<span class="badge">ADMIN</span>' : ''} ${m.level === 5 && state.maintenance ? '<span class="badge green">● En maintenance</span>' : ''} ${m.muted ? '<span class="badge muted">MUTE</span>' : ''}</b>
           <small>${m.online
             ? `● En ligne depuis ${fmtDuration(m.online_seconds)} (depuis ${esc(m.connected_at)})`
             : `○ Absent depuis ${fmtDuration(m.away_seconds)} (dernière connexion ${esc(m.connected_at)})`}</small></div>
-      </div>`).join('');
+      </div>`).join(''));
   }
 
   /* ---------- Administration (réservée à Youssef / aux admins) ---------- */
@@ -594,15 +783,18 @@
     const panel = $('#admin-panel');
     if (!state.you || !state.you.admin) { panel.classList.add('hidden'); return; }
     panel.classList.remove('hidden');
-    const rows = state.members.filter(m => !m.admin).map(m => `
-      <div class="admin-row"><b>${esc(m.nick)}</b><span class="spacer"></span>
+    const rows = state.members.filter(m => !m.admin).map(m => {
+      const lv = Number(m.level || 0);
+      return `<div class="admin-row"><b>${esc(m.nick)} <span class="pill">${rankLabel(lv)}</span></b><span class="spacer"></span>
         <button class="btn tiny" data-a="mute" data-n="${esc(m.nick)}">Mute 1h</button>
         <button class="btn tiny" data-a="unmute" data-n="${esc(m.nick)}">Unmute</button>
         <button class="btn tiny danger" data-a="ban" data-n="${esc(m.nick)}">Ban</button>
-        <button class="btn tiny" data-a="promote" data-n="${esc(m.nick)}">Promouvoir</button>
-      </div>`).join('');
-    $('#admin-actions').innerHTML = `<div class="section-title">GÉRER LES MEMBRES</div>` +
-      (rows || '<div class="empty">Aucun membre à gérer.</div>');
+        ${lv < 4 ? `<button class="btn tiny" data-a="promote" data-n="${esc(m.nick)}">→ ${rankLabel(lv + 1)}</button>` : ''}
+        ${lv > 0 ? `<button class="btn tiny outline" data-a="demote" data-n="${esc(m.nick)}">−1 grade</button>` : ''}
+      </div>`;
+    }).join('');
+    setHTML($('#admin-actions'), `<div class="section-title">GÉRER LES MEMBRES — max Chef IV, jamais Admin</div>` +
+      (rows || '<div class="empty">Aucun membre à gérer.</div>'));
   }
   async function adminAction(action, target) {
     try {
@@ -618,20 +810,10 @@
     const b = e.target.closest('button[data-a]');
     if (b) adminAction(b.dataset.a, b.dataset.n);
   });
-  $('#btn-maint-save').addEventListener('click', async () => {
-    const message = $('#maint-msg').value.trim() || 'YOUSSEF THE BLACK BEAST est en maintenance';
-    try {
-      await api('/api/maintenance', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ admin: state.nickname, maintenance: $('#maint-check').checked, message })
-      });
-      toast('Maintenance mise à jour.');
-      checkMaintenance();
-    } catch (e) { toast(e.message); }
-  });
   function renderChat() {
     const el = $('#chat-messages');
-    el.innerHTML = state.messages.slice(-60).map(m => {
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    setHTML(el, state.messages.slice(-60).map(m => {
       let body = '';
       if (m.type === 'image') body = `<img src="${serverBase()}/uploads/${m.file}" alt="image">`;
       else if (m.type === 'video') body = `<video src="${serverBase()}/uploads/${m.file}" controls></video>`;
@@ -640,8 +822,8 @@
       else body = esc(m.text || '');
       const mine = m.nick === state.nickname;
       return `<div class="msg ${mine ? 'mine' : 'theirs'}"><span class="msg-author">${esc(m.nick)}</span>${body}</div>`;
-    }).join('') || '<div class="empty">Aucun message. Dites bonjour !</div>';
-    el.scrollTop = el.scrollHeight;
+    }).join('') || '<div class="empty">Aucun message. Dites bonjour !</div>');
+    if (nearBottom) el.scrollTop = el.scrollHeight;
   }
   async function send(payload) {
     try {
@@ -916,6 +1098,296 @@
     tokenField.addEventListener('click', showTokenNotice);
     tokenField.addEventListener('focus', showTokenNotice);
   }
+  $('#btn-dev-request').addEventListener('click', async () => {
+    const reason = window.prompt('Pourquoi demandez-vous un accès développeur ?');
+    if (reason === null) return;
+    try {
+      await api('/api/dev/request', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nick: state.nickname || '', reason: reason.trim() })
+      });
+      toast('Demande envoyée au développeur.');
+    } catch (e) { toast(e.message); }
+  });
+  $('#dev-clan-send').addEventListener('click', async () => {
+    try {
+      await api('/api/dev/clan-message', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nick: state.nickname || '', text: $('#dev-clan-text').value.trim() })
+      });
+      toast('Message publié pour la communauté.'); $('#dev-clan-text').value = ''; poll();
+    } catch (e) { toast(e.message); }
+  });
+  $('#btn-updates').addEventListener('click', () => $('#update-notice').classList.toggle('hidden'));
+  $('#update-close').addEventListener('click', () => $('#update-notice').classList.add('hidden'));
+  function renderChefPermissions() {
+    const box = $('#dev-permissions');
+    if (!box) return;
+    const chefs = (state.members || []).filter(m => !m.admin && Number(m.level || 0) >= 1 && Number(m.level || 0) <= 4);
+    if (!chefs.length) {
+      setHTML(box, '<small>Aucun chef pour le moment. Promouvez un membre au grade Chef I à IV.</small>');
+      return;
+    }
+    setHTML(box, chefs.map(m => {
+      const p = m.chefPerms || {};
+      const nick = esc(m.nick);
+      return `<div class="perm-row"><b>${nick}</b> <small>${rankLabel(m.level)}</small>` +
+        `<label class="dev-check"><input type="checkbox" data-perm="file" data-nick="${nick}" ${p.file ? 'checked' : ''}> Envoyer un fichier</label>` +
+        `<label class="dev-check"><input type="checkbox" data-perm="voice" data-nick="${nick}" ${p.voice ? 'checked' : ''}> Note vocale</label></div>`;
+    }).join(''));
+  }
+
+  function updateDevButton() {
+    const btn = $('#btn-dev');
+    if (!btn) return;
+    const on = !!localStorage.getItem('cr_dev_token');
+    btn.classList.toggle('hidden', !on);
+    btn.textContent = on ? '🛠️ Mode développeur' : '🔒 Mode développeur';
+  }
+  function setDevSession(res) {
+    localStorage.setItem('cr_dev_token', res.token);
+    localStorage.setItem('cr_dev_expiry', String(Date.now() + Number(res.expiresIn || 86400) * 1000));
+    if (res.deviceId) localStorage.setItem('cr_dev_device', res.deviceId);
+    updateDevButton();
+    devSessionInfo();
+  }
+  function devSessionInfo() {
+    const el = $('#dev-session');
+    if (!el) return;
+    const token = localStorage.getItem('cr_dev_token');
+    if (!token) { el.textContent = 'Session verrouillée — accès réservé à l\'appareil du développeur.'; return; }
+    const expiry = Number(localStorage.getItem('cr_dev_expiry') || 0);
+    const minutes = Math.max(0, Math.round((expiry - Date.now()) / 60000));
+    el.textContent = 'Session vérifiée par le serveur. Jeton valable encore ' +
+      (minutes > 60 ? Math.ceil(minutes / 60) + ' heure(s)' : minutes + ' minute(s)') + '.';
+  }
+  async function autoUnlockDev() {
+    const device = localStorage.getItem('cr_dev_device');
+    if (!device || localStorage.getItem('cr_dev_token')) { updateDevButton(); devSessionInfo(); return; }
+    try {
+      const res = await api('/api/dev/auto', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: device })
+      });
+      setDevSession(res);
+    } catch (e) {
+      localStorage.removeItem('cr_dev_device');
+      updateDevButton(); devSessionInfo();
+    }
+  }
+  autoUnlockDev();
+  // Ordinateur et téléphone ont des entrées différentes : on ne mélange pas.
+  const isTouch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
+  // Geste tactile réservé au téléphone pour le premier enregistrement.
+  let badgeTaps = 0, badgeTimer = null;
+  const badge = $('#version-badge');
+  if (badge && isTouch) badge.addEventListener('click', () => {
+    badgeTaps++;
+    clearTimeout(badgeTimer);
+    badgeTimer = setTimeout(() => { badgeTaps = 0; }, 3000);
+    if (badgeTaps >= 5) { badgeTaps = 0; unlockDev(); }
+  });
+  if (localStorage.getItem('cr_dev_large') === '1') {
+    document.body.classList.add('dev-large');
+    const lg = $('#dev-large-text'); if (lg) lg.checked = true;
+  }
+  const newTab = $('#dev-new-tab');
+  if (newTab) {
+    newTab.checked = localStorage.getItem('cr_dev_newtab') !== '0';
+    newTab.addEventListener('change', e => localStorage.setItem('cr_dev_newtab', e.target.checked ? '1' : '0'));
+  }
+  const large = $('#dev-large-text');
+  if (large) large.addEventListener('change', e => {
+    document.body.classList.toggle('dev-large', e.target.checked);
+    localStorage.setItem('cr_dev_large', e.target.checked ? '1' : '0');
+  });
+  if (!isTouch) document.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) {
+      e.preventDefault();
+      unlockDev();
+    }
+  });
+
+  // Ouverture : appareil enregistré = silencieuse ; sinon code demandé une seule fois.
+  async function unlockDev() {
+    if (localStorage.getItem('cr_dev_token')) {
+      $('#dev-panel').classList.toggle('hidden');
+      return;
+    }
+    const device = localStorage.getItem('cr_dev_device');
+    if (device) {
+      try {
+        const res = await api('/api/dev/auto', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceId: device })
+        });
+        setDevSession(res);
+        $('#dev-panel').classList.remove('hidden');
+        return;
+      } catch (e) { localStorage.removeItem('cr_dev_device'); }
+    }
+    const code = window.prompt('Code développeur :');
+    if (code === null) return;
+    try {
+      const res = await api('/api/dev/unlock', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code })
+      });
+      setDevSession(res);
+      $('#dev-panel').classList.remove('hidden');
+      toast('Mode développeur déverrouillé.');
+    } catch (e) { toast(e.message); }
+  }
+  $('#btn-dev').addEventListener('click', unlockDev);
+  let devIdleTimer = null;
+  let autoMaintActive = false;
+  function devSetMaintenance(enabled, full) {
+    return api('/api/maintenance', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        admin: state.nickname || 'Youssef', maintenance: enabled, full: !!full,
+        message: 'YOUSSEF THE BLACK BEAST est en maintenance'
+      })
+    });
+  }
+  async function setAutoMaintenance(on) {
+    if (on === autoMaintActive) return;
+    autoMaintActive = on;
+    try { await devSetMaintenance(on, false); }
+    catch (e) { autoMaintActive = !on; }
+  }
+  function armDevIdle() {
+    clearTimeout(devIdleTimer);
+    if (!$('#dev-auto-maint').checked) return;
+    const minutes = Number($('#dev-idle-delay').value || 5);
+    devIdleTimer = setTimeout(async () => {
+      await setAutoMaintenance(false);
+      toast('Maintenance éteinte après inactivité.');
+    }, minutes * 60 * 1000);
+  }
+  function onDevActivity() {
+    if (!$('#dev-auto-maint').checked) return;
+    setAutoMaintenance(true);
+    armDevIdle();
+  }
+  if (localStorage.getItem('cr_dev_auto_maint') === '1') {
+    $('#dev-auto-maint').checked = true;
+    onDevActivity();
+  }
+  $('#dev-idle-delay').addEventListener('change', () => { if ($('#dev-auto-maint').checked) armDevIdle(); });
+  $('#dev-auto-maint').addEventListener('change', e => {
+    localStorage.setItem('cr_dev_auto_maint', e.target.checked ? '1' : '0');
+    if (e.target.checked) { onDevActivity(); toast('Maintenance automatique activée.'); }
+    else { clearTimeout(devIdleTimer); setAutoMaintenance(false); toast('Maintenance automatique désactivée.'); }
+  });
+  ['click', 'keydown', 'mousemove', 'touchstart'].forEach(evt =>
+    document.addEventListener(evt, onDevActivity, { passive: true }));
+  $('#dev-task-add').addEventListener('click', async () => {
+    const task = $('#dev-task').value.trim();
+    const minutes = Number($('#dev-task-min').value || 15);
+    if (!task) return toast('Décrivez le travail en cours.');
+    try {
+      await devSetMaintenance(true, false);
+      await api('/api/maintenance', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          admin: state.nickname || 'Youssef', maintenance: true, full: false,
+          message: 'YOUSSEF THE BLACK BEAST est en maintenance', task, minutes
+        })
+      });
+      $('#dev-task').value = '';
+      toast('Temps ajouté : ' + minutes + ' min.');
+      checkMaintenance();
+    } catch (e) { toast(e.message); }
+  });
+  $('#dev-close').addEventListener('click', () => $('#dev-panel').classList.add('hidden'));
+  $('#dev-quit').addEventListener('click', () => {
+    localStorage.removeItem('cr_dev_token');
+    localStorage.removeItem('cr_dev_expiry');
+    $('#dev-panel').classList.add('hidden');
+    updateDevButton();
+    devSessionInfo();
+    toast('Mode développeur verrouillé.');
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#dev-panel').classList.add('hidden'); });
+  $('#dev-console').addEventListener('click', () => {
+    const url = location.origin + '/admin/';
+    if (localStorage.getItem('cr_dev_newtab') !== '0') window.open(url, '_blank');
+    else location.href = url;
+  });
+  $('#dev-copy-console').addEventListener('click', async () => {
+    const url = location.origin + '/admin/';
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Lien de la console copié.');
+    } catch (e) { toast('Lien : ' + url); }
+  });
+  $('#dev-open-site').addEventListener('click', () => window.open(location.origin + '/mobile/', '_blank'));
+  $('#dev-reload').addEventListener('click', () => location.reload());
+
+  $('#dev-permissions').addEventListener('change', async e => {
+    const input = e.target.closest('input[data-perm]');
+    if (!input) return;
+    try {
+      await api('/api/dev/permissions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target: input.dataset.nick, scope: input.dataset.perm, allowed: input.checked })
+      });
+      toast('Autorisation mise à jour.');
+    } catch (err) { toast(err.message); input.checked = !input.checked; }
+  });
+  $('#dev-save').addEventListener('click', async () => {
+    try {
+      await api('/api/developer/notes', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          admin: state.nickname || '', title: $('#dev-title').value.trim(),
+          notes: $('#dev-notes').value.split('\n').map(x => x.trim()).filter(Boolean)
+        })
+      });
+      toast('Message enregistré pour tous les membres.');
+      location.reload();
+    } catch (e) { toast(e.message); }
+  });
+  $('#dev-clear-notes').addEventListener('click', async () => {
+    try {
+      await api('/api/developer/notes?admin=' + encodeURIComponent(state.nickname || ''), { method: 'DELETE' });
+      toast('Message développeur effacé.'); location.reload();
+    } catch (e) { toast(e.message); }
+  });
+  $('#dev-clear-notifs').addEventListener('click', async () => {
+    try {
+      await api('/api/notifications/clear', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin: state.nickname || '' })
+      });
+      toast('Notifications effacées.'); location.reload();
+    } catch (e) { toast(e.message); }
+  });
+  $('#dev-maint').addEventListener('click', async () => {
+    try {
+      await api('/api/maintenance', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          admin: state.nickname || 'Youssef', maintenance: !state.maintenance, full: false,
+          message: 'YOUSSEF THE BLACK BEAST est en maintenance'
+        })
+      });
+      toast('Maintenance basculée.'); location.reload();
+    } catch (e) { toast(e.message); }
+  });
+  $('#dev-full').addEventListener('click', async () => {
+    try {
+      await api('/api/maintenance', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          admin: state.nickname || 'Youssef', maintenance: true, full: true,
+          message: 'YOUSSEF THE BLACK BEAST est en maintenance'
+        })
+      });
+      toast('Verrouillage total activé.'); location.reload();
+    } catch (e) { toast(e.message); }
+  });
   $('#btn-chat-admin').addEventListener('click', () => {
     $('#chat-admin-menu').classList.toggle('hidden');
   });
@@ -924,17 +1396,13 @@
     if (!b) return;
     const action = b.dataset.a;
     $('#chat-admin-menu').classList.add('hidden');
-    if (action === 'console') { window.open('/admin/', '_blank'); return; }
-    if (action === 'maint') {
-      try {
-        await post('/api/maintenance', {
-          maintenance: !state.maintenance,
-          message: 'YOUSSEF THE BLACK BEAST est en maintenance'
-        });
-        toast('Maintenance basculée');
-      } catch (err) { toast(err.message); }
+    if (action === 'view-members' || action === 'view-chat') {
+      const tab = action === 'view-members' ? 'members' : 'chat';
+      const btn = document.querySelector('.seg-btn[data-tab="' + tab + '"]');
+      if (btn) btn.click();
       return;
     }
+    if (action === 'console') { window.open('/admin/', '_blank'); return; }
     const id = window.prompt('ID du message :');
     if (!id) return;
     try {
@@ -995,6 +1463,8 @@
             <button class="btn tiny primary" data-join="${t.id}">Rejoindre</button>
             <button class="btn tiny outline" data-wa="${esc(t.tag)}">WhatsApp</button>
             ${state.you && state.you.admin ? `<button class="btn tiny" data-win="${t.id}">🏆 Gagnant</button>` : ''}
+            ${((state.you && state.you.admin) || state.level >= 5 || (state.nickname && t.author && t.author.toLowerCase() === state.nickname.toLowerCase()))
+              ? `<button class="btn tiny danger" data-del="${t.id}">🗑️ Supprimer</button>` : ''}
           </div>
         </div>`).join('') : '<div class="empty">Aucun tournoi publié pour le moment.</div>';
       el.querySelectorAll('[data-tag]').forEach(b => b.addEventListener('click', () => copyText(b.dataset.tag)));
@@ -1011,6 +1481,16 @@
             body: JSON.stringify({ admin: state.nickname || 'Youssef', winner })
           });
           toast('Gagnant enregistré : ' + winner);
+          loadTournaments();
+        } catch (e) { toast(e.message); }
+      }));
+      el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+        try {
+          await api('/api/tournaments/' + b.dataset.del, {
+            method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nick: state.nickname || '' })
+          });
+          toast('Tournoi supprimé.');
           loadTournaments();
         } catch (e) { toast(e.message); }
       }));

@@ -1,0 +1,310 @@
+package com.youssef.clashintel;
+
+import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+/** Activité principale : WebView plein écran + pont natif pour l'API et les médias. */
+public class MainActivity extends Activity {
+
+    private static final int REQUEST_FILE = 1001;
+    private static final int REQUEST_PERMISSIONS = 1002;
+    private static final int REQUEST_NOTIFICATIONS = 1003;
+    private static final String CHANNEL_ID = "blackbeast_chat";
+    private static final String API_BASE = "https://api.clashroyale.com/v1/";
+    // L'APK final charge le site en ligne : les mises à jour de l'interface
+    // sont visibles sur le téléphone sans réinstaller l'application.
+    private static final String REMOTE_URL = "https://the-black-beast.onrender.com/mobile/";
+
+    private WebView web;
+    private ValueCallback<Uri[]> filePathCallback;
+    private SharedPreferences prefs;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        prefs = getSharedPreferences("clash_intel", Context.MODE_PRIVATE);
+        createNotificationChannel();
+
+        web = new WebView(this);
+        setContentView(web);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
+            s.setAllowUniversalAccessFromFileURLs(true);
+            s.setAllowFileAccessFromFileURLs(true);
+        }
+
+        web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme();
+                if ("http".equals(scheme) || "https".equals(scheme)) {
+                    if (uri.toString().contains("127.0.0.1") || uri.toString().contains("localhost")) {
+                        return false;
+                    }
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    return true;
+                }
+                return false;
+            }
+
+            private boolean fallbackTried = false;
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (!fallbackTried && request != null && request.isForMainFrame()) {
+                    fallbackTried = true;
+                    view.loadUrl("file:///android_asset/index.html");
+                }
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = cb;
+                Intent intent = params.createIntent();
+                intent.setType("*/*");
+                String[] types = {"image/*", "video/*", "audio/*"};
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, types);
+                try {
+                    startActivityForResult(Intent.createChooser(intent, "Choisir un fichier"), REQUEST_FILE);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    Toast.makeText(MainActivity.this, "Aucune application de fichier disponible", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
+            public void onPermissionRequest(final android.webkit.PermissionRequest request) {
+                final String[] resources = request.getResources();
+                for (String r : resources) {
+                    if (android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)
+                            && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQUEST_PERMISSIONS);
+                        request.deny();
+                        return;
+                    }
+                }
+                request.grant(resources);
+            }
+        });
+
+        // Aucune permission n'est demandee au demarrage : le micro est demande
+        // uniquement quand l'utilisateur envoie une note vocale (onPermissionRequest).
+        // Départ hors ligne : les assets embarqués suffisent à afficher l'interface.
+        web.loadUrl(networkAvailable() ? REMOTE_URL : "file:///android_asset/index.html");
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel(
+                    CHANNEL_ID, "The Black Beast", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("Nouveaux messages du clan");
+            ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(channel);
+        }
+    }
+
+    private boolean networkAvailable() {
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        NetworkInfo info = cm == null ? null : cm.getActiveNetworkInfo();
+        return info != null && info.isConnected();
+    }
+
+    private void postNotification(String title, String text) {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+            return;
+        }
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
+        b.setSmallIcon(android.R.drawable.stat_notify_chat)
+                .setContentTitle(title == null || title.isEmpty() ? "The Black Beast" : title)
+                .setContentText(text == null ? "" : text)
+                .setAutoCancel(true);
+        ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(42, b.build());
+    }
+
+    private String loadTarget(boolean remote) {
+        runOnUiThread(() -> web.loadUrl(remote ? REMOTE_URL : "file:///android_asset/index.html"));
+        return "{\"ok\":true}";
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent intent) {
+        super.onActivityResult(requestCode, resultCode, intent);
+        if (requestCode == REQUEST_FILE && filePathCallback != null) {
+            filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, intent));
+            filePathCallback = null;
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    /** Pont JavaScript expose a l'application web. Toutes les methodes renvoient du JSON. */
+    public class Bridge {
+
+        @JavascriptInterface
+        public String call(String method, String payload) {
+            try {
+                JSONObject p = new JSONObject(payload == null ? "{}" : payload);
+                switch (method) {
+                    case "getConfig": return getConfig();
+                    case "isOnline": return isOnline();
+                    case "saveSettings": return saveSettings(p);
+                    case "saveNick": return saveNick(p);
+                    case "apiGet": return apiGet(p);
+                    case "notify": return nativeNotify(p);
+                    case "goOnline": return loadTarget(true);
+                    case "goOffline": return loadTarget(false);
+                    default: return "{\"error\":\"Methode inconnue\"}";
+                }
+            } catch (Exception e) {
+                return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
+            }
+        }
+
+        private String nativeNotify(JSONObject p) {
+            postNotification(p.optString("title", ""), p.optString("text", ""));
+            return "{\"ok\":true}";
+        }
+
+        private String getConfig() throws Exception {
+            JSONObject o = new JSONObject();
+            o.put("version", "1.4.0");
+            o.put("maintenance", false);
+            o.put("offline", !networkAvailable());
+            o.put("serverUrl", prefs.getString("serverUrl", "http://127.0.0.1:5001"));
+            o.put("token", prefs.getString("token", ""));
+            o.put("nick", prefs.getString("nick", ""));
+            return o.toString();
+        }
+
+        private String saveSettings(JSONObject p) throws Exception {
+            SharedPreferences.Editor e = prefs.edit();
+            if (p.has("serverUrl")) e.putString("serverUrl", p.getString("serverUrl"));
+            if (p.has("token")) e.putString("token", p.getString("token"));
+            e.apply();
+            return "{\"ok\":true}";
+        }
+
+        private String saveNick(JSONObject p) throws Exception {
+            if (p.has("nick")) prefs.edit().putString("nick", p.getString("nick")).apply();
+            return "{\"ok\":true}";
+        }
+
+        private String isOnline() {
+            JSONObject o = new JSONObject();
+            try {
+                ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                NetworkInfo info = cm == null ? null : cm.getActiveNetworkInfo();
+                o.put("online", info != null && info.isConnected());
+            } catch (Exception e) {
+                try { o.put("online", false); } catch (Exception ignored) { }
+            }
+            return o.toString();
+        }
+
+        private String apiGet(JSONObject p) {
+            final String path = p.optString("path", "cards");
+            final String token = p.optString("token", "");
+            final String[] result = new String[1];
+            final CountDownLatch latch = new CountDownLatch(1);
+            Executors.newSingleThreadExecutor().execute(() -> {
+                HttpURLConnection conn = null;
+                try {
+                    URL url = new URL(API_BASE + path.replaceAll("^/+", ""));
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("GET");
+                    conn.setConnectTimeout(12000);
+                    conn.setReadTimeout(15000);
+                    conn.setRequestProperty("Authorization", "Bearer " + token);
+                    conn.setRequestProperty("Accept", "application/json");
+                    int code = conn.getResponseCode();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(
+                            code >= 400 ? conn.getErrorStream() : conn.getInputStream(), StandardCharsets.UTF_8));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) sb.append(line);
+                    reader.close();
+                    JSONObject out = new JSONObject();
+                    if (code != 200) {
+                        out.put("error", "HTTP " + code + " : " + sb.substring(0, Math.min(220, sb.length())));
+                    } else {
+                        String body = sb.toString();
+                        if (body.trim().startsWith("[")) out.put("data", new JSONArray(body));
+                        else out.put("data", new JSONObject(body));
+                    }
+                    result[0] = out.toString();
+                } catch (Exception e) {
+                    JSONObject out = new JSONObject();
+                    try { out.put("error", e.getMessage()); } catch (Exception ignored) { }
+                    result[0] = out.toString();
+                } finally {
+                    if (conn != null) conn.disconnect();
+                    latch.countDown();
+                }
+            });
+            try {
+                if (!latch.await(25, TimeUnit.SECONDS)) return "{\"error\":\"Timeout réseau\"}";
+            } catch (InterruptedException e) {
+                return "{\"error\":\"Interrompu\"}";
+            }
+            return result[0] == null ? "{\"error\":\"Réponse vide\"}" : result[0];
+        }
+    }
+
+    private static String escape(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ");
+    }
+}

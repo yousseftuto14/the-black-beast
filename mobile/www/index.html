@@ -77,9 +77,118 @@
       </div>
     </header>
 
+    <button id="btn-updates" class="updates-bell" title="Nouveautés de la mise à jour">🔔<span id="update-count" class="update-count hidden">0</span></button>
+    <div id="update-notice" class="update-notice hidden">
+      <div class="update-head"><b>✨ Nouveautés — <span id="update-version"></span></b><button id="update-close" aria-label="Fermer">✕</button></div>
+      <ul id="update-list"></ul>
+      <small>Mis à jour par The Black Beast — merci de votre confiance.</small>
+    </div>
+
+    <button id="btn-dev" class="dev-button hidden">🔒 Mode développeur</button>
+    <section id="dev-panel" class="dev-panel hidden" aria-label="Espace développeur The Black Beast">
+      <div class="update-head dev-head">
+        <b>🛠️ Espace développeur — The Black Beast</b>
+        <button id="dev-close" aria-label="Fermer">✕</button>
+      </div>
+      <p id="dev-session" class="dev-session">Session vérifiée par le serveur. Jeton valable 24 heures.</p>
+
+      <div id="dev-requests-box" class="dev-card hidden">
+        <div class="section-title">DEMANDES D'ACCÈS EN ATTENTE</div>
+        <div id="dev-requests"></div>
+      </div>
+
+      <div id="dev-owner-tools">
+        <div class="dev-card dev-card-main">
+          <div class="section-title">1 — CONSOLE COMPLÈTE</div>
+          <button class="dev-console-btn" id="dev-console">🛡️ Ouvrir la console admin complète</button>
+          <div class="tag-row">
+            <button class="btn tiny" id="dev-copy-console">🔗 Copier le lien</button>
+            <button class="btn tiny" id="dev-open-site">🌐 Site public</button>
+            <button class="btn tiny" id="dev-reload">🔄 Recharger</button>
+          </div>
+          <small>Accès intégral : sources, messages, grades, tournois, maintenance et réglages du serveur.</small>
+        </div>
+
+        <div class="dev-card">
+          <div class="section-title">2 — MESSAGE AUX MEMBRES</div>
+          <label>Titre du message</label>
+          <input id="dev-title" type="text" placeholder="Ex. Nouveautés de la semaine">
+          <label>Message — une ligne égale un point</label>
+          <textarea id="dev-notes" rows="5" placeholder="Écrivez une information par ligne."></textarea>
+          <div class="tag-row">
+            <button class="btn tiny primary" id="dev-save">Enregistrer le message</button>
+            <button class="btn tiny" id="dev-clear-notes">Effacer le message</button>
+          </div>
+        </div>
+
+        <div class="dev-card">
+          <div class="section-title">3 — MAINTENANCE ET TEMPS ESTIMÉ</div>
+          <div class="tag-row">
+            <button class="btn tiny" id="dev-maint">Basculer la maintenance</button>
+            <button class="btn tiny danger" id="dev-full">Verrouillage total</button>
+            <button class="btn tiny" id="dev-clear-notifs">Effacer les notifications</button>
+          </div>
+          <label class="dev-check"><input id="dev-auto-maint" type="checkbox"> Maintenance automatique pendant mon travail</label>
+          <label>Inactivité avant extinction</label>
+          <select id="dev-idle-delay">
+            <option value="5" selected>5 minutes</option>
+            <option value="10">10 minutes</option>
+            <option value="15">15 minutes</option>
+            <option value="20">20 minutes</option>
+            <option value="30">30 minutes</option>
+          </select>
+          <small>Quand cette option est active, la maintenance s'allume dès que vous travaillez et s'éteint après le délai choisi sans activité. Elle se réactive automatiquement à votre retour.</small>
+          <label>Travail en cours</label>
+          <input id="dev-task" type="text" placeholder="Ex. Correction du menu des tournois">
+          <label>Temps estimé en minutes</label>
+          <input id="dev-task-min" type="number" min="1" max="180" value="15">
+          <div class="tag-row"><button class="btn tiny primary" id="dev-task-add">Ajouter au temps affiché</button></div>
+          <small>Le temps estimé apparaît à droite du bandeau et se met à jour en direct. Vous gardez l'interface ; les membres voient l'écran fermé.</small>
+        </div>
+
+        <div class="dev-card">
+          <div class="section-title">4 — AUTORISATIONS DES CHEFS</div>
+          <small>Vous seul décidez ce que chaque chef peut faire. Par défaut, aucun outil n'est accordé : les membres voient une interface propre et simple.</small>
+          <div id="dev-permissions"></div>
+        </div>
+
+        <div class="dev-card">
+          <div class="section-title">5 — PRÉFÉRENCES D'AFFICHAGE</div>
+          <label class="dev-check"><input id="dev-large-text" type="checkbox"> Texte agrandi pour une lecture confortable</label>
+          <label class="dev-check desktop-only"><input id="dev-new-tab" type="checkbox" checked> Ouvrir la console dans un nouvel onglet</label>
+          <small class="desktop-only">Sur ordinateur : Ctrl + Maj + D ouvre ou ferme ce panneau.</small>
+          <small class="mobile-only">Sur téléphone : cinq appuis rapides sur la version en haut à gauche.</small>
+        </div>
+      </div>
+
+      <div id="dev-guest-tools" class="dev-card hidden">
+        <div class="section-title">MESSAGE DE CLAN / DISCUSSION</div>
+        <label>Message à diffuser aux membres</label>
+        <textarea id="dev-clan-text" rows="4" placeholder="Votre message pour la communauté."></textarea>
+        <div class="tag-row"><button class="btn tiny primary" id="dev-clan-send">Publier le message</button></div>
+        <small>Accès limité accordé par le développeur : aucun accès aux sources ni aux réglages du site.</small>
+      </div>
+
+      <div class="dev-card">
+        <div class="section-title">6 — SÉCURITÉ</div>
+        <small>Le code est demandé à chaque nouvelle session. Le token API reste uniquement sur le serveur, jamais dans l'application.</small>
+        <div class="tag-row"><button class="btn tiny danger" id="dev-quit">⏪ Verrouiller le mode développeur</button></div>
+      </div>
+    </section>
+
+    <div id="offline-banner" class="offline-banner hidden">
+      📴 Mode hors ligne — données enregistrées dans l'application.
+      <button id="offline-retry" class="btn tiny">Réessayer en ligne</button>
+    </div>
+
     <div id="maint-banner" class="maint-banner hidden">
-      <span class="maint-dot" id="maint-dot"></span>
-      <span id="maint-text" class="maintenance-script">YOUSSEF THE BLACK BEAST est en maintenance</span>
+      <div class="maint-row">
+        <span class="maint-orbit maint-orbit-left" aria-hidden="true">✦</span>
+        <span class="maint-dot" id="maint-dot"></span>
+        <span id="maint-text" class="maintenance-script">YOUSSEF THE BLACK BEAST est en maintenance</span>
+        <span id="maint-eta" class="maint-eta hidden"></span>
+        <span class="maint-orbit maint-orbit-right" aria-hidden="true">✦</span>
+      </div>
       <small>Le chat reste ouvert.</small>
     </div>
 
@@ -129,17 +238,17 @@
         <div class="card form-card">
           <label>Tag joueur</label>
           <div class="input-row">
-            <input id="tag-input" type="text" value="#QGRJ0CY" autocomplete="off" spellcheck="false">
+            <input id="tag-input" type="text" placeholder="#ABC123" autocomplete="off" spellcheck="false">
             <button class="btn primary" id="btn-analyze">Analyser</button>
           </div>
           <small id="form-hint">Les données sont récupérées depuis l'API officielle via le serveur. Si le serveur est indisponible, le snapshot enregistré dans l'application est utilisé automatiquement.</small>
-          <small>Astuce : saisissez <b>#QGRJ0CY</b> ou <b>QGRJ0CY</b> — le <b>#</b> est ajouté automatiquement.</small>
+          <small>Astuce : saisissez votre propre tag (ex. <b>#ABC123</b> ou <b>ABC123</b>) — le <b>#</b> est ajouté automatiquement.</small>
         </div>
         <div id="analyze-results"></div>
         <div class="card form-card">
           <div class="section-title">COMPARATEUR — 2 JOUEURS EN DIRECT</div>
           <div class="dual-inputs">
-            <input id="dual-a" type="text" value="#QGRJ0CY" placeholder="Tag du joueur A">
+            <input id="dual-a" type="text" placeholder="Tag du joueur A (ex. #ABC123)">
             <input id="dual-b" type="text" placeholder="Tag du joueur B">
             <button class="btn primary" id="btn-dual">Comparer</button>
           </div>
@@ -209,7 +318,8 @@
             1️⃣ Dans <b>Clash Royale</b>, ouvre l'onglet <b>Tournois</b> puis <b>Créer un tournoi</b> (gratuit, 0 gemme).<br>
             2️⃣ Copie le <b>vrai tag du jeu</b> (ex. <b>#ABC123</b>) affiché dans le tournoi créé.<br>
             3️⃣ Colle ce tag ici dans « Publier un tournoi » pour l'annoncer à tes amis.<br>
-            4️⃣ Tes amis copient le tag ici et le collent dans Clash Royale → Tournois pour rejoindre.
+            4️⃣ Tes amis copient le tag ici et le collent dans Clash Royale → Tournois pour rejoindre.<br>
+            5️⃣ 🗑️ Pour retirer une annonce, clique sur <b>Supprimer</b> sur un tournoi que tu as publié. L'administrateur peut supprimer n'importe quel tournoi.
           </p>
           <small style="display:block;margin-top:8px;color:var(--red)">
             ⚠️ Un tag saisi ici ne crée rien dans Clash Royale : le tournoi doit d'abord exister dans le jeu.
@@ -256,7 +366,7 @@
         <div class="card form-card">
           <label>Synchroniser un combat (après une partie)</label>
           <div class="input-row">
-            <input id="sync-tag" type="text" placeholder="#QGRJ0CY">
+            <input id="sync-tag" type="text" placeholder="#ABC123 (votre tag)">
             <button class="btn outline" id="btn-sync">Vérifier</button>
           </div>
           <small>Le résultat est détecté depuis ton battlelog officiel (victoire/défaite selon les couronnes).</small>
@@ -296,6 +406,7 @@
             <input id="nick-input" type="text" placeholder="Votre pseudo">
             <button class="btn primary" id="btn-join">Se connecter</button>
           </div>
+          <button class="btn tiny outline" id="btn-dev-request">🔑 Demander un accès développeur</button>
           <div class="seg">
             <button class="seg-btn active" data-tab="members">Membres</button>
             <button class="seg-btn" data-tab="chat">Messagerie</button>
@@ -303,10 +414,6 @@
         </div>
         <div id="admin-panel" class="admin-panel hidden">
           <div class="section-title">🛡️ ADMINISTRATION</div>
-          <label><input id="maint-check" type="checkbox" style="width:auto"> Activer le mode maintenance</label>
-          <label>Message affiché aux membres</label>
-          <input id="maint-msg" type="text" value="YOUSSEF THE BLACK BEAST est en maintenance">
-          <button class="btn tiny" id="btn-maint-save">Appliquer</button>
           <div id="admin-actions"></div>
         </div>
         <div id="online-members"></div>
@@ -391,6 +498,7 @@
           </div>
           <div class="about-footer">
             <span id="about-version">Version 1.0.0</span>
+            <a href="/privacy/" target="_blank">Politique de confidentialité</a>
             <span>© 2026 The Black Beast</span>
           </div>
         </div>

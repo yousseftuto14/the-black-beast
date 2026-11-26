@@ -350,6 +350,48 @@
       example: ["p_e_k_k_a", "battle_ram", "bandit", "electro_wizard", "lightning", "fireball", "the_log", "minions"]
     }
   };
+
+  /* Mode d'emploi offensif, étape par étape, pour chaque archétype. */
+  const ATTACK_NOTES = {
+    cycle: "1) Défendez le moins cher possible (Canon, Esprits, Squelettes) pour garder un avantage d'élixir. 2) Laissez la défense adverse dépenser, puis envoyez votre win condition derrière elle. 3) Alternez les deux lanes pour empêcher l'adversaire de rotation sa défense. 4) Recommencez avant qu'il n'ait récupéré son élixir : la répétition est votre arme.",
+    hog_cycle: "1) Défendez d'abord avec Golem de glace + Mousquetaire en gardant au moins 4 élixir. 2) Dès que leur défense (Canon/Tour infernale) est party, posez le Chevaucheur de cochon sur l'autre lane. 3) Ajoutez un Esprit de glace ou des Squelettes pour bloquer les troupes qui répondent. 4) Boule de feu / La bûche dégagent le chemin. 5) Relancez le Cochon toutes les 6-8 secondes.",
+    beatdown: "1) Attendez l'avantage d'élixir (ne posez pas le tank dans le vide). 2) Posez le tank en fond de terrain, une lane, puis ajoutez le soutien à distance derrière lui. 3) Détruisez la défense adverse avec Foudre / Boule de feu avant qu'elle ne touche le tank. 4) Quand la tour tombe, basculez immédiatement sur l'autre lane avec le soutien restant. 5) Ne défendez que le nécessaire pendant la montée.",
+    golem_beatdown: "1) Placez le Golem tout en fond de votre tour, jamais sur le pont. 2) Construisez la vague derrière : Bébé dragon, Méga gargouille, puis sorts. 3) Foudre sur la Tour de l'enfer / bâtiments dès qu'ils apparaissent. 4) Couvrez l'autre lane avec un tombstone ou un petit défenseur. 5) Une fois la première tour détruite, transformez le Golem restant en deuxième poussée.",
+    control: "1) Ne commencez pas l'attaque : laissez l'adversaire pousser. 2) Défendez avec Bourreau + Tornade pour tout regrouper, puis finissez avec Fantôme royal ou Mousquetaire. 3) L'élixir gagné devient votre contre-attaque : lancez Bélier de combat ou P.E.K.K.A dès que la défense adverse est désorganisée. 4) Poison sur la tour et les défenseurs. 5) Répétez : chaque bon échange rapporte des dégâts.",
+    siege: "1) Protégez votre Arc-X / Mortier avec Tesla ou Canon placés au centre. 2) Attendez que l'adversaire dépense sa réponse avant de poser le bâtiment de siège. 3) Défendez le contre-push avec des cartes à faible coût, sans toucher au bâtiment. 4) Boule de feu et La bûche éliminent les troupes qui s'approchent. 5) Quand la tour est à portée, laissez le bâtiment finir le travail.",
+    bridge_spam: "1) Exercez une pression permanente sur le pont avec Bélier de combat et Bandit. 2) Forcez l'adversaire à répondre des deux côtés sans jamais lui laisser construire son push. 3) Électro-sorcier et Foudre punissent les groupes de défenseurs. 4) Dès qu'il sur-dépense pour arrêter une vague, relancez de l'autre côté. 5) Ne défendez pas passivement : votre meilleure défense est la pression.",
+    miner_chip: "1) Placez le Mineur sur la tour, jamais sur la défense au début. 2) Ajoutez Poison sur les troupes qui viennent l'arrêter. 3) Alternez les placements pour empêcher l'adversaire d'anticiper. 4) Fût à gobelins / Ballon à squelettes lancés dans l'autre lane forcent des réponses supplémentaires. 5) Accumulez les petits dégâts jusqu'à la fin du match, sans jamais faire de gros push.",
+    logbait: "1) Présentez Princesse, Gang de gobelins ou Fût à gobelins pour provoquer La bûche adverse. 2) Dès que La bûche est dépensée sur un appât, envoyez le Fût à gobelins sur la tour. 3) Skeleton Army protège le Fût contre les troupes. 4) Si l'adversaire garde son sort, changez de lane et recommencez. 5) Boule de feu punit les défenseurs groupés.",
+    lava_air: "1) Posez le Molosse de lave en fond de terrain. 2) Ajoutez Ballon et Bébé dragon derrière lui pour former une vague aérienne. 3) Flèches nettoient les Gargouilles et les petits anti-air. 4) Électro-dragon / Foudre suppriment les tours d'inferno et l'anti-air lourd. 5) Une fois la défense aérienne adverse détruite, la vague suivante traverse sans obstacle.",
+    pekka_control: "1) Utilisez la P.E.K.K.A uniquement en défense sur le tank adverse. 2) Une fois le tank mort, elle avance avec les survivants (Bélier de combat, Bandit). 3) Électro-sorcier ralentit les groupes qui essayent de l'arrêter. 4) Foudre détruit les bâtiments et les tours infernales. 5) Transformez chaque défense réussie en contre-attaque immédiate."
+  };
+
+  /* 8 variantes par archétype, dérivées du deck de référence. */
+  const VARIANT_POOL = ["firecracker", "archers", "knight", "royal_hogs", "goblin_drill", "zappies",
+    "heal_spirit", "arrows", "bats", "valkyrie", "wall_breakers", "skeleton_army", "princess",
+    "electro_spirit", "giant", "p_e_k_k_a", "minions", "dark_prince", "tornado", "lightning",
+    "poison", "freeze", "rage", "clone"];
+  function buildVariantDecks(example, count) {
+    const decks = [example.slice()];
+    for (let i = 1; i < count; i++) {
+      const d = example.slice();
+      let changes = 0;
+      const wanted = (i % 2 === 0) ? 2 : 1;
+      for (let j = 0; j < VARIANT_POOL.length && changes < wanted; j++) {
+        const card = VARIANT_POOL[(i * 3 + j) % VARIANT_POOL.length];
+        if (d.indexOf(card) !== -1) continue;
+        d[(i + j) % d.length] = card;
+        changes++;
+      }
+      if (!decks.some(x => x.join() === d.join())) decks.push(d);
+    }
+    return decks;
+  }
+  Object.keys(STRATEGY_GUIDE).forEach(k => {
+    STRATEGY_GUIDE[k].attack = ATTACK_NOTES[k] || '';
+    STRATEGY_GUIDE[k].decks = buildVariantDecks(STRATEGY_GUIDE[k].example, 8);
+  });
+
   const SKILL_NOTES = {
     cycle: "Deck de cycle : vous devez défendre à bas coût et relancer au bon moment. Le deck ne gagne pas tout seul.",
     hog_cycle: "Hog Cycle : votre timing et votre lecture de la défense décident du résultat.",

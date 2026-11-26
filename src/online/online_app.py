@@ -26,12 +26,59 @@ DATA_DIR = ROOT / "data"
 UPLOAD_DIR = DATA_DIR / "uploads"
 DB_PATH = DATA_DIR / "community.db"
 VERSION_PATH = ROOT / "mobile" / "www" / "version.json"
+UPDATES_PATH = DATA_DIR / "update_history.json"
+DEVELOPER_NOTES_PATH = DATA_DIR / "developer_notes.json"
+TOURNAMENT_SEED_PATH = DATA_DIR / "tournament_seeded.json"
+DEV_ACCESS_PATH = DATA_DIR / "dev_access.json"
 MAINTENANCE_PATH = DATA_DIR / "maintenance.json"
 ADMINS_PATH = DATA_DIR / "admins.json"
 ADMIN_SETTINGS_PATH = DATA_DIR / "admin_settings.json"
 PUBLIC_URL_PATH = DATA_DIR / "public_url.json"
 ADMIN_PASSWORD_PATH = DATA_DIR / "admin_password.json"
 _ADMIN_TOKENS: dict[str, float] = {}
+ADMIN_TOKENS_PATH = DATA_DIR / "admin_tokens.json"
+
+
+def _load_admin_tokens() -> dict[str, float]:
+    """Conserve les sessions développeur/console entre deux redémarrages du serveur."""
+    try:
+        raw = json.loads(ADMIN_TOKENS_PATH.read_text(encoding="utf-8"))
+        now = time.time()
+        return {str(k): float(v) for k, v in raw.items() if float(v) >= now}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_admin_tokens() -> None:
+    try:
+        DATA_DIR.mkdir(exist_ok=True)
+        ADMIN_TOKENS_PATH.write_text(json.dumps(_ADMIN_TOKENS, ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
+_ADMIN_TOKENS.update(_load_admin_tokens())
+DEV_DEVICES_PATH = DATA_DIR / "dev_devices.json"
+
+
+def _dev_devices() -> dict[str, float]:
+    """Appareils autorisés à ouvrir le mode développeur sans ressaisir le code."""
+    try:
+        raw = json.loads(DEV_DEVICES_PATH.read_text(encoding="utf-8"))
+        now = time.time()
+        return {str(k): float(v) for k, v in raw.items() if float(v) >= now}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_dev_devices(devices: dict[str, float]) -> None:
+    try:
+        DATA_DIR.mkdir(exist_ok=True)
+        DEV_DEVICES_PATH.write_text(json.dumps(devices, ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
 DEFAULT_ADMIN_SETTINGS = {
     "accent": "#d99a09",
     "bannerText": "The Black Beast — Clash Royale API",
@@ -94,6 +141,97 @@ def _admin_password() -> str:
         except (OSError, ValueError):
             pass
     return "BlackBeast2026!"
+
+
+def _dev_code() -> str:
+    """Code du développeur : variable secrète, fichier local, puis valeur par défaut."""
+    env_code = os.getenv("CR_DEV_CODE", "").strip()
+    if env_code:
+        return env_code
+    path = DATA_DIR / "dev_code.json"
+    if path.exists():
+        try:
+            return json.loads(path.read_text(encoding="utf-8")).get("code", "")
+        except (OSError, ValueError):
+            pass
+    return "Liban1998$"
+
+
+def _token_admin(req) -> bool:
+    token = req.headers.get("X-Admin-Token", "")
+    return bool(token and _ADMIN_TOKENS.get(token, 0) >= time.time())
+
+
+CHEF_PERMS_PATH = DATA_DIR / "chef_permissions.json"
+CHEF_SCOPES = ("file", "voice", "message")
+
+
+def _chef_perms() -> dict[str, dict[str, bool]]:
+    try:
+        data = json.loads(CHEF_PERMS_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_chef_perms(data: dict[str, dict[str, bool]]) -> None:
+    DATA_DIR.mkdir(exist_ok=True)
+    CHEF_PERMS_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+_PRIVATE_NOTE_WORDS = (
+    "avertissement", "dangereux", "play store", "virus",
+    "signature de debug", "clé de debug", "code développeur",
+)
+
+
+def _public_notes(notes: Any) -> list[str]:
+    """Filtre ce qui est personnel et ne doit jamais apparaître chez les membres."""
+    return [str(n).strip() for n in (notes or [])
+            if str(n).strip() and not any(w in str(n).lower() for w in _PRIVATE_NOTE_WORDS)]
+
+
+def _update_history() -> list[dict[str, Any]]:
+    if UPDATES_PATH.exists():
+        try:
+            data = json.loads(UPDATES_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                return data
+        except (OSError, ValueError):
+            pass
+    return []
+
+
+def _save_update_history(history: list[dict[str, Any]]) -> None:
+    DATA_DIR.mkdir(exist_ok=True)
+    UPDATES_PATH.write_text(json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _dev_access() -> dict[str, Any]:
+    if DEV_ACCESS_PATH.exists():
+        try:
+            data = json.loads(DEV_ACCESS_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                data.setdefault("guests", {})
+                data.setdefault("requests", [])
+                return data
+        except (OSError, ValueError):
+            pass
+    return {"guests": {}, "requests": []}
+
+
+def _save_dev_access(data: dict[str, Any]) -> None:
+    DATA_DIR.mkdir(exist_ok=True)
+    DEV_ACCESS_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _dev_role(nick: str) -> tuple[str, list[str]]:
+    if _is_admin(nick):
+        return "owner", ["all"]
+    entry = _dev_access()["guests"].get(nick.strip().lower())
+    if entry:
+        return "guest", list(entry.get("scopes", []))
+    return "none", []
 
 
 def _public_server_url() -> str:
@@ -231,21 +369,18 @@ def _db() -> sqlite3.Connection:
                created_at REAL NOT NULL
            )"""
     )
-    # Tournoi officiel gratuit du créateur : tag court, sans mot de passe, sans gemme.
-    if not conn.execute("SELECT 1 FROM tournaments WHERE tag='#TBBEAST'").fetchone():
-        conn.execute(
-            """INSERT INTO tournaments(title,tag,password,capacity,rules,author,pinned,mode,is_free,created_at)
-               VALUES(?,?,?,?,?,?,?,?,?,?)""",
-            ("EXEMPLE — crée ce tournoi dans Clash Royale", "#TBBEAST", "", 100,
-             "Tag suggéré. Crée d'abord le tournoi dans le jeu (0 gemme), puis publie son vrai tag ici.",
-             "The Black Beast", 1, "1v1", 1, time.time()),
-        )
-    else:
-        conn.execute(
-            "UPDATE tournaments SET title=?, rules=? WHERE tag='#TBBEAST'",
-            ("EXEMPLE — crée ce tournoi dans Clash Royale",
-             "Tag suggéré. Crée d'abord le tournoi dans le jeu (0 gemme), puis publie son vrai tag ici."),
-        )
+    # Tournoi d'exemple : inséré une seule fois. Une fois supprimé, il ne revient plus.
+    seed_marker = DATA_DIR / "tournament_seeded.json"
+    if not seed_marker.exists():
+        if not conn.execute("SELECT 1 FROM tournaments WHERE tag='#TBBEAST'").fetchone():
+            conn.execute(
+                """INSERT INTO tournaments(title,tag,password,capacity,rules,author,pinned,mode,is_free,created_at)
+                   VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                ("EXEMPLE — crée ce tournoi dans Clash Royale", "#TBBEAST", "", 100,
+                 "Tag suggéré. Crée d'abord le tournoi dans le jeu (0 gemme), puis publie son vrai tag ici.",
+                 "The Black Beast", 1, "1v1", 1, time.time()),
+            )
+        seed_marker.write_text('{"seeded": true}', encoding="utf-8")
     conn.execute(
         """CREATE TABLE IF NOT EXISTS roles (
                nick TEXT PRIMARY KEY,
@@ -262,7 +397,8 @@ def _maintenance() -> dict[str, Any]:
             return json.loads(MAINTENANCE_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             pass
-    return {"maintenance": False, "full": False, "message": "YOUSSEF THE BLACK BEAST est en maintenance"}
+    return {"maintenance": False, "full": False, "message": "YOUSSEF THE BLACK BEAST est en maintenance",
+            "started_at": 0, "estimate_minutes": 0, "tasks": [], "updated_at": 0}
 
 
 def _require_admin(conn: sqlite3.Connection, admin: str) -> str | None:
@@ -287,6 +423,8 @@ def create_online_app() -> Any:
             return None
         if path == "/api/admin/login":
             return None
+        if path.startswith("/api/dev/requests/") and not _token_admin(request):
+            return jsonify({"error": "Cet endroit est réservé aux développeurs. The Black Beast."}), 401
         token = request.headers.get("X-Admin-Token", "")
         expires = _ADMIN_TOKENS.get(token, 0)
         if not token or expires < time.time():
@@ -300,13 +438,14 @@ def create_online_app() -> Any:
             return jsonify({"error": "Cet endroit est réservé aux développeurs. The Black Beast."}), 401
         token = secrets.token_hex(24)
         _ADMIN_TOKENS[token] = time.time() + 24 * 3600
+        _save_admin_tokens()
         return jsonify({"ok": True, "token": token, "expiresIn": 86400})
 
     @app.after_request
     def cors(response):
         response.headers["Access-Control-Allow-Origin"] = "*"
         response.headers["Access-Control-Allow-Headers"] = "Content-Type"
-        response.headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS"
+        response.headers["Access-Control-Allow-Methods"] = "GET,POST,DELETE,OPTIONS"
         return response
 
     @app.get("/health")
@@ -342,14 +481,36 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.0.0", "maintenance": False}
+            manifest = {"version": "1.4.0", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["serverUrl"] = _public_server_url()
+        history = _update_history()
+        version_name = str(manifest.get("version", ""))
+        if version_name and (not history or history[-1].get("version") != version_name):
+            history.append({
+                "version": version_name,
+                "date": time.strftime("%Y-%m-%d"),
+                "notes": _public_notes(manifest.get("releaseNotes", [])),
+            })
+            _save_update_history(history)
+        manifest["updateHistory"] = [
+            {**h, "notes": _public_notes(h.get("notes", []))}
+            for h in history if _public_notes(h.get("notes", []))
+        ]
+        if DEVELOPER_NOTES_PATH.exists():
+            try:
+                manifest["developerNotes"] = json.loads(DEVELOPER_NOTES_PATH.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
         return jsonify(manifest)
 
     @app.get("/api/maintenance")
     def get_maintenance():
-        return jsonify(_maintenance())
+        state = _maintenance()
+        started = float(state.get("started_at") or 0)
+        estimate = float(state.get("estimate_minutes") or 0)
+        state["eta_seconds"] = max(0, int(started + estimate * 60 - time.time())) if state.get("maintenance") and started else 0
+        return jsonify(state)
 
     @app.post("/api/maintenance")
     def set_maintenance():
@@ -357,17 +518,189 @@ def create_online_app() -> Any:
         conn = _db()
         error = _require_admin(conn, str(payload.get("admin", "")))
         conn.close()
-        if error:
+        if error and not _token_admin(request):
             return jsonify({"error": error}), 403
+        old = _maintenance()
+        enabled = bool(payload.get("maintenance", False))
+        started = float(old.get("started_at") or 0) if enabled else 0
+        if enabled and not started:
+            started = time.time()
+        tasks = list(old.get("tasks", [])) if enabled else []
+        estimate = float(old.get("estimate_minutes") or 0) if enabled else 0
+        task = str(payload.get("task", "")).strip()[:120]
+        minutes = float(payload.get("minutes", 0) or 0)
+        if enabled and task:
+            tasks.append({"label": task, "minutes": minutes, "at": time.strftime("%H:%M")})
+            estimate = sum(float(t.get("minutes", 0)) for t in tasks)
+        if "estimate" in payload:
+            estimate = float(payload.get("estimate") or 0)
         state = {
-            "maintenance": bool(payload.get("maintenance", False)),
+            "maintenance": enabled,
             "full": bool(payload.get("full", False)),
             "message": str(payload.get("message", "")),
+            "started_at": started,
+            "estimate_minutes": round(estimate, 1),
+            "tasks": tasks[-20:],
             "updated_at": time.time(),
         }
         DATA_DIR.mkdir(exist_ok=True)
-        MAINTENANCE_PATH.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+        MAINTENANCE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        state["eta_seconds"] = max(0, int(started + estimate * 60 - time.time())) if enabled and started else 0
         return jsonify(state)
+
+    # --------------- déverrouillage par code puis accès automatique par appareil
+    @app.post("/api/dev/unlock")
+    def dev_unlock():
+        payload = request.get_json(silent=True) or {}
+        if str(payload.get("code", "")) != _dev_code():
+            return jsonify({"error": "Code développeur incorrect."}), 401
+        token = secrets.token_hex(24)
+        _ADMIN_TOKENS[token] = time.time() + 24 * 3600
+        _save_admin_tokens()
+        device_id = secrets.token_hex(16)
+        devices = _dev_devices()
+        devices[device_id] = time.time() + 365 * 24 * 3600
+        _save_dev_devices(devices)
+        return jsonify({"ok": True, "token": token, "deviceId": device_id, "expiresIn": 86400})
+
+    @app.post("/api/dev/auto")
+    def dev_auto():
+        """Ouverture silencieuse : uniquement pour un appareil déjà enregistré."""
+        device_id = str((request.get_json(silent=True) or {}).get("deviceId", ""))
+        devices = _dev_devices()
+        if not device_id or device_id not in devices or devices[device_id] < time.time():
+            return jsonify({"error": "Accès non autorisé."}), 401
+        token = secrets.token_hex(24)
+        _ADMIN_TOKENS[token] = time.time() + 24 * 3600
+        _save_admin_tokens()
+        return jsonify({"ok": True, "token": token, "expiresIn": 86400})
+
+    # ------------- autorisations accordées par le développeur aux chefs
+    @app.get("/api/dev/permissions")
+    def get_dev_permissions():
+        if not _token_admin(request):
+            return jsonify({"error": "Réservé au développeur."}), 401
+        return jsonify(_chef_perms())
+
+    @app.post("/api/dev/permissions")
+    def set_dev_permission():
+        if not _token_admin(request):
+            return jsonify({"error": "Réservé au développeur."}), 401
+        payload = request.get_json(silent=True) or {}
+        target = str(payload.get("target", "")).strip().lower()
+        scope = str(payload.get("scope", "")).strip()
+        if scope not in CHEF_SCOPES:
+            return jsonify({"error": "Autorisation inconnue."}), 400
+        level = _role_level(target)
+        if level < 1 or level > 4:
+            return jsonify({"error": "Seuls les chefs (niveaux 1 à 4) peuvent recevoir une autorisation."}), 403
+        data = _chef_perms()
+        entry = dict(data.get(target, {}))
+        entry[scope] = bool(payload.get("allowed", False))
+        data[target] = entry
+        _save_chef_perms(data)
+        return jsonify({"ok": True, "target": target, "scope": scope, "allowed": entry[scope]})
+
+    # ------------------------------------- accès développeur sur autorisation
+    @app.post("/api/dev/request")
+    def request_dev_access():
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()[:40]
+        reason = str(payload.get("reason", "")).strip()[:200]
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        role, _ = _dev_role(nick)
+        if role != "none":
+            return jsonify({"error": "Vous avez déjà un accès, ou il est réservé au développeur."}), 400
+        data = _dev_access()
+        data["requests"] = [r for r in data["requests"] if str(r.get("nick", "")).lower() != nick.lower()]
+        data["requests"].append({
+            "id": int(time.time() * 1000), "nick": nick, "reason": reason,
+            "scopes": ["chat", "clan"], "at": time.strftime("%H:%M"),
+        })
+        _save_dev_access(data)
+        return jsonify({"ok": True, "message": "Demande envoyée au développeur."})
+
+    @app.post("/api/dev/requests/<int:rid>/approve")
+    def approve_dev_request(rid: int):
+        payload = request.get_json(silent=True) or {}
+        admin = str(payload.get("admin", "")).strip()
+        if not _is_admin(admin):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        data = _dev_access()
+        target = next((r for r in data["requests"] if int(r.get("id", 0)) == rid), None)
+        if not target:
+            return jsonify({"error": "Demande introuvable."}), 404
+        scopes = [s for s in (payload.get("scopes") or target.get("scopes") or []) if s in ("chat", "clan")]
+        data["guests"][str(target["nick"]).lower()] = {
+            "scopes": scopes or ["chat"], "granted_by": admin, "at": time.strftime("%Y-%m-%d %H:%M")
+        }
+        data["requests"] = [r for r in data["requests"] if int(r.get("id", 0)) != rid]
+        _save_dev_access(data)
+        return jsonify({"ok": True, "nick": target["nick"], "scopes": scopes})
+
+    @app.post("/api/dev/requests/<int:rid>/reject")
+    def reject_dev_request(rid: int):
+        admin = str(request.get_json(silent=True) or {}).get("admin", "")
+        if not _is_admin(admin):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        data = _dev_access()
+        data["requests"] = [r for r in data["requests"] if int(r.get("id", 0)) != rid]
+        _save_dev_access(data)
+        return jsonify({"ok": True})
+
+    @app.post("/api/dev/clan-message")
+    def set_clan_message():
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()
+        role, scopes = _dev_role(nick)
+        if role == "none" or (role == "guest" and "clan" not in scopes):
+            return jsonify({"error": "Accès non autorisé pour ce message."}), 403
+        text = str(payload.get("text", "")).strip()[:500]
+        if not text:
+            return jsonify({"error": "Message vide."}), 400
+        DATA_DIR.mkdir(exist_ok=True)
+        (DATA_DIR / "clan_message.json").write_text(
+            json.dumps({"text": text, "by": nick, "at": time.time()}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        conn = _db()
+        conn.execute(
+            "INSERT INTO messages(nick,type,text,channel,created_at) VALUES(?,?,?,?,?)",
+            ("The Black Beast", "system", text, "général", time.time()),
+        )
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True})
+
+    # ------------------------------------------- développement (admin uniquement)
+    @app.post("/api/notifications/clear")
+    def clear_notifications():
+        admin = str(request.get_json(silent=True) or {}).get("admin", "")
+        if _role_level(admin) < 5 and not _token_admin(request):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        _save_update_history([])
+        return jsonify({"ok": True})
+
+    @app.post("/api/developer/notes")
+    def save_developer_notes():
+        payload = request.get_json(silent=True) or {}
+        if _role_level(str(payload.get("admin", ""))) < 5 and not _token_admin(request):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        DATA_DIR.mkdir(exist_ok=True)
+        DEVELOPER_NOTES_PATH.write_text(json.dumps({
+            "title": str(payload.get("title", ""))[:80],
+            "notes": [str(n).strip()[:300] for n in (payload.get("notes") or []) if str(n).strip()][:40],
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
+        return jsonify({"ok": True})
+
+    @app.delete("/api/developer/notes")
+    def delete_developer_notes():
+        admin = str(request.args.get("admin", ""))
+        if _role_level(admin) < 5 and not _token_admin(request):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        DEVELOPER_NOTES_PATH.unlink(missing_ok=True)
+        return jsonify({"ok": True})
 
     # ------------------------------------------------------ proxy Clash API
     @app.get("/api/cr/<path:api_path>")
@@ -432,7 +765,19 @@ def create_online_app() -> Any:
             low = row["nick"].lower()
             is_online = (now - row["last_seen"]) < 30
             first = row["first_seen"] or row["last_seen"]
+            last_msg = conn.execute(
+                "SELECT MAX(created_at) FROM messages WHERE lower(nick)=?", (low,)
+            ).fetchone()[0]
+            status = "offline"
+            if is_online:
+                if last_msg and (now - last_msg) < 45:
+                    status = "chatting"
+                elif (now - max(last_msg or 0, first)) > 120:
+                    status = "idle"
+                else:
+                    status = "online"
             members.append({
+                "status": status,
                 "nick": row["nick"],
                 "seconds_ago": int(now - row["last_seen"]),
                 "online": is_online,
@@ -441,6 +786,7 @@ def create_online_app() -> Any:
                 "away_seconds": 0 if is_online else int(now - row["last_seen"]),
                 "admin": low in {a.lower() for a in admins},
                 "level": _role_level(row["nick"]),
+                "chefPerms": _chef_perms().get(low, {}),
                 "muted": bool(conn.execute("SELECT 1 FROM mutes WHERE nick=? AND until>?", (low, now)).fetchone()),
                 "banned": bool(conn.execute("SELECT 1 FROM bans WHERE nick=?", (low,)).fetchone()),
             })
@@ -461,16 +807,22 @@ def create_online_app() -> Any:
             }
             for row in conn.execute(query, params).fetchall()
         ]
+        dev_role, dev_scopes = _dev_role(nick)
         you = {
             "admin": _is_admin(nick),
             "level": _role_level(nick),
             "muted": bool(nick and conn.execute("SELECT 1 FROM mutes WHERE nick=? AND until>?", (nick.lower(), now)).fetchone()),
+            "devRole": dev_role,
+            "devScopes": dev_scopes,
+            "chefPerms": _chef_perms().get(nick.strip().lower(), {}),
         }
+        access = _dev_access()
+        pending = access["requests"] if dev_role == "owner" else []
         conn.close()
         return jsonify({
             "members": members, "messages": messages, "you": you,
             "admins": admins, "maintenance": _maintenance()["maintenance"],
-            "serverTime": now,
+            "devRequests": pending, "serverTime": now,
         })
 
     # ------------------------------------------------------------- chat
@@ -507,6 +859,11 @@ def create_online_app() -> Any:
         if kind not in {"text", "image", "video", "voice", "file"}:
             conn.close()
             return jsonify({"error": "Type de message invalide."}), 400
+        if kind != "text" and not _is_admin(nick):
+            scope = "voice" if kind == "voice" else "file"
+            if not _chef_perms().get(nick.strip().lower(), {}).get(scope, False):
+                conn.close()
+                return jsonify({"error": "Autorisation non accordée par le développeur."}), 403
         text = str(payload.get("text", ""))[:2000]
         filename = ""
         mime = str(payload.get("mime", ""))[:120]
@@ -568,21 +925,30 @@ def create_online_app() -> Any:
         elif action == "unban":
             conn.execute("DELETE FROM bans WHERE nick=?", (low,))
             result = {"ok": True, "action": "unban", "target": target}
-        elif action == "promote":
-            names = _admins()
-            if target not in names:
-                names.append(target)
-            _save_admins(names)
-            result = {"ok": True, "action": "promote", "target": target}
-        elif action == "demote":
-            names = [a for a in _admins() if a.lower() != low]
-            _save_admins(names)
-            result = {"ok": True, "action": "demote", "target": target}
+        elif action in ("promote", "demote"):
+            # Promotion réservée à l'administrateur, maximum Chef IV (4) :
+            # jamais de création d'administrateur (5). Rétrogradation = un grade à la fois.
+            if _is_admin(target):
+                conn.close()
+                return jsonify({"error": "Un administrateur ne peut pas être promu ou rétrogradé ici."}), 403
+            row = conn.execute("SELECT level FROM roles WHERE nick=?", (low,)).fetchone()
+            current = int(row["level"]) if row else 0
+            new = min(4, current + 1) if action == "promote" else max(0, current - 1)
+            if action == "promote" and current >= 4:
+                result = {"ok": False, "error": "Grade Chef IV maximum — aucun administrateur créé.", "level": current}
+            else:
+                conn.execute(
+                    "INSERT INTO roles(nick,level) VALUES(?,?) ON CONFLICT(nick) DO UPDATE SET level=excluded.level",
+                    (low, new),
+                )
+                result = {"ok": True, "action": action, "target": target, "level": new}
         else:
             conn.close()
             return jsonify({"error": "Action inconnue."}), 400
         conn.commit()
         conn.close()
+        if result.get("ok") is False:
+            return jsonify(result), 403
         return jsonify(result)
 
     # ---------------------------------------- MASTER CLASS : fonctions avancées
@@ -731,6 +1097,27 @@ def create_online_app() -> Any:
         new_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
         conn.close()
         return jsonify({"ok": True, "id": new_id}), 201
+
+    @app.delete("/api/tournaments/<int:tid>")
+    def delete_tournament(tid: int):
+        """Suppression par le créateur du tournoi ou par un administrateur."""
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        conn = _db()
+        row = conn.execute("SELECT author FROM tournaments WHERE id=?", (tid,)).fetchone()
+        if not row:
+            conn.close()
+            return jsonify({"error": "Tournoi introuvable."}), 404
+        author = str(row["author"] or "")
+        if _role_level(nick) < 5 and author.lower() != nick.lower():
+            conn.close()
+            return jsonify({"error": "Seul le créateur ou un administrateur peut supprimer ce tournoi."}), 403
+        conn.execute("DELETE FROM tournaments WHERE id=?", (tid,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "deleted": tid})
 
     @app.post("/api/tournaments/<int:tid>/pin")
     def pin_tournament(tid: int):
@@ -1049,7 +1436,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.1.0",
+            "version": "1.4.0",
         })
 
     @app.get("/api/admin/members")
@@ -1162,6 +1549,11 @@ def create_online_app() -> Any:
     @app.get("/admin/<path:filename>")
     def admin_console(filename: str = "index.html"):
         return send_from_directory(ROOT / "mobile" / "www" / "admin", filename or "index.html")
+
+    @app.get("/privacy/")
+    @app.get("/privacy/<path:filename>")
+    def privacy(filename: str = "index.html"):
+        return send_from_directory(ROOT / "mobile" / "www" / "privacy", filename or "index.html")
 
     @app.get("/mobile/")
     @app.get("/mobile/<path:filename>")

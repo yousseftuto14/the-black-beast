@@ -55,13 +55,14 @@ Set-Content (Join-Path $licenses 'android-sdk-preview-license') '84831b9409646a9
 $sdkmanager = Join-Path $sdk 'cmdline-tools\latest\bin\sdkmanager.bat'
 & $sdkmanager "--sdk_root=$sdk" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' | Out-Host
 
-Step 'Compilation de l APK (release signe en debug)'
+Step 'Compilation de l APK (release signe avec la cle officielle)'
 & (Join-Path $gradle 'bin\gradle.bat') -p (Join-Path $root 'mobile\android') assembleRelease --no-daemon | Out-Host
 
 $apk = Join-Path $root 'mobile\android\app\build\outputs\apk\release\app-release.apk'
 if (-not (Test-Path $apk)) { throw "APK introuvable : $apk" }
 
-$final = Join-Path $root 'ClashIntelligence-v1.1.0.apk'
+$version = (Get-Content (Join-Path $root 'mobile\www\version.json') -Raw | ConvertFrom-Json).version
+$final = Join-Path $root ("ClashIntelligence-v{0}.apk" -f $version)
 Copy-Item $apk $final -Force
 Step 'TERMINE'
 Write-Host "APK : $final"
