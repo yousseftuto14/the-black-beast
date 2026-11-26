@@ -186,6 +186,17 @@
   function setAmbiance(name) {
     if (!AMBIANCES[name]) return ambiance;
     ambiance = name; save();
+    /* Application immédiate : on relance la boucle avec le nouveau tempo. */
+    if (musicOn) {
+      stopMusic();
+      step = 0;
+      startMusic();
+      /* Petit aperçu audible pour confirmer le changement. */
+      const t = ensure().currentTime;
+      const amb = AMBIANCES[ambiance];
+      note(523, 0.3, t, 'sine', amb.vol * 1.6, 0.02);
+      note(659, 0.35, t + 0.18, 'sine', amb.vol * 1.6, 0.02);
+    }
     return ambiance;
   }
   function toggleSfx() { return setSfx(!sfxOn); }

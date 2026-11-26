@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.9.2', maintenance: false,
+      version: '1.9.3', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -1182,6 +1182,43 @@
   $('#btn-join').addEventListener('click', () => memberAuth('login'));
   $('#btn-register').addEventListener('click', () => memberAuth('register'));
 
+  /* Mot de passe oublié : code à 6 chiffres, validé côté serveur. */
+  const forgotBox = $('#forgot-box');
+  const forgotBtn = $('#btn-forgot');
+  if (forgotBtn && forgotBox) forgotBtn.addEventListener('click', () => forgotBox.classList.toggle('hidden'));
+  const forgotSend = $('#btn-forgot-send');
+  if (forgotSend) forgotSend.addEventListener('click', async () => {
+    const nick = ($('#forgot-nick') || {}).value.trim();
+    if (!nick) return toast('Entrez votre pseudo.');
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/member/forgot', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nick })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return toast(d.error || 'Envoi impossible');
+      toast(d.sent ? 'Code envoyé par email.' : 'Code créé — demandez-le au développeur.');
+    } catch (e) { toast(e.message); }
+  });
+  const forgotConfirm = $('#btn-forgot-confirm');
+  if (forgotConfirm) forgotConfirm.addEventListener('click', async () => {
+    const nick = ($('#forgot-nick') || {}).value.trim();
+    const code = ($('#forgot-code') || {}).value.trim();
+    const password = ($('#forgot-pass') || {}).value;
+    if (!nick || code.length !== 6 || password.length < 6) return toast('Pseudo, code à 6 chiffres et mot de passe requis.');
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/member/reset-confirm', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nick, code, password })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return toast(d.error || 'Code refusé');
+      toast('Mot de passe réinitialisé. Connectez-vous.');
+      forgotBox.classList.add('hidden');
+      $('#forgot-code').value = ''; $('#forgot-pass').value = '';
+    } catch (e) { toast(e.message); }
+  });
+
   /* Fermeture naturelle des réglages : un clic hors du panneau suffit. */
   document.addEventListener('click', (e) => {
     const panel = $('#sound-panel');
@@ -1352,8 +1389,131 @@
     it: { home: 'Home', analyze: 'Analisi', decks: 'Mazzi', arena: 'Arene', tournaments: 'Tornei', online: 'Online', about: 'Informazioni' },
     pt: { home: 'Início', analyze: 'Analisar', decks: 'Decks', arena: 'Arenas', tournaments: 'Torneios', online: 'Online', about: 'Sobre' }
   };
+  const FULL_I18N = {
+    en: {
+      "Tableau de bord": "Dashboard", "Bienvenue, Commander": "Welcome, Commander",
+      "Votre analyseur de compte et générateur de decks propulsé par un moteur de règles intelligent.": "Your account analyzer and deck generator powered by an intelligent rules engine.",
+      "Analyser mon compte": "Analyze my account", "Générer un deck": "Generate a deck",
+      "Trophées": "Trophies", "Cartes": "Cards", "META DU MOMENT": "TRENDING NOW",
+      "Analysez un tag pour afficher ses statistiques. Aucun compte n’est affiché par défaut.": "Analyze a tag to see its stats. No account is shown by default.",
+      "ACCÈS RAPIDE": "QUICK ACCESS", "Audit du deck": "Deck audit", "Decks IA": "AI decks",
+      "Membres": "Members", "Installer": "Install", "À propos": "About",
+      "Générateur intelligent": "Smart generator", "Cartes obligatoires": "Required cards",
+      "Cartes exclues": "Excluded cards", "Stratégie": "Strategy", "SÉLECTION DES CARTES": "CARD SELECTION",
+      "Verrouiller": "Lock", "Exclure": "Exclude", "Construire": "Build",
+      "Toutes les formes": "All forms", "Évolutions": "Evolutions", "Héros": "Heroes",
+      "Toutes les cartes": "All cards", "Troupes": "Troops", "Sorts": "Spells", "Bâtiments": "Buildings",
+      "Trier par": "Sort by", "Nom (A-Z)": "Name (A-Z)", "Élixir croissant": "Elixir ascending",
+      "Élixir décroissant": "Elixir descending", "Niveau (plus haut)": "Level (highest)", "Rareté": "Rarity",
+      "MON DECK EN COURS": "MY CURRENT DECK", "Disposition": "Layout",
+      "ASSISTANT DE DECK": "DECK ASSISTANT", "✨ Générer des decks intelligents": "✨ Generate smart decks",
+      "À partir de vos cartes et de vos cartes verrouillées. Règles officielles respectées.": "From your cards and locked cards. Official rules respected.",
+      "Communauté": "Community", "Membres connectés et messagerie en temps réel.": "Online members and real-time chat.",
+      "Votre pseudo": "Your username", "Mot de passe": "Password", "Se connecter": "Log in",
+      "Créer un compte": "Create account", "Messagerie": "Chat", "Salon": "Channel",
+      "Créer une arène": "Create an arena", "Rejoindre": "Join", "Tournois Gratuits": "Free Tournaments",
+      "Arènes 1v1 & 2v2": "1v1 & 2v2 Arenas", "Vous aimez l'application ?": "Do you like the app?",
+      "Partager l'application": "Share the app", "Nouveautés": "What's new",
+      "Fermer": "Close", "Mode développeur": "Developer mode", "Sons et musique": "Sounds and music",
+      "Musique d'ambiance": "Background music", "Sons des touches": "Touch sounds",
+      "Volume": "Volume", "Langue de l'application": "App language", "Ambiance musicale": "Music mood",
+      "TABLEAU DES DUELS": "DUEL BRACKET", "Barrages": "Play-offs", "Quarts de finale": "Quarter finals",
+      "Demi-finales": "Semi finals", "Finale 👑": "Final 👑", "Je participe": "I'm joining",
+      "Dernier changement": "Latest change", "Travail en cours": "Current work",
+      "Tout est synchronisé": "Everything is in sync", "SITE LOCAL": "LOCAL SITE",
+      "SITE PUBLIC": "PUBLIC SITE", "SYNERGIES": "SYNERGIES", "COURBE D'ÉLIXIR": "ELIXIR CURVE",
+      "POUR UN ÉQUILIBRE PARFAIT": "FOR PERFECT BALANCE", "QUAND JOUER CHAQUE CARTE": "WHEN TO PLAY EACH CARD",
+      "PROFIL DU DECK": "DECK PROFILE", "FORCES": "STRENGTHS", "FAIBLESSES": "WEAKNESSES"
+    },
+    es: {
+      "Tableau de bord": "Panel", "Bienvenue, Commander": "Bienvenido, Commander",
+      "Analyser mon compte": "Analizar mi cuenta", "Générer un deck": "Generar un mazo",
+      "Trophées": "Trofeos", "Cartes": "Cartas", "META DU MOMENT": "META DEL MOMENTO",
+      "ACCÈS RAPIDE": "ACCESO RÁPIDO", "Audit du deck": "Auditoría del mazo", "Decks IA": "Mazos IA",
+      "Membres": "Miembros", "Installer": "Instalar", "À propos": "Acerca de",
+      "Générateur intelligent": "Generador inteligente", "Cartes obligatoires": "Cartas obligatorias",
+      "Cartes exclues": "Cartas excluidas", "Stratégie": "Estrategia", "SÉLECTION DES CARTES": "SELECCIÓN DE CARTAS",
+      "Verrouiller": "Bloquear", "Exclure": "Excluir", "Construire": "Construir",
+      "Toutes les formes": "Todas las formas", "Évolutions": "Evoluciones", "Héros": "Héroes",
+      "Toutes les cartes": "Todas las cartas", "Troupes": "Tropas", "Sorts": "Hechizos", "Bâtiments": "Edificios",
+      "Trier par": "Ordenar por", "MON DECK EN COURS": "MI MAZO ACTUAL", "Disposition": "Disposición",
+      "ASSISTANT DE DECK": "ASISTENTE DE MAZO", "Communauté": "Comunidad", "Votre pseudo": "Tu apodo",
+      "Mot de passe": "Contraseña", "Se connecter": "Iniciar sesión", "Créer un compte": "Crear cuenta",
+      "Messagerie": "Mensajería", "Salon": "Canal", "Rejoindre": "Unirse",
+      "Sons et musique": "Sonidos y música", "Musique d'ambiance": "Música ambiental",
+      "Sons des touches": "Sonidos de pulsación", "Volume": "Volumen", "Langue de l'application": "Idioma de la app",
+      "Barrages": "Eliminatorias", "Quarts de finale": "Cuartos de final", "Demi-finales": "Semifinales",
+      "Finale 👑": "Final 👑", "Je participe": "Participo", "Tout est synchronisé": "Todo sincronizado"
+    },
+    ar: {
+      "Tableau de bord": "لوحة التحكم", "Bienvenue, Commander": "مرحباً، قائد",
+      "Analyser mon compte": "تحليل حسابي", "Générer un deck": "إنشاء مجموعة",
+      "Trophées": "الكؤوس", "Cartes": "البطاقات", "META DU MOMENT": "الأكثر استخداماً",
+      "ACCÈS RAPIDE": "وصول سريع", "Audit du deck": "تدقيق المجموعة", "Decks IA": "مجموعات ذكية",
+      "Membres": "الأعضاء", "Installer": "تثبيت", "À propos": "حول",
+      "Générateur intelligent": "مولّد ذكي", "Cartes obligatoires": "بطاقات إلزامية",
+      "Cartes exclues": "بطاقات مستبعدة", "Stratégie": "الاستراتيجية", "SÉLECTION DES CARTES": "اختيار البطاقات",
+      "Verrouiller": "قفل", "Exclure": "استبعاد", "Construire": "بناء",
+      "Toutes les formes": "كل الأشكال", "Évolutions": "التطورات", "Héros": "الأبطال",
+      "Toutes les cartes": "كل البطاقات", "Troupes": "القوات", "Sorts": "التعويذات", "Bâtiments": "المباني",
+      "Trier par": "ترتيب حسب", "MON DECK EN COURS": "مجموعتي الحالية", "Disposition": "التخطيط",
+      "ASSISTANT DE DECK": "مساعد المجموعة", "Communauté": "المجتمع", "Votre pseudo": "اسمك",
+      "Mot de passe": "كلمة المرور", "Se connecter": "تسجيل الدخول", "Créer un compte": "إنشاء حساب",
+      "Messagerie": "المحادثة", "Salon": "القناة", "Rejoindre": "انضمام",
+      "Sons et musique": "الأصوات والموسيقى", "Musique d'ambiance": "موسيقى هادئة",
+      "Sons des touches": "أصوات اللمس", "Volume": "مستوى الصوت", "Langue de l'application": "لغة التطبيق",
+      "Barrages": "التصفيات", "Quarts de finale": "ربع النهائي", "Demi-finales": "نصف النهائي",
+      "Finale 👑": "النهائي 👑", "Je participe": "أريد المشاركة", "Tout est synchronisé": "كل شيء متزامن"
+    },
+    de: {
+      "Tableau de bord": "Übersicht", "Analyser mon compte": "Konto analysieren",
+      "Générer un deck": "Deck erstellen", "Trophées": "Trophäen", "Cartes": "Karten",
+      "Membres": "Mitglieder", "Installer": "Installieren", "À propos": "Über",
+      "Mot de passe": "Passwort", "Se connecter": "Anmelden", "Volume": "Lautstärke",
+      "Langue de l'application": "App-Sprache", "Tout est synchronisé": "Alles synchronisiert"
+    },
+    it: {
+      "Tableau de bord": "Pannello", "Analyser mon compte": "Analizza il mio account",
+      "Générer un deck": "Genera un mazzo", "Trophées": "Trofei", "Cartes": "Carte",
+      "Membres": "Membri", "Installer": "Installa", "À propos": "Informazioni",
+      "Mot de passe": "Password", "Se connecter": "Accedi", "Volume": "Volume",
+      "Langue de l'application": "Lingua dell'app", "Tout est synchronisé": "Tutto sincronizzato"
+    },
+    pt: {
+      "Tableau de bord": "Painel", "Analyser mon compte": "Analisar minha conta",
+      "Générer un deck": "Gerar um deck", "Trophées": "Troféus", "Cartes": "Cartas",
+      "Membres": "Membros", "Installer": "Instalar", "À propos": "Sobre",
+      "Mot de passe": "Senha", "Se connecter": "Entrar", "Volume": "Volume",
+      "Langue de l'application": "Idioma do app", "Tout est synchronisé": "Tudo sincronizado"
+    }
+  };
+  const domOriginals = new WeakMap();
+  function translateDom(lang) {
+    const dict = FULL_I18N[lang] || {};
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const p = n.parentElement;
+        if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') return NodeFilter.FILTER_REJECT;
+        if (p.closest('[data-no-i18n]')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    let n;
+    while ((n = walker.nextNode())) {
+      const raw = n.nodeValue.trim();
+      if (!raw) continue;
+      if (!domOriginals.has(n)) domOriginals.set(n, raw);
+      const original = domOriginals.get(n);
+      if (lang === 'fr') { n.nodeValue = n.nodeValue.replace(raw, original); continue; }
+      const t = dict[original] || dict[raw];
+      n.nodeValue = n.nodeValue.replace(raw, t || original);
+    }
+  }
+
   function applyUiLanguage() {
     const d = UI_I18N[state.lang] || UI_I18N.fr;
+    translateDom(state.lang);
     $$('.bottom-nav button[data-go]').forEach(b => {
       if (d[b.dataset.go] && b.lastChild && b.lastChild.nodeType === 3) b.lastChild.textContent = d[b.dataset.go];
     });
@@ -1399,6 +1559,23 @@
         renderLiveJoins(); poll();
       } catch (e) { toast(e.message); }
     }));
+  }
+
+  async function renderResetRequests() {
+    const box = $('#dev-reset-requests');
+    if (!box || (state.devRole !== 'owner' && !(state.you && state.you.admin))) return;
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/member/reset-requests?admin=' + encodeURIComponent(state.nickname), {
+        headers: { 'X-Admin-Token': localStorage.getItem('cr_dev_token') || '' }, cache: 'no-store'
+      });
+      if (!res.ok) return;
+      const d = await res.json();
+      const list = d.requests || [];
+      box.innerHTML = list.length ? list.map(r => `
+        <div class="admin-row"><div><b>${esc(r.nick)}</b><br><small>${esc(r.email || '')}</small></div>
+          <b style="letter-spacing:2px;color:var(--gold)">${esc(r.code)}</b></div>`).join('')
+        : '<small>Aucun code en attente.</small>';
+    } catch (e) {}
   }
 
   async function poll() {
@@ -1450,6 +1627,7 @@
       $('#btn-dev-request').classList.toggle('hidden', state.devRole !== 'none');
       renderDevRequests(data.devRequests || []);
       renderShareRequests();
+      renderResetRequests();
       renderAmrLeague();
       state.maintenance = !!data.maintenance;
       const adminMenu = $('#chat-admin');
@@ -2011,7 +2189,10 @@
       if (label) label.textContent = vol.value + ' %';
     });
     const amb = $('#sp-ambiance');
-    if (amb) amb.addEventListener('change', () => CRSound.setAmbiance(amb.value));
+    if (amb) amb.addEventListener('change', () => {
+      CRSound.setAmbiance(amb.value);
+      toast('🎵 Ambiance : ' + amb.options[amb.selectedIndex].textContent);
+    });
     const langSel = $('#sp-language');
     if (langSel) {
       langSel.value = state.lang;

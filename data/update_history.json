@@ -512,5 +512,14 @@
       "Robot guide plus visible",
       "Langues et traduction automatique"
     ]
+  },
+  {
+    "version": "1.9.3",
+    "date": "2026-11-26",
+    "notes": [
+      "Traduction complete en sept langues",
+      "Code de reinitialisation a six chiffres",
+      "Ambiance musicale appliquee immediatement"
+    ]
   }
 ]

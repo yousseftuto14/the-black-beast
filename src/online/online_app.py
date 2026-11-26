@@ -35,6 +35,7 @@ DEVELOPER_NOTES_PATH = DATA_DIR / "developer_notes.json"
 RATINGS_PATH = DATA_DIR / "ratings.json"
 SHARE_REQUESTS_PATH = DATA_DIR / "share_requests.json"
 AMR_PATH = DATA_DIR / "amr_league.json"
+RESET_CODES_PATH = DATA_DIR / "reset_codes.json"
 _TRANSLATION_CACHE: dict[str, Any] = {}
 LANGUAGES = {
     "fr": "Français", "en": "English", "es": "Español", "ar": "العربية",
@@ -148,6 +149,31 @@ _MEMBER_SESSION_DAYS = 30
 def _password_hash(password: str, salt: str) -> str:
     """Mot de passe haché PBKDF2 : jamais stocké en clair."""
     return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 120000).hex()
+
+
+def _send_reset_email(to: str, code: str) -> bool:
+    """Envoie le code par email si une SMTP est configurée dans l'environnement."""
+    try:
+        import smtplib
+        from email.message import EmailMessage
+        host = os.getenv("CR_SMTP_HOST", "")
+        port = int(os.getenv("CR_SMTP_PORT", "587"))
+        user = os.getenv("CR_SMTP_USER", "")
+        password = os.getenv("CR_SMTP_PASSWORD", "")
+        if not (host and user and password and to):
+            return False
+        msg = EmailMessage()
+        msg["Subject"] = "The Black Beast — code de réinitialisation"
+        msg["From"] = user
+        msg["To"] = to
+        msg.set_content("Votre code de réinitialisation est " + code + " (valable 10 minutes).")
+        with smtplib.SMTP(host, port) as smtp:
+            smtp.starttls()
+            smtp.login(user, password)
+            smtp.send_message(msg)
+        return True
+    except Exception:
+        return False
 
 
 def _member_token_nick() -> str:
@@ -427,6 +453,9 @@ def _db() -> sqlite3.Connection:
                expires_at REAL NOT NULL
            )"""
     )
+    account_columns = {row["name"] for row in conn.execute("PRAGMA table_info(member_accounts)").fetchall()}
+    if "email" not in account_columns:
+        conn.execute("ALTER TABLE member_accounts ADD COLUMN email TEXT NOT NULL DEFAULT ''")
     conn.execute("CREATE TABLE IF NOT EXISTS bans (nick TEXT PRIMARY KEY, created_at REAL NOT NULL)")
     conn.execute("CREATE TABLE IF NOT EXISTS mutes (nick TEXT PRIMARY KEY, until REAL NOT NULL)")
 
@@ -786,7 +815,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.9.2", "maintenance": False}
+            manifest = {"version": "1.9.3", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1137,6 +1166,67 @@ def create_online_app() -> Any:
         conn.commit()
         conn.close()
         return jsonify({"ok": True, "nick": nick, "token": token, "level": _role_level(nick)})
+
+    @app.post("/api/member/forgot")
+    def member_forgot():
+        """Code à 6 chiffres pour réinitialiser soi-même son mot de passe."""
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()[:40]
+        conn = _db()
+        row = conn.execute("SELECT nick,email FROM member_accounts WHERE nick=?", (nick,)).fetchone()
+        conn.close()
+        if not row:
+            return jsonify({"error": "Compte introuvable."}), 404
+        code = "%06d" % secrets.randbelow(1000000)
+        try:
+            codes = json.loads(RESET_CODES_PATH.read_text(encoding="utf-8"))
+            if not isinstance(codes, list):
+                codes = []
+        except (OSError, ValueError):
+            codes = []
+        codes = [c for c in codes if str(c.get("nick", "")).lower() != nick.lower()]
+        codes.append({"nick": row["nick"], "email": row["email"], "code": code,
+                      "expires": time.time() + 600})
+        DATA_DIR.mkdir(exist_ok=True)
+        RESET_CODES_PATH.write_text(json.dumps(codes, ensure_ascii=False, indent=2), encoding="utf-8")
+        sent = _send_reset_email(row["email"] or str(payload.get("email", "")), code)
+        return jsonify({"ok": True, "sent": sent})
+
+    @app.get("/api/member/reset-requests")
+    def member_reset_requests():
+        if not (_token_admin(request) or _role_level(str(request.args.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        try:
+            codes = json.loads(RESET_CODES_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            codes = []
+        return jsonify({"requests": [c for c in codes if float(c.get("expires", 0)) > time.time()]})
+
+    @app.post("/api/member/reset-confirm")
+    def member_reset_confirm():
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()[:40]
+        code = str(payload.get("code", "")).strip()
+        password = str(payload.get("password", ""))
+        if len(password) < 6:
+            return jsonify({"error": "Mot de passe trop court."}), 400
+        try:
+            codes = json.loads(RESET_CODES_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            codes = []
+        valid = next((c for c in codes if str(c.get("nick", "")).lower() == nick.lower()
+                      and str(c.get("code", "")) == code and float(c.get("expires", 0)) > time.time()), None)
+        if not valid:
+            return jsonify({"error": "Code invalide ou expiré."}), 400
+        conn = _db()
+        salt = secrets.token_hex(16)
+        conn.execute("UPDATE member_accounts SET salt=?,pw_hash=? WHERE nick=?",
+                     (salt, _password_hash(password, salt), nick))
+        conn.execute("DELETE FROM member_sessions WHERE nick=?", (nick,))
+        conn.commit()
+        conn.close()
+        RESET_CODES_PATH.write_text(json.dumps([c for c in codes if c is not valid], indent=2), encoding="utf-8")
+        return jsonify({"ok": True})
 
     @app.post("/api/member/reset")
     def member_reset():
@@ -1899,7 +1989,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.9.2",
+            "version": "1.9.3",
         })
 
     @app.get("/api/admin/members")

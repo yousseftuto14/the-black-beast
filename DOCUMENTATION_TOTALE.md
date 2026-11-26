@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.9.2 (build 61).**
+> **Version courante : 1.9.3 (build 62).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -108,7 +108,9 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 
 72. **Connexions en direct — son dédié et gestion immédiate** : dès qu'un membre se connecte, le développeur (`devRole: owner` ou admin) reçoit un **son unique**, volontairement différent de tous les autres (timbre bois/cloche, notes 880 → 659 → 523 → 784 Hz, jamais le « ting » de mise à jour ni le suspense), et un message. La section « **9 — Connexions en direct** » du mode développeur affiche les 8 dernières arrivées avec l'heure et des boutons **Mute / Kick / Ban** pour agir immédiatement. Aucun son ni panneau chez les membres. Le signal repose sur la détection de nouvelles présences dans `/api/online/state` et ne se déclenche qu'une fois par arrivée.
 
-73. **Langues et traduction automatique** : un sélecteur « Langue de l'application » (🎵 → réglages) propose 🇫🇷 Français, 🇬🇧 English, 🇪🇸 Español, 🇸🇦 العربية, 🇩🇪 Deutsch, 🇮🇹 Italiano, 🇵🇹 Português ; le choix est mémorisé (`cr_lang`) et met à jour la navigation et les titres. Les messages de la messagerie sont traduits **automatiquement** dans la langue choisie via `/api/translate` (détection de la langue source, texte intégral non abrégé, cache mémoire) et affichés sous le message original avec un badge `langue source → langue cible` et `dir="auto"` pour l'arabe. La traduction ne remplace jamais le message d'origine : elle s'ajoute, pour préserver le sens et permettre la comparaison. Aucun secret d'API n'est stocké dans l'APK.
+73. **Langues et traduction automatique** : un sélecteur « Langue de l'application » (🎵 → réglages) propose 🇫🇷 Français, 🇬🇧 English, 🇪🇸 Español, 🇸🇦 العربية, 🇩🇪 Deutsch, 🇮🇹 Italiano, 🇵🇹 Português ; le choix est mémorisé (`cr_lang`). La traduction s'applique à **toute l'interface** (texte intégral, aucun abrègement) grâce à un dictionnaire complet et à un parcours du DOM, avec confirmation immédiate par message. Les messages de la messagerie sont traduits **automatiquement** dans la langue choisie via `/api/translate` (détection de la langue source, texte intégral, cache mémoire) et affichés sous le message original avec un badge `langue source → langue cible` et `dir="auto"` pour l'arabe. Les ambiances musicales s'appliquent immédiatement avec un aperçu audible et une confirmation. Aucun secret d'API n'est stocké dans l'APK.
+
+74. **Réinitialisation de mot de passe en self-service** : les membres oubliant leur mot de passe cliquent sur « 🔑 Mot de passe oublié ? », saisissent leur pseudo et reçoivent un **code à 6 chiffres** valable 10 minutes (`POST /api/member/forgot`, `data/reset_codes.json`). Si une SMTP est configurée dans l'environnement (`CR_SMTP_HOST`, `CR_SMTP_USER`, `CR_SMTP_PASSWORD`), le code est envoyé par email ; sinon il est visible par le développeur dans la section « 10 — COMPTES MEMBRES → CODES EN ATTENTE » de son mode développeur, qui peut le transmettre. Le membre saisit code + nouveau mot de passe via `/api/member/reset-confirm`, ses anciennes sessions sont invalidées. Le développeur garde aussi une réinitialisation directe (`POST /api/member/reset`). Les comptes créés sur Render sont conservés dans `data/community.db` ; une réinitialisation immédiate du compte « Youssef tecno » a été effectuée.
 
 ## SOMMAIRE
 

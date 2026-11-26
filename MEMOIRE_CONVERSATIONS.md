@@ -303,6 +303,17 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - `app.css` / `index.html` : bouton robot agrandi (46 px), libellé « 🤖 Guide », z-index 80, anneau doré pour être bien visible.
 - Version publique : **1.9.2 (build 61)**.
 
+### Suite — analyse, traduction complète et code de réinitialisation (même session)
+
+**Problèmes signalés** : décalage de version entre téléphone (1.9) et page locale (1.9.2 non déployée) ; traduction arabe incomplète ; ambiance musicale sans effet immédiat ; mot de passe oublié « Youssef tecno ».
+**Actions**
+- `app.js` : dictionnaire `FULL_I18N` (7 langues), `translateDom()` (texte intégral, `data-no-i18n` sur le contenu dynamique), confirmation par toast pour langue et ambiance ; `sounds.js` `setAmbiance()` relance la musique avec aperçu audible ; bouton robot agrandi et fermeture des réglages au clic hors panneau.
+- `online_app.py` : email column migration, `_send_reset_email()` (SMTP via variables d'environnement), `/api/member/forgot`, `/api/member/reset-requests`, `/api/member/reset-confirm`, `/api/member/reset` (développeur).
+- `index.html` / `app.js` : parcours « Mot de passe oublié ? » et section developpeur « CODES EN ATTENTE ».
+- Texte « max Chef IV, jamais Admin » retiré de l'interface membre.
+- Règles 73/74 mises à jour.
+- Version publique : **1.9.3 (build 62)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

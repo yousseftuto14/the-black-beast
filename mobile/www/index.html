@@ -264,6 +264,8 @@
           <input id="dev-reset-pass" type="password" placeholder="Nouveau mot de passe">
           <button class="btn tiny primary" id="dev-reset-btn">Réinitialiser</button>
         </div>
+        <div class="section-title">CODES EN ATTENTE</div>
+        <div id="dev-reset-requests" class="tag-row"></div>
       </div>
 
       <div class="dev-card">
@@ -420,7 +422,7 @@
           <div id="strategy-guide" class="strategy-guide"></div>
           <button class="btn primary wide" id="btn-generate">Générer 3 decks</button>
         </div>
-        <div id="decks-results"></div>
+        <div id="decks-results" data-no-i18n></div>
       </section>
 
       <!-- TOURNOIS -->
@@ -524,8 +526,8 @@
           <div class="section-title">TABLEAU DES DUELS</div>
           <div id="amr-bracket" class="amr-bracket"></div>
         </div>
-        <div id="arena-list"></div>
-        <div id="arena-detail"></div>
+        <div id="arena-list" data-no-i18n></div>
+        <div id="arena-detail" data-no-i18n></div>
       </section>
 
       <!-- EN LIGNE -->
@@ -541,6 +543,16 @@
             <button class="btn tiny outline" id="btn-register">Créer un compte</button>
           </div>
           <div id="member-session" class="member-session hidden"></div>
+          <button class="btn tiny outline" id="btn-forgot">🔑 Mot de passe oublié ?</button>
+          <div id="forgot-box" class="hidden">
+            <input id="forgot-nick" type="text" placeholder="Votre pseudo">
+            <button class="btn tiny" id="btn-forgot-send">Envoyer le code</button>
+            <div class="input-row">
+              <input id="forgot-code" type="text" placeholder="Code à 6 chiffres">
+              <input id="forgot-pass" type="password" placeholder="Nouveau mot de passe">
+            </div>
+            <button class="btn tiny primary" id="btn-forgot-confirm">Confirmer le nouveau mot de passe</button>
+          </div>
           <button class="btn tiny outline" id="btn-dev-request">🔑 Demander un accès développeur</button>
           <div class="seg">
             <button class="seg-btn active" data-tab="members">Membres</button>
@@ -551,8 +563,8 @@
           <div class="section-title">🛡️ ADMINISTRATION</div>
           <div id="admin-actions"></div>
         </div>
-        <div id="online-members"></div>
-        <div id="online-chat" class="hidden">
+        <div id="online-members" data-no-i18n></div>
+        <div id="online-chat" class="hidden" data-no-i18n>
           <div class="chat-admin hidden" id="chat-admin">
             <button class="chat-admin-btn" id="btn-chat-admin">☰</button>
             <div class="chat-admin-menu hidden" id="chat-admin-menu"></div>
