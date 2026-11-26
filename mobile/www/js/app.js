@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.0.4', maintenance: false,
+      version: '2.0.5', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -716,6 +716,32 @@
     });
     return chosen;
   }
+  function renderAutoDecks() {
+    const box = $('#auto-decks');
+    if (!box) return;
+    const locked = state.deckBuild || [];
+    if (!locked.length) { box.innerHTML = ''; return; }
+    const decks = state.wizard || [];
+    box.innerHTML = '<div class="auto-head"><span>✨ Decks complets proposés — ' + locked.length + ' carte(s) verrouillée(s)</span><span>8 cartes</span></div>' +
+      decks.map(d => {
+        const link = deckLinkFor(d.cards);
+        return `<div class="auto-deck">
+          <div class="auto-deck-head"><b>${esc(d.name)}</b><small>${d.avg.toFixed(1)} el · ${d.score}/100</small></div>
+          <div class="auto-cards">${d.cards.map(c => {
+            const isLocked = locked.some(k => E.baseKey(k) === E.baseKey(c.key));
+            return `<img class="${isLocked ? 'locked-card' : ''}" src="assets/cards/${c.key}.png" alt="${esc(frName(c.key))}" title="${esc(frName(c.key))}">`;
+          }).join('')}</div>
+          <a href="${link}" target="_blank" rel="noopener">Ouvrir ce deck dans Clash Royale</a>
+        </div>`;
+      }).join('');
+  }
+  function refreshDeckSuggestions() {
+    renderPicker();
+    renderDeckBuilder();
+    if (state.deckBuild.length) { buildWizard(); renderAutoDecks(); }
+    else { state.wizard = []; renderAutoDecks(); renderWizard(); }
+  }
+
   function buildWizard() {
     const catalog = D.catalog || [];
     const owned = ((D.player && D.player.cards) || []);
@@ -843,7 +869,7 @@
       else if (action === 'next') state.wizardIndex = (state.wizardIndex + 1) % state.wizard.length;
       else if (action === 'use') {
         state.deckBuild = finalKeys.slice(0, 8);
-        renderDeckBuilder();
+        refreshDeckSuggestions();
         toast('Deck chargé dans votre création.');
       }
       renderWizard();
@@ -1076,10 +1102,10 @@
       const at = state.deckBuild.indexOf(k);
       if (at >= 0) {
         state.deckBuild.splice(at, 1);
-        renderDeckBuilder();
+        refreshDeckSuggestions();
         return;
       }
-      if (addToDeck(k)) { renderPicker(); renderDeckBuilder(); }
+      if (addToDeck(k)) refreshDeckSuggestions();
       return;
     }
     if (state.pickMode === 'lock') {
@@ -1092,8 +1118,7 @@
         state.locked.add(k);
         addToDeck(k);
       }
-      renderPicker();
-      renderDeckBuilder();
+      refreshDeckSuggestions();
       return;
     } else {
       state.locked.delete(k);
@@ -1101,7 +1126,7 @@
       const at = state.deckBuild.indexOf(k);
       if (at >= 0) state.deckBuild.splice(at, 1);
       renderPicker();
-      renderDeckBuilder();
+      refreshDeckSuggestions();
     }
     syncPicks();
   });

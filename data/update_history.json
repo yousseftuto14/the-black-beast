@@ -609,5 +609,14 @@
       "Deck verrouille avec badge 1 a 8",
       "Decls de strategie agrandis avec lien Clash Royale"
     ]
+  },
+  {
+    "version": "2.0.5",
+    "date": "2026-11-26",
+    "notes": [
+      "Espace Decks reorganise en quatre sections",
+      "Casier compact et propositions automatiques",
+      "Generation simple et par strategie ameliorees"
+    ]
   }
 ]

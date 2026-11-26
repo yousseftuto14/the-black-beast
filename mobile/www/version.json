@@ -1,13 +1,13 @@
 {
-  "version": "2.0.4",
-  "build": 73,
+  "version": "2.0.5",
+  "build": 74,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Identite Golden Beast et rendu dore anime",
-    "Deck verrouille avec badge 1 a 8",
-    "Decls de strategie agrandis avec lien Clash Royale"
+    "Espace Decks reorganise en quatre sections",
+    "Casier compact et propositions automatiques",
+    "Generation simple et par strategie ameliorees"
   ]
 }

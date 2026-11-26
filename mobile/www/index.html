@@ -360,69 +360,97 @@
 
       <!-- DECKS -->
       <section class="screen" data-screen="decks">
-        <div class="page-head"><h2>Générateur intelligent</h2><p>Des decks adaptés à votre collection et à la méta.</p></div>
-        <div class="card form-card">
-          <label>Cartes obligatoires</label>
-          <input id="lock-input" type="text" placeholder="Chevaucheur de cochon, Mousquetaire">
-          <label>Cartes exclues</label>
-          <input id="exclude-input" type="text" placeholder="Sparky, Golem">
-          <label>Stratégie</label>
-          <select id="strategy-select">
-            <option value="">Automatique</option>
-            <option value="cycle">Cycle rapide</option>
-            <option value="beatdown">Beatdown</option>
-            <option value="control">Contrôle</option>
-            <option value="siege">Siège</option>
-            <option value="bridge_spam">Bridge spam</option>
-            <option value="miner_chip">Miner chip</option>
-          </select>
-          <div class="section-title">SÉLECTION DES CARTES</div>
-          <div class="picker-toolbar">
-            <button class="seg-btn active" data-pick="lock">Verrouiller</button>
-            <button class="seg-btn" data-pick="exclude">Exclure</button>
-            <button class="seg-btn" data-pick="build">Construire</button>
-            <small id="pick-hint">Cliquez sur une carte pour l'ajouter à la sélection</small>
+        <div class="page-head"><h2>Générateur intelligent</h2><p>Quatre façons de créer le deck parfait, adaptées à votre collection.</p></div>
+
+        <div class="deck-block" id="deck-block-ai">
+          <div class="deck-block-head"><span class="deck-block-num">1</span>
+            <div><h3>Génération de decks par intelligence artificielle</h3>
+              <p>Des suggestions variées construites à partir de votre profil et de vos contraintes.</p></div>
           </div>
-          <div class="seg" id="picker-filter">
-            <button class="seg-btn active" data-filter="all">Toutes les formes</button>
-            <button class="seg-btn" data-filter="evo">Évolutions</button>
-            <button class="seg-btn" data-filter="hero">Héros</button>
-          </div>
-          <div class="seg" id="picker-type">
-            <button class="seg-btn active" data-type="all">Toutes les cartes</button>
-            <button class="seg-btn" data-type="troop">Troupes</button>
-            <button class="seg-btn" data-type="spell">Sorts</button>
-            <button class="seg-btn" data-type="building">Bâtiments</button>
-          </div>
-          <div class="sort-row">
-            <label for="picker-sort">Trier par</label>
-            <select id="picker-sort">
-              <option value="name">Nom (A-Z)</option>
-              <option value="elixir-asc">Élixir croissant</option>
-              <option value="elixir-desc">Élixir décroissant</option>
-              <option value="level-desc">Niveau (plus haut)</option>
-              <option value="rarity">Rareté</option>
-            </select>
-          </div>
-          <div id="card-picker" class="card-picker"></div>
-          <div class="section-title">MON DECK EN COURS</div>
-          <div id="deck-limits" class="deck-limits"></div>
-          <div class="deck-layout-row"><small>Disposition</small>
-            <button class="seg-btn active" data-deck-layout="horizontal">4 × 2</button>
-            <button class="seg-btn" data-deck-layout="vertical">2 × 4</button>
-          </div>
-          <div id="deck-builder" class="deck-builder"></div>
-          <div id="deck-analysis" class="deck-analysis"></div>
-          <div class="section-title">ASSISTANT DE DECK</div>
           <div class="wizard-card">
             <button class="btn primary wide" id="wiz-generate">✨ Générer des decks intelligents</button>
             <small>À partir de vos cartes et de vos cartes verrouillées. Règles officielles respectées.</small>
             <div id="wizard-suggestions"></div>
           </div>
-          <div id="strategy-guide" class="strategy-guide" data-no-i18n></div>
-          <button class="btn primary wide" id="btn-generate">Générer 9 decks</button>
+          <div id="deck-analysis" class="deck-analysis"></div>
         </div>
-        <div id="decks-results" data-no-i18n></div>
+
+        <div class="deck-block" id="deck-block-lock">
+          <div class="deck-block-head"><span class="deck-block-num">2</span>
+            <div><h3>Génération de decks en verrouillant des cartes</h3>
+              <p>Choisissez vos cartes : elles sont placées dans les 8 cases et le reste est complété automatiquement.</p></div>
+          </div>
+          <div class="card form-card">
+            <label>Cartes obligatoires</label>
+            <input id="lock-input" type="text" placeholder="Chevaucheur de cochon, Mousquetaire">
+            <label>Cartes exclues</label>
+            <input id="exclude-input" type="text" placeholder="Sparky, Golem">
+            <label>Stratégie</label>
+            <select id="strategy-select">
+              <option value="">Automatique</option>
+              <option value="cycle">Cycle rapide</option>
+              <option value="beatdown">Beatdown</option>
+              <option value="control">Contrôle</option>
+              <option value="siege">Siège</option>
+              <option value="bridge_spam">Bridge spam</option>
+              <option value="miner_chip">Miner chip</option>
+            </select>
+            <div class="section-title">SÉLECTION DES CARTES</div>
+            <div class="picker-toolbar">
+              <button class="seg-btn active" data-pick="lock">Verrouiller</button>
+              <button class="seg-btn" data-pick="exclude">Exclure</button>
+              <button class="seg-btn" data-pick="build">Construire</button>
+              <small id="pick-hint">Cliquez sur une carte pour l'ajouter à la sélection</small>
+            </div>
+            <div class="seg" id="picker-filter">
+              <button class="seg-btn active" data-filter="all">Toutes les formes</button>
+              <button class="seg-btn" data-filter="evo">Évolutions</button>
+              <button class="seg-btn" data-filter="hero">Héros</button>
+            </div>
+            <div class="seg" id="picker-type">
+              <button class="seg-btn active" data-type="all">Toutes les cartes</button>
+              <button class="seg-btn" data-type="troop">Troupes</button>
+              <button class="seg-btn" data-type="spell">Sorts</button>
+              <button class="seg-btn" data-type="building">Bâtiments</button>
+            </div>
+            <div class="sort-row">
+              <label for="picker-sort">Trier par</label>
+              <select id="picker-sort">
+                <option value="name">Nom (A-Z)</option>
+                <option value="elixir-asc">Élixir croissant</option>
+                <option value="elixir-desc">Élixir décroissant</option>
+                <option value="level-desc">Niveau (plus haut)</option>
+                <option value="rarity">Rareté</option>
+              </select>
+            </div>
+            <div id="card-picker" class="card-picker"></div>
+            <div class="section-title">MON DECK EN COURS</div>
+            <div id="deck-limits" class="deck-limits"></div>
+            <div class="deck-layout-row"><small>Disposition</small>
+              <button class="seg-btn active" data-deck-layout="horizontal">4 × 2</button>
+              <button class="seg-btn" data-deck-layout="vertical">2 × 4</button>
+            </div>
+            <div id="deck-builder" class="deck-builder"></div>
+            <div id="auto-decks" class="auto-decks"></div>
+          </div>
+        </div>
+
+        <div class="deck-block" id="deck-block-simple">
+          <div class="deck-block-head"><span class="deck-block-num">3</span>
+            <div><h3>Génération de decks tout simplement</h3>
+              <p>Neuf decks complets en un clic, modifiables, avec lien et QR code.</p></div>
+          </div>
+          <button class="btn primary wide" id="btn-generate">Générer 9 decks</button>
+          <div id="decks-results" data-no-i18n></div>
+        </div>
+
+        <div class="deck-block" id="deck-block-strategy">
+          <div class="deck-block-head"><span class="deck-block-num">4</span>
+            <div><h3>Génération de decks par stratégie</h3>
+              <p>Huit decks par archétype, repliables, avec ouverture directe dans Clash Royale.</p></div>
+          </div>
+          <div id="strategy-guide" class="strategy-guide" data-no-i18n></div>
+        </div>
       </section>
 
       <!-- TOURNOIS -->

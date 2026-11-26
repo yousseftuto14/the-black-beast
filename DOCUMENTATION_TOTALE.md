@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.0.4 (build 73).**
+> **Version courante : 2.0.5 (build 74).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -119,6 +119,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 76. **Présentation professionnelle des decks générés** : le bouton génère **9 decks** modifiables. Chaque deck est une carte dorée avec en-tête (rang, nom, élixir moyen, note /100, bouton ✕ de suppression), grille de 8 cartes en 4 × 2 (image pleine, pastille d'élixir, **nom français complet**), mini-courbe d'élixir, plan de jeu en une phrase et détails repliables. Cliquer sur une carte ouvre un sélecteur avec recherche pour la **remplacer** ; la suppression d'un deck est immédiate. Les noms français viennent de l'API officielle Clash Royale (`locale=fr`, script `scripts/refresh_french.py`, `js/french.js`) avec repli sur la base du nom. Actions : ouverture dans Clash Royale, copie du lien et QR code recalculés après modification.
 
 77. **Decks et stratégies — intégration et lisibilité** : la case du sélecteur est alignée et proportionnée à la grille ; verrouiller une carte l'insère automatiquement dans l'une des 8 cases (limites officielles des formes spéciales respectées) avec un badge numéroté **1 à 8** et l'état « Sélectionné ». Les 8 decks de chaque stratégie sont agrandis (2 colonnes sur mobile, 4 sur ordinateur), avec noms français lisibles et un **lien direct Clash Royale** par deck (`link.clashroyale.com/deck/fr?deck=...`), plus copie du lien en repli. Le repli des stratégies reste intact.
+
+78. **Espace Decks en quatre sections** : la page Decks est organisée en quatre blocs numérotés et aérés : (1) génération par intelligence artificielle, (2) génération en verrouillant des cartes avec casier compact, badge numéroté 1-8 et propositions complètes actualisées à chaque changement, (3) génération simple en un clic (9 decks modifiables, lien et QR), (4) génération par stratégie (menus repliables, 8 decks lisibles, ouverture directe Clash Royale). Chaque bloc garde la palette dorée The Golden Beast, la couronne SVG, les noms français et les règles officielles des formes spéciales.
 
 ## SOMMAIRE
 

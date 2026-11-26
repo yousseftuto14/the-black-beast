@@ -388,6 +388,11 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Actions** : libellés affichés « The Golden Beast » dans tout le site/app/bannière maintenance (identifiants techniques conservés : sauvegarde, URL, clés `cr_*`, pseudo admin, `Liban1998$`, `.env`) ; dégradé doré animé `golden-shine` sur les titres ; `addToDeck()` partagé avec verrouillage = ajout automatique dans la grille et badge numéroté 1-8 ; decks de stratégie agrandis avec lien direct Clash Royale et copie. Règles 6 et 77 mises à jour.
 **Version publique** : **2.0.4 (build 73)**.
 
+### Suite — espace Decks en quatre blocs (même session)
+
+**Actions** : `index.html` restructure la page Decks en 4 blocs numérotés (IA, verrouillage, simple, stratégie) ; `app.css` ajoute `.deck-block`, casier compact 340 px, `.auto-decks` ; `app.js` ajoute `renderAutoDecks()` et `refreshDeckSuggestions()` appelés à chaque ajout/retrait/chargement de carte. Règle 78 ajoutée.
+**Version publique** : **2.0.5 (build 74)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

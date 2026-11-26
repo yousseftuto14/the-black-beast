@@ -1,8 +1,8 @@
 {
-  "title": "Nouvelle identité et decks améliorés — v2.0.4",
+  "title": "Espace Decks réorganisé — v2.0.5",
   "notes": [
-    "L'application prend le nom The Golden Beast avec une nouvelle identité dorée animée.",
-    "Les cartes verrouillées rejoignent automatiquement votre deck avec un numéro de 1 à 8.",
-    "Les decks des stratégies sont plus lisibles et s'ouvrent directement dans Clash Royale."
+    "La page Decks est désormais organisée en quatre sections clairement séparées.",
+    "Vos cartes verrouillées remplissent le casier et génèrent automatiquement des decks complets.",
+    "Les decks proposés sont plus lisibles et s'ouvrent directement dans Clash Royale."
   ]
 }

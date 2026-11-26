@@ -1,5 +1,5 @@
 /* Service worker de The Golden Beast : installation iPhone/Android et mode hors ligne. */
-const CACHE = 'blackbeast-v2.0.4';
+const CACHE = 'blackbeast-v2.0.5';
 const SHELL = [
   '/mobile/',
   '/mobile/index.html',
