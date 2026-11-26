@@ -30,6 +30,10 @@ Cette règle s'applique à **chaque demande de Youssef**, y compris les signalem
 - Vérifier par simulation avec `robocopy ... /L` que source et sauvegarde sont identiques.
 - Réponse fluide et concrète : modifications/réparations, synchronisation local/Render, sauvegarde Bureau, page personnelle ouverte.
 
+## Diagnostic par sélection
+
+Demander à Youssef d'utiliser `?annotate=1` et de sélectionner la zone concernée ; lire `localStorage.cr_annotation` dans la page pour obtenir le sélecteur, la position et les dimensions avant toute correction.
+
 ## Travail structuré et transparent
 
 Ne jamais se laisser déborder par plusieurs demandes successives : avancer calmement, une modification à la fois, dans l'ordre. À chaque réponse, distinguer clairement ce qui est **terminé et vérifié** de ce qui est **en cours**, et afficher l'état en temps réel dans `mobile/www/travail.html`. Mettre à jour la mémoire persistante à chaque tâche terminée et vérifier qu'aucune anomalie n'est introduite dans le site.

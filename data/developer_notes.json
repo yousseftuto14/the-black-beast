@@ -1,7 +1,8 @@
 {
-  "title": "Methode de travail enrichie et controle qualite global",
+  "title": "Diagnostic précis des affichages — v2.1.5",
   "notes": [
-    "Methode de travail enrichie et controle qualite global",
-    "Mises a jour arriere-plan et accessibilite renforcees"
+    "La sélection d'une zone du site est désormais enregistrée automatiquement pour un diagnostic exact.",
+    "Les corrections sont appliquées uniquement à la zone signalée, sans déplacer le reste de l'interface.",
+    "La stabilité et le cadrage des écrans sont vérifiés après chaque intervention."
   ]
 }

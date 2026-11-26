@@ -684,5 +684,12 @@
       "Methode de travail enrichie et controle qualite global",
       "Mises a jour arriere-plan et accessibilite renforcees"
     ]
+  },
+  {
+    "version": "2.1.5",
+    "date": "2026-11-26",
+    "notes": [
+      "Rapport de selection enregistre automatiquement"
+    ]
   }
 ]

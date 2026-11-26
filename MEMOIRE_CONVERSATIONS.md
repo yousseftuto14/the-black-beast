@@ -455,3 +455,8 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Version publique** : **2.1.4 (build 83)**.
 
 **Correction de la entrée précédente** : version déployée réelle **2.1.4 (build 82)**, pas 83.
+
+### Suite — diagnostic par sélection automatique (même session)
+
+Youssef a sélectionné `div.deck-cell.empty` (x=200, y=272, 465×235) : la zone concernée est la grille du deck en cours. Le rapport est désormais enregistré automatiquement dans `localStorage.cr_annotation` et lisible par l'assistant. Règle 92 ajoutée.
+**Version publique** : **2.1.5 (build 83)**.

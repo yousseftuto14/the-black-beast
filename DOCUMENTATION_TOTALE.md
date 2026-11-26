@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.1.4 (build 82).**
+> **Version courante : 2.1.5 (build 83).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -144,6 +144,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 90. **Mises à jour en arrière-plan et limite réelle du lanceur** : Android n'autorise pas le remplacement silencieux de l'APK, de son icône ou de son nom sans installer une nouvelle version (seul le Play Store peut le faire sans intervention). Le projet utilise donc `DownloadManager` via le pont natif `downloadUpdate()` : le téléchargement continue quand l'application est fermée et une notification système invite à installer. Le compte à rebours est calculé sur `Date.now()` avec intervalle 200 ms et **deux** watchdogs (`DURATION+600 ms` et `DURATION+2500 ms`) : plus aucun « 0 s » figé. Le service worker met à jour les fichiers web en arrière-plan ; l'APK doit être installé pour changer l'icône et le nom du lanceur.
 
 91. **Rythme de travail et transparence** : plusieurs demandes successives n'entraînent jamais de précipitation ni de désordre ; les modifications sont appliquées les unes après les autres, dans l'ordre, avec vérification après chacune. La mémoire est mise à jour à chaque tâche terminée, la page de suivi affiche en direct ce qui est fini et ce qui reste en cours, et un contrôle qualité vérifie l'absence de régression. Les suggestions d'amélioration sont proposées à chaque réponse.
+
+92. **Sélection d'interface pour diagnostic** : le mode `?annotate=1` permet de glisser sur une zone ; le rapport (sélecteur, texte, position, dimensions) est automatiquement enregistré dans `localStorage.cr_annotation`, en plus d'être affiché et copiable. L'assistant peut ainsi lire précisément la zone signalée par Youssef et corriger uniquement cette partie, sans déplacer le reste. Cette méthode est à utiliser dès qu'un défaut de cadrage ou d'alignement est signalé.
 
 ## SOMMAIRE
 

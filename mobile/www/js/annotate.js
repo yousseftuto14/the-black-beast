@@ -66,12 +66,22 @@
     const text = (el && el.innerText || '').trim().slice(0, 160);
     const report = `Zone sélectionnée dans l'application\nSélecteur : ${selector}\nTexte : ${text}\nPosition : x=${rect.x}, y=${rect.y}, largeur=${rect.w}, hauteur=${rect.h}\nMerci d'ajouter/modifier exactement ici.`;
     panel.id = 'annotate-panel';
+    try { localStorage.setItem('cr_annotation', JSON.stringify({
+      selector, text, rect, report, at: new Date().toISOString(),
+      page: location.pathname + location.search
+    })); } catch (e) {}
     panel.innerHTML = `<b>The Golden Beast — annotation</b><br><br>${report.replace(/\n/g, '<br>')}<br><br>
-      <button id="copy-annotation" style="border:0;border-radius:8px;padding:7px 10px;background:#d99a09;color:#2b1a00;font-weight:800;cursor:pointer">Copier le rapport pour OpenCode</button>`;
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button id="copy-annotation" style="border:0;border-radius:8px;padding:7px 10px;background:#d99a09;color:#2b1a00;font-weight:800;cursor:pointer">Copier le rapport</button>
+        <button id="send-annotation" style="border:0;border-radius:8px;padding:7px 10px;background:#1e6fd9;color:#fff;font-weight:800;cursor:pointer">✓ Enregistré pour OpenCode</button>
+      </div>`;
     panel.style.display = 'block';
     $('#copy-annotation').addEventListener('click', () => {
       if (navigator.clipboard) navigator.clipboard.writeText(report).catch(() => {});
       btn.textContent = '✓ Rapport copié';
+    });
+    $('#send-annotation').addEventListener('click', () => {
+      btn.textContent = '✓ Rapport enregistré';
     });
   });
 })();
