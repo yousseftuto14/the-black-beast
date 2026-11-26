@@ -123,3 +123,15 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - `mobile/www/js/sounds.js` : moteur musical remplacé par une génération continue (tonalités tournantes toutes les 16 notes, motifs changeants, nappes every 8 notes, basse, tempo 410-455 ms), musique activée par défaut (`p.music !== false`), `startMusic()` n'émet plus rien tant que le contexte audio n'est pas `running` (évite un paquet de notes au réveil).
 - Bouton 🎵 déjà présent dans `index.html` pour tous les membres, état mis à jour par `app.js` (`paint()`).
 - Version publique : **1.5.9 (build 46)**.
+
+### Suite — réglages sons pour les membres (même session)
+
+**Demande** : permettre aux membres de diminuer/augmenter le volume et de désactiver ou non le bruit des touches.
+
+**Actions**
+- `index.html` : bouton 🎵 ouvre maintenant un petit panneau `sound-panel` avec interrupteurs « Musique d'ambiance », « Sons des touches » et curseur de volume ; bouton de fermeture.
+- `app.css` : style du panneau (carte dorée discrète, coin supérieur droit).
+- `sounds.js` : gain master commun (`master`), volume mémorisé (`volume`, défaut 70 %), setters `setSfx`, `setMusic`, `setVolume`, getters correspondants ; le volume s'applique à tous les sons.
+- `app.js` : branchement du panneau (ouverture/fermeture, remplissage des valeurs, mise à jour en direct).
+- Règle 55 mise à jour dans la MD.
+- Version publique : **1.6.0 (build 47)** (mineure, nouvelle fonctionnalité membre).

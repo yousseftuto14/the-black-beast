@@ -1,13 +1,13 @@
 {
-  "version": "1.5.9",
-  "build": 46,
+  "version": "1.6.0",
+  "build": 47,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Musique d ambiance illimitée et variée",
-    "Son activé par défaut avec bouton pour les membres",
-    "Nouveautés et synchronisation inchangées"
+    "Reglages sons pour les membres",
+    "Volume ajustable et sons des touches activables",
+    "Musique d ambiance toujours en arriere-plan"
   ]
 }

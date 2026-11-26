@@ -92,11 +92,22 @@
       <div class="topbar-right">
         <span id="net-dot" class="dot offline"></span>
         <span id="version-badge" class="version">v1.0.0</span>
-        <button id="btn-sound" class="sound-button" title="Sons et musique">🎵</button>
+        <button id="btn-sound" class="sound-button" title="Réglages des sons et de la musique">🎵</button>
         <button id="btn-updates" class="updates-bell" title="Nouveautés de la mise à jour">🔔<span id="update-count" class="update-count hidden">0</span></button>
         <button id="btn-dev" class="dev-button hidden">🔒 Mode développeur</button>
       </div>
     </header>
+
+    <div id="sound-panel" class="sound-panel hidden" role="dialog" aria-label="Réglages des sons">
+      <div class="sp-head"><b>🎵 Sons et musique</b><button id="sp-close" aria-label="Fermer">✕</button></div>
+      <label class="sp-row"><span>Musique d'ambiance</span><input type="checkbox" id="sp-music" checked></label>
+      <label class="sp-row"><span>Sons des touches</span><input type="checkbox" id="sp-clicks" checked></label>
+      <label class="sp-col">
+        <span>Volume <b id="sp-vol-val">70 %</b></span>
+        <input type="range" id="sp-volume" min="0" max="100" value="70">
+      </label>
+      <small>Le son démarre après votre premier clic.</small>
+    </div>
 
     <div id="update-notice" class="update-notice hidden">
       <div class="update-head"><b>✨ Nouveautés — <span id="update-version"></span></b><button id="update-close" aria-label="Fermer">✕</button></div>

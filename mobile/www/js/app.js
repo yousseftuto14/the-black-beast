@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.5.9', maintenance: false,
+      version: '1.6.0', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -1229,15 +1229,39 @@
     if (el && window.CRSound) CRSound.click();
   });
   const soundBtn = $('#btn-sound');
+  const soundPanel = $('#sound-panel');
   if (soundBtn && window.CRSound) {
     const paint = () => {
       const on = CRSound.isMusicOn();
       soundBtn.textContent = on ? '🎶' : '🎵';
-      soundBtn.title = on ? 'Musique activée — cliquer pour couper' : 'Musique coupée — cliquer pour activer';
       soundBtn.classList.toggle('off', !on);
     };
+    const fill = () => {
+      const v = Math.round(CRSound.getVolume() * 100);
+      const music = $('#sp-music'), clicks = $('#sp-clicks'), vol = $('#sp-volume');
+      if (music) music.checked = CRSound.isMusicOn();
+      if (clicks) clicks.checked = CRSound.isSfxOn();
+      if (vol) vol.value = v;
+      const label = $('#sp-vol-val');
+      if (label) label.textContent = v + ' %';
+    };
     paint();
-    soundBtn.addEventListener('click', () => { CRSound.toggleMusic(); paint(); });
+    soundBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (soundPanel) { soundPanel.classList.toggle('hidden'); fill(); }
+    });
+    const close = $('#sp-close');
+    if (close) close.addEventListener('click', () => soundPanel.classList.add('hidden'));
+    const music = $('#sp-music');
+    if (music) music.addEventListener('change', () => { CRSound.setMusic(music.checked); paint(); });
+    const clicks = $('#sp-clicks');
+    if (clicks) clicks.addEventListener('change', () => CRSound.setSfx(clicks.checked));
+    const vol = $('#sp-volume');
+    if (vol) vol.addEventListener('input', () => {
+      CRSound.setVolume(vol.value / 100);
+      const label = $('#sp-vol-val');
+      if (label) label.textContent = vol.value + ' %';
+    });
     CRSound.startMusicIfWanted();
   }
   function renderChefPermissions() {

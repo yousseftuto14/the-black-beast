@@ -351,6 +351,19 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
 .version { font-size: 10px; color: var(--gold-2); border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); border-radius: 99px; padding: 3px 8px; }
 .sound-button { border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); color: var(--gold); border-radius: 99px; padding: 3px 8px; font-size: 12px; cursor: pointer; line-height: 1; }
 .sound-button.off { opacity: .45; }
+.sound-panel { position: absolute; right: 10px; top: 60px; z-index: 60; width: 250px; padding: 12px 14px;
+  background: rgba(255,255,255,.96); border: 1px solid var(--gold-2); border-radius: 14px;
+  box-shadow: 0 10px 26px rgba(18,42,68,.16); font-size: 12px; }
+.sound-panel .sp-head { display: flex; justify-content: space-between; align-items: center; color: var(--gold); margin-bottom: 8px; }
+.sound-panel .sp-head b { font: 700 13px Georgia,serif; }
+.sound-panel .sp-head button { border: 0; background: none; color: var(--gold); cursor: pointer; font-size: 13px; }
+.sound-panel .sp-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; cursor: pointer; }
+.sound-panel .sp-row input { accent-color: var(--gold-2); }
+.sound-panel .sp-col { display: block; padding: 6px 0; }
+.sound-panel .sp-col span { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.sound-panel .sp-col b { color: var(--gold); }
+.sound-panel input[type=range] { width: 100%; accent-color: var(--gold-2); }
+.sound-panel small { display: block; margin-top: 6px; color: var(--muted); font-size: 10px; }
 
 main { padding: 16px; flex: 1; }
 .screen { display: none; animation: fade .25s ease; }

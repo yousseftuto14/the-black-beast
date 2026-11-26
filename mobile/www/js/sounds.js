@@ -3,21 +3,28 @@
    Tout est créé par Web Audio API : aucun fichier audio, aucun téléchargement. */
 (function () {
   const KEY = 'cr_sound_prefs';
-  let ctx = null, musicTimer = null, step = 0, musicOn = true, sfxOn = true;
+  let ctx = null, master = null, musicTimer = null, step = 0;
+  let musicOn = true, sfxOn = true, volume = 0.7;
 
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || '{}');
     sfxOn = p.sfx !== false;
     musicOn = p.music !== false; /* musique activée par défaut */
+    volume = typeof p.volume === 'number' ? Math.max(0, Math.min(1, p.volume)) : 0.7;
   } catch (e) {}
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ sfx: sfxOn, music: musicOn })); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ sfx: sfxOn, music: musicOn, volume })); } catch (e) {}
   }
   function ensure() {
     if (!ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx) ctx = new Ctx();
+    }
+    if (ctx && !master) {
+      master = ctx.createGain();
+      master.gain.value = volume;
+      master.connect(ctx.destination);
     }
     if (ctx && ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -34,7 +41,7 @@
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(volume || 0.05, t + a);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    osc.connect(gain); gain.connect(c.destination);
+    osc.connect(gain); gain.connect(master || c.destination);
     osc.start(t); osc.stop(t + duration + 0.02);
     osc.onended = () => { try { gain.disconnect(); osc.disconnect(); } catch (e) {} };
   }
@@ -116,16 +123,25 @@
     if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
   }
 
-  function toggleSfx() { sfxOn = !sfxOn; save(); if (sfxOn) click(); return sfxOn; }
-  function toggleMusic() {
-    musicOn = !musicOn; save();
+  function setSfx(on) { sfxOn = !!on; save(); if (sfxOn) click(); return sfxOn; }
+  function setMusic(on) {
+    musicOn = !!on; save();
     if (musicOn) startMusic(); else stopMusic();
     return musicOn;
   }
+  function setVolume(v) {
+    volume = Math.max(0, Math.min(1, Number(v) || 0));
+    if (master) master.gain.value = volume;
+    save();
+    return volume;
+  }
+  function toggleSfx() { return setSfx(!sfxOn); }
+  function toggleMusic() { return setMusic(!musicOn); }
 
   window.CRSound = {
     init: ensure, click, update, toggleSfx, toggleMusic,
-    isMusicOn: () => musicOn, isSfxOn: () => sfxOn,
+    setSfx, setMusic, setVolume,
+    isMusicOn: () => musicOn, isSfxOn: () => sfxOn, getVolume: () => volume,
     startMusicIfWanted: () => { if (musicOn) startMusic(); }
   };
 

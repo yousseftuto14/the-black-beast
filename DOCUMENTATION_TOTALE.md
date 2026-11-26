@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.5.9 (build 46).**
+> **Version courante : 1.6.0 (build 47).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -72,7 +72,7 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 
 54. **Petit son à chaque mise à jour** : la page « Travail en direct » émet un son bref et discret (« ting ») dès qu'une nouvelle version ou un nouveau `noticeId` est détecté, via Web Audio API, sans fichier audio externe. Le son s'active au premier clic sur la page (contrainte des navigateurs) et peut être coupé par le bouton. Aucun son lors d'un simple rafraîchissement sans changement.
 
-55. **Sons dans l'application — pour tous les membres** : l'application embarque `js/sounds.js` (Web Audio API, aucun fichier audio, aucun téléchargement). (1) clic doux et agréable à chaque navigation (boutons, liens, accès rapide) ; (2) son « ting » montant à chaque nouvelle version ou nouveau `noticeId`, pour que tous les membres installés entendent la mise à jour ; (3) musique d'ambiance calme et **variée à l'infini**, légèrement médiévale dans l'esprit Clash Royale : sept tonalités différentes (Do majeur, La mineur, Fa majeur, Sol mixolydien, Mi mineur, Si bémol, Ré dorien) et six motifs mélodiques se succèdent, avec nappes et basse, tempo légèrement variable, volume très bas. **La musique est activée par défaut** et continue en arrière-plan sans limite de durée. Un bouton 🎵 **visible de tous les membres** dans l'en-tête permet de l'activer ou de la couper ; le choix est mémorisé dans `localStorage` (`cr_sound_prefs`). Le son démarre après la première interaction (règle des navigateurs), sans paquet de notes au réveil. Rien de bruyant ni de gênant : douceur et professionnalisme avant tout.
+55. **Sons dans l'application — pour tous les membres** : l'application embarque `js/sounds.js` (Web Audio API, aucun fichier audio, aucun téléchargement). (1) clic doux et agréable à chaque navigation (boutons, liens, accès rapide) ; (2) son « ting » montant à chaque nouvelle version ou nouveau `noticeId`, pour que tous les membres installés entendent la mise à jour ; (3) musique d'ambiance calme et **variée à l'infini**, légèrement médiévale dans l'esprit Clash Royale : sept tonalités différentes (Do majeur, La mineur, Fa majeur, Sol mixolydien, Mi mineur, Si bémol, Ré dorien) et six motifs mélodiques se succèdent, avec nappes et basse, tempo légèrement variable, volume très bas. **La musique est activée par défaut** et continue en arrière-plan sans limite de durée. Un bouton 🎵 **visible de tous les membres** dans l'en-tête ouvre un petit panneau de réglages : **musique marche/arrêt**, **sons des touches marche/arrêt** et **curseur de volume de 0 à 100 %** (gain master commun à tous les sons). Le choix est mémorisé dans `localStorage` (`cr_sound_prefs`) et s'applique immédiatement. Le son démarre après la première interaction (règle des navigateurs), sans paquet de notes au réveil. Rien de bruyant ni de gênant : douceur et professionnalisme avant tout.
 
 ## SOMMAIRE
 
