@@ -34,7 +34,7 @@ for key, meta in KB._cards.items():
     )
 
 payload = {
-    "version":"2.1.11",
+    "version":"2.1.12",
     "catalog": sample_data.catalog(),
     "player": sample_data.player(),
     "battles": sample_data.battlelog(),

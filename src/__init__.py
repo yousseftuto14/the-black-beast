@@ -1,3 +1,3 @@
 """Clash Royale AI Deck Builder & Account Analyzer."""
 
-__version__ = "2.1.11"
+__version__ = "2.1.12"

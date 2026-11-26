@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.1.11', maintenance: false,
+      version: '2.1.12', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -103,9 +103,36 @@
     const n = native('isOnline');
     return !!(n && n.online) || navigator.onLine;
   }
+  /* ---------- Collection partagée & niveaux communautaires ---------- */
+  async function shareCollection(cards) {
+    if (!state.memberToken) return;
+    try {
+      const payload = { cards: (cards || []).map(c => ({
+        key: E.key(c.name || c.key), name: c.name, level: c.level || 1, maxLevel: c.maxLevel || 16
+      })) };
+      await fetch(serverBase().replace(/\/$/, '') + '/api/member/collection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Member-Token': state.memberToken },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) { /* silencieux */ }
+  }
+  async function loadCommunityLevels() {
+    try {
+      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/community/card-levels', { cache: 'no-store' });
+      if (!res.ok) return;
+      const j = await res.json();
+      state.communityLevels = (j && j.levels) || {};
+    } catch (e) { state.communityLevels = state.communityLevels || {}; }
+  }
+  function communityLevelFor(key) {
+    const cl = (state.communityLevels || {})[key];
+    return cl ? (cl.level || 0) : 0;
+  }
 
   /* ---------- Démarrage ---------- */
   async function boot() {
+    loadCommunityLevels();
     setProgress(12, 'Chargement de la configuration…');
     let cfg = null;
     try {
@@ -735,7 +762,13 @@
         player = D.player; battles = D.battles; source = 'snapshot local (serveur indisponible)';
         live = false;
       }
-      if (live) state.analyzedTag = normalizeTag($('#tag-input').value);
+      if (live) {
+        state.analyzedTag = normalizeTag($('#tag-input').value);
+        state.analyzedCards = (player.cards || []).slice();
+        // Partage la collection avec le serveur pour les niveaux communautaires.
+        shareCollection(state.analyzedCards);
+        loadCommunityLevels();
+      }
       const profile = {
         name: player.name || 'Joueur', tag: player.tag || normalizeTag($('#tag-input').value),
         kingTowerLevel: player.kingTowerLevel || 0, trophies: player.trophies || 0,
@@ -919,7 +952,13 @@
 
   function buildWizard() {
     const catalog = D.catalog || [];
-    const owned = ((D.player && D.player.cards) || []);
+    const baseOwned = (state.analyzedCards && state.analyzedCards.length) ? state.analyzedCards : ((D.player && D.player.cards) || []);
+    const owned = baseOwned.map(c => {
+      const k = E.key(c.name || c.key);
+      const cl = (state.communityLevels || {})[k];
+      const lvl = Math.max(c.level || 1, (cl && cl.level) || 0);
+      return Object.assign({}, c, { level: lvl });
+    });
     const excluded = new Set(Array.from(state.excluded).map(k => E.baseKey(k)));
     const locked = state.deckBuild.map(k => E.baseKey(k));
     const pool = catalog.map(c => {
@@ -1529,7 +1568,14 @@
     const box = $('#decks-results');
     box.innerHTML = '<div class="card"><span class="spinner"></span> Génération des decks…</div>';
     try {
-      const owned = (D.player && D.player.cards) || [];
+      const baseOwned = (state.analyzedCards && state.analyzedCards.length) ? state.analyzedCards : ((D.player && D.player.cards) || []);
+      // Fusion avec les niveaux communautaires (max par carte) pour refléter le niveau réel des membres connectés.
+      const owned = baseOwned.map(c => {
+        const k = E.key(c.name || c.key);
+        const cl = (state.communityLevels || {})[k];
+        const lvl = Math.max(c.level || 1, (cl && cl.level) || 0);
+        return Object.assign({}, c, { level: lvl });
+      });
       const decks = E.generateDecks(owned, {
         lock: splitList($('#lock-input').value),
         exclude: splitList($('#exclude-input').value),

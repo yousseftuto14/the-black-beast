@@ -1,6 +1,6 @@
 {
-  "tache": "Limites officielles lors de la sélection v2.1.11",
-  "detail": "Cartes désactivées (grisées, non cliquables) quand la limite d'évolutions/héros/spéciaux est atteinte. Verrouillage annulé si limite dépassée. Bump 2.1.10→2.1.11.",
+  "tache": "Niveaux réels et communautaires dans le générateur v2.1.12",
+  "detail": "Les decks générés utilisent désormais les niveaux réels du joueur analysé et les niveaux agrégés de tous les membres connectés (max par carte). Partage automatique de la collection lors de l'analyse.",
   "statut": "en cours",
   "date": "2026-11-26"
 }

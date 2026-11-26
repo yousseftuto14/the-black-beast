@@ -557,3 +557,13 @@ ode --check app.js ✅
 - Le verrouillage d'une carte est annulé si l'ajout dépasse la limite (plus de carte « jaune » fantôme).
 - mobile/www/css/app.css : style .pick-card.disabled.
 - Bump version 2.1.10 → 2.1.11 (build 89).
+
+---
+
+## 2026-11-26 — Session 8 (Build) — Niveaux réels et communautaires v2.1.12
+
+### Actions effectuées
+- src/online/online_app.py : table member_collections (nick, card_key, level, max_level, updated_at) + endpoints POST /api/member/collection (sauvegarde de la collection d'un membre) et GET /api/community/card-levels (niveaux agrégés max par carte sur tous les membres).
+- mobile/www/js/app.js : shareCollection() (envoi de la collection lors de l'analyse, si membre connecté), loadCommunityLevels() (récupération des niveaux communautaires), fusion max(niveau joueur, niveau communauté) dans doGenerate et uildWizard.
+- Les decks générés utilisent désormais les niveaux réels du joueur analysé et, en complément, les niveaux de tous les membres connectés.
+- Bump version 2.1.11 → 2.1.12 (build 90).
