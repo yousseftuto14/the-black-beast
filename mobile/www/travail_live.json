@@ -1,6 +1,6 @@
 {
   "tache": "Niveaux réels et communautaires dans le générateur v2.1.12",
-  "detail": "Les decks générés utilisent désormais les niveaux réels du joueur analysé et les niveaux agrégés de tous les membres connectés (max par carte). Partage automatique de la collection lors de l'analyse.",
-  "statut": "en cours",
+  "detail": "Les decks générés utilisent les niveaux réels du joueur analysé et les niveaux agrégés de tous les membres connectés. Partage automatique de la collection. Endpoint /api/community/card-levels vérifié (vide tant qu'aucun membre n'a partagé).",
+  "statut": "terminé",
   "date": "2026-11-26"
 }
