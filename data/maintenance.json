@@ -1,9 +1,9 @@
 {
-  "maintenance": false,
+  "maintenance": true,
   "full": false,
   "message": "YOUSSEF THE BLACK BEAST est en maintenance",
-  "started_at": 0,
-  "estimate_minutes": 0,
+  "started_at": 1795685954.7588184,
+  "estimate_minutes": 0.0,
   "tasks": [],
-  "updated_at": 1795660000
+  "updated_at": 1795685954.7588308
 }

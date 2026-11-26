@@ -1,13 +1,12 @@
 {
-  "version": "1.4.3",
-  "build": 30,
+  "version": "1.4.4",
+  "build": 31,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Barre de mise a jour affichee des l'ouverture apres une mise a jour",
-    "Effet de maintenance anime avec messagerie disponible",
-    "Deploiement automatique apres modification"
+    "Rafraichissement automatique apres 60 secondes sans bouton manuel",
+    "Cloche de notifications fixee a droite a cote du mode developpeur sur telephone"
   ]
 }

@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.4.3', maintenance: false,
+      version: '1.4.4', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -302,8 +302,6 @@
       }
     }, 1000);
   }
-  const updateNow = $('#update-now');
-  if (updateNow) updateNow.addEventListener('click', () => location.reload());
 
   function updateNet() {
     const up = networkUp();
@@ -1192,6 +1190,7 @@
     const on = !!localStorage.getItem('cr_dev_token');
     btn.classList.toggle('hidden', !on);
     btn.textContent = on ? '🛠️ Mode développeur' : '🔒 Mode développeur';
+    document.body.classList.toggle('dev-visible', on);
   }
   function setDevSession(res) {
     localStorage.setItem('cr_dev_token', res.token);

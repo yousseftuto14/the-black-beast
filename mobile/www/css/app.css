@@ -36,10 +36,11 @@ button, input, select { font: inherit; }
 button { cursor: pointer; }
 .hidden { display: none !important; }
 .updates-bell {
-  position: fixed; right: 170px; top: 18px; z-index: 85; width: 38px; height: 38px;
-  border-radius: 50%; border: 1px solid var(--gold-dark); background: rgba(255,255,255,.92);
-  box-shadow: var(--shadow); font-size: 15px; cursor: pointer; position: fixed;
+  position: fixed; right: 14px; top: 18px; z-index: 86; width: 38px; height: 38px;
+  border-radius: 50%; border: 1px solid var(--gold-dark); background: rgba(255,255,255,.96);
+  box-shadow: var(--shadow); font-size: 15px; cursor: pointer;
 }
+body.dev-visible .updates-bell { right: 152px; }
 .update-count {
   position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px;
   padding: 0 3px; border-radius: 99px; background: #e23b4e; color: #fff;
@@ -56,7 +57,7 @@ button { cursor: pointer; }
 .dev-button:hover { background: linear-gradient(180deg, #fff9e8, #ffeec2); }
 @media (max-width: 480px) {
   .dev-button { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; padding: 6px 9px; }
-  .updates-bell { right: 152px; width: 34px; height: 34px; }
+  .updates-bell { width: 34px; height: 34px; }
 }
 .dev-panel {
   position: fixed; left: 14px; right: 14px; top: 96px; z-index: 90;
