@@ -1,0 +1,13 @@
+{
+  "title": "Tout est à jour — The Black Beast v1.4.0",
+  "notes": [
+    "L'application est maintenant en ligne dans sa dernière version : v1.4.0.",
+    "Notifications système : vous êtes averti des nouveaux messages du clan même lorsque l'application est en arrière-plan.",
+    "Mode hors ligne amélioré : l'application s'ouvre avec les données enregistrées si vous n'avez pas de réseau, avec un bouton pour revenir en ligne.",
+    "Espace développeur réorganisé, entièrement en français et plus lisible : messages, maintenance, temps estimé, autorisations des chefs et sécurité.",
+    "Le développeur décide individuellement des autorisations des chefs pour envoyer un fichier ou une note vocale.",
+    "La maintenance est automatique pendant le travail du développeur et s'éteint après une période d'inactivité.",
+    "Une politique de confidentialité est disponible dans l'onglet À propos.",
+    "Les mises à jour de l'interface arrivent automatiquement sur votre application installée, sans réinstaller."
+  ]
+}
