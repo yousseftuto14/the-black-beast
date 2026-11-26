@@ -535,3 +535,15 @@ ode --check app.js ✅
 - Le nom/l'icône du lanceur Android ne changent **qu'après installation d'un nouvel APK** (limite Android). La mise à jour web (contenu) arrive automatiquement sous 60 s sans réinstallation.
 - Pour voir le nouveau nom/icône : sur le téléphone, ouvrir l'app → attendre la barre de mise à jour → appuyer « Mettre à jour maintenant » → l'app télécharge et installe la nouvelle APK sur place (même paquet/signature, pas de doublon).
 - Si un ancien APK debug (séparé) est installé, le désinstaller manuellement.
+
+---
+
+## 2026-11-26 — Session 6 (Build) — Maintenance : Actualiser + Quitter + compte à rebours v2.1.10
+
+### Actions effectuées
+- mobile/www/index.html : écran de maintenance avec boutons 🔄 Actualiser et 🚪 Quitter (+ ETA en direct).
+- mobile/www/css/app.css : style .maint-actions.
+- mobile/www/js/app.js : efreshMaintenance() (re-vérifie la maintenance, recharge si terminée), quitApp() (appel natif exit), compte à rebours ETA local qui décrémente chaque seconde.
+- MainActivity.java : ajout de la méthode native exit() (finish()) dans le pont JavaScript.
+- Bump version 2.1.9 → 2.1.10 (build 88, noticeId régénéré), recompilation APK v2.1.10 (35 687 275 o) mise en ligne.
+- Notes membres : « Boutons Actualiser et Quitter pendant la maintenance », « Compte à rebours en direct ».

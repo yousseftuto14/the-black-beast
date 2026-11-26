@@ -78,7 +78,11 @@
     <h2>Maintenance en cours</h2>
     <p>L'équipe peaufine la méta. Revenez très vite.</p>
     <div class="maint-version" id="maint-version"></div>
-    <button class="btn ghost" onclick="App.retry()">Réessayer</button>
+    <div class="maint-eta" id="maint-eta-full"></div>
+    <div class="maint-actions">
+      <button class="btn ghost" id="btn-maint-refresh">🔄 Actualiser</button>
+      <button class="btn outline" id="btn-maint-quit">🚪 Quitter</button>
+    </div>
   </section>
 
   <!-- APPLICATION -->

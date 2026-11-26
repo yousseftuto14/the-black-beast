@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.1.9', maintenance: false,
+      version: '2.1.10', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -380,18 +380,30 @@
     }
   }
 
+  let maintEtaTimer = null;
   function updateMaintEta(payload) {
+    if (maintEtaTimer) { clearInterval(maintEtaTimer); maintEtaTimer = null; }
     const active = !!(payload && payload.maintenance);
-    const seconds = Number(payload && payload.eta_seconds || 0);
-    const minutes = Math.ceil(seconds / 60);
-    const text = seconds > 60 ? '≈ ' + minutes + ' min restantes' : (seconds > 0 ? '≈ bientôt terminé' : '≈ en cours');
-    ['#maint-eta', '#maint-eta-lock'].forEach(sel => {
-      const el = $(sel);
-      if (!el) return;
-      if (!active) { el.classList.add('hidden'); return; }
-      el.textContent = text;
-      el.classList.remove('hidden');
-    });
+    let seconds = Number(payload && payload.eta_seconds || 0);
+    const render = () => {
+      const minutes = Math.ceil(seconds / 60);
+      const text = seconds > 60 ? '≈ ' + minutes + ' min restantes' : (seconds > 0 ? '≈ bientôt terminé' : '≈ en cours');
+      ['#maint-eta', '#maint-eta-lock', '#maint-eta-full'].forEach(sel => {
+        const el = $(sel);
+        if (!el) return;
+        if (!active) { el.classList.add('hidden'); return; }
+        el.textContent = text;
+        el.classList.remove('hidden');
+      });
+    };
+    render();
+    if (active && seconds > 0) {
+      maintEtaTimer = setInterval(() => {
+        seconds = Math.max(0, seconds - 1);
+        render();
+        if (seconds <= 0) { clearInterval(maintEtaTimer); maintEtaTimer = null; }
+      }, 1000);
+    }
   }
 
   // Le propriétaire conserve l'interface pendant la maintenance : seul le
@@ -434,6 +446,27 @@
     } catch (e) { /* serveur indisponible : on garde l'état courant */ }
   }
   function retry() { location.reload(); }
+
+  /* ---------- Actualisation + quitter pour les membres ---------- */
+  async function refreshMaintenance() {
+    const btn = $('#btn-maint-refresh') || $('#btn-refresh');
+    if (btn) btn.classList.add('spinning');
+    try { await checkMaintenance(); } catch (e) {}
+    // Si la maintenance est terminée, on recharge pour afficher le site.
+    if (!(state.maintPayload && state.maintPayload.maintenance)) location.reload();
+    if (btn) btn.classList.remove('spinning');
+  }
+  function quitApp() {
+    const r = native('exit', {});
+    if (!r || r.error) {
+      try { window.close(); } catch (e) {}
+      toast("Fermez l'application depuis le lanceur si elle reste ouverte.");
+    }
+  }
+  const btnMaintQuit = $('#btn-maint-quit');
+  if (btnMaintQuit) btnMaintQuit.addEventListener('click', quitApp);
+  const btnMaintRefresh = $('#btn-maint-refresh');
+  if (btnMaintRefresh) btnMaintRefresh.addEventListener('click', refreshMaintenance);
 
   // Mise à jour visuelle : barre de progression 60 s puis rechargement.
   let updateTimer = null;

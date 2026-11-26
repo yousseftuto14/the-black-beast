@@ -232,6 +232,8 @@ body[data-theme="nuit"] .topbar { background: var(--panel-2); }
 .maintenance h2 { margin: 0; color: var(--gold-2); }
 .maintenance p { color: var(--muted); max-width: 320px; }
 .maint-version { font-size: 11px; color: var(--muted); letter-spacing: 2px; }
+.maint-actions { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+.maint-actions .btn { min-width: 120px; }
 .maint-banner {
   position: sticky; top: 84px; z-index: 29; margin: 10px 16px 0; padding: 10px 14px;
   border-radius: 12px; background: linear-gradient(90deg, rgba(255,236,180,.95), rgba(255,248,225,.95));

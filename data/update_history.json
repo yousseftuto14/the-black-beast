@@ -723,5 +723,13 @@
       "Nouvelle icône The Golden Beast",
       "Pas besoin de réinstaller : tout arrive automatiquement"
     ]
+  },
+  {
+    "version": "2.1.10",
+    "date": "2026-11-26",
+    "notes": [
+      "Boutons Actualiser et Quitter pendant la maintenance",
+      "Compte à rebours en direct"
+    ]
   }
 ]

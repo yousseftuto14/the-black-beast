@@ -219,6 +219,7 @@ public class MainActivity extends Activity {
                     case "goOnline": return loadTarget(true);
                     case "goOffline": return loadTarget(false);
                     case "openAppSettings": return openAppSettings();
+                    case "exit": return exitApp();
                     case "downloadUpdate": return downloadUpdate(p);
                     case "downloadStatus": return downloadStatus();
                     case "installUpdate": return installUpdate();
@@ -286,6 +287,15 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
             }
+        }
+
+        /** Ferme l'application proprement (bouton Quitter côté membres). */
+        private String exitApp() {
+            runOnUiThread(() -> {
+                try { finish(); }
+                catch (Exception e) { Toast.makeText(MainActivity.this, "Fermeture indisponible", Toast.LENGTH_SHORT).show(); }
+            });
+            return "{\"ok\":true}";
         }
 
         /** Ouvre les réglages Android de l'application pour permettre de désinstaller un ancien doublon. */
