@@ -94,9 +94,9 @@ def _save_dev_devices(devices: dict[str, float]) -> None:
 
 DEFAULT_ADMIN_SETTINGS = {
     "accent": "#d99a09",
-    "bannerText": "The Black Beast — Clash Royale API",
+    "bannerText": "The Golden Beast — Clash Royale API",
     "welcome": "Bienvenue, Commander",
-    "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
+    "maintenanceMessage": "YOUSSEF THE GOLDEN BEAST est en maintenance",
 }
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
@@ -163,7 +163,7 @@ def _send_reset_email(to: str, code: str) -> bool:
         if not (host and user and password and to):
             return False
         msg = EmailMessage()
-        msg["Subject"] = "The Black Beast — code de réinitialisation"
+        msg["Subject"] = "The Golden Beast — code de réinitialisation"
         msg["From"] = user
         msg["To"] = to
         msg.set_content("Votre code de réinitialisation est " + code + " (valable 10 minutes).")
@@ -537,7 +537,7 @@ def _db() -> sqlite3.Connection:
                    VALUES(?,?,?,?,?,?,?,?,?,?)""",
                 ("EXEMPLE — crée ce tournoi dans Clash Royale", "#TBBEAST", "", 100,
                  "Tag suggéré. Crée d'abord le tournoi dans le jeu (0 gemme), puis publie son vrai tag ici.",
-                 "The Black Beast", 1, "1v1", 1, time.time()),
+                 "The Golden Beast", 1, "1v1", 1, time.time()),
             )
         seed_marker.write_text('{"seeded": true}', encoding="utf-8")
     conn.execute(
@@ -556,7 +556,7 @@ def _maintenance() -> dict[str, Any]:
             return json.loads(MAINTENANCE_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             pass
-    return {"maintenance": False, "full": False, "message": "YOUSSEF THE BLACK BEAST est en maintenance",
+    return {"maintenance": False, "full": False, "message": "YOUSSEF THE GOLDEN BEAST est en maintenance",
             "started_at": 0, "estimate_minutes": 0, "tasks": [], "updated_at": 0}
 
 
@@ -583,18 +583,18 @@ def create_online_app() -> Any:
         if path == "/api/admin/login":
             return None
         if path.startswith("/api/dev/requests/") and not _token_admin(request):
-            return jsonify({"error": "Cet endroit est réservé aux développeurs. The Black Beast."}), 401
+            return jsonify({"error": "Cet endroit est réservé aux développeurs. The Golden Beast."}), 401
         token = request.headers.get("X-Admin-Token", "")
         expires = _ADMIN_TOKENS.get(token, 0)
         if not token or expires < time.time():
-            return jsonify({"error": "Cet endroit est réservé aux développeurs. The Black Beast."}), 401
+            return jsonify({"error": "Cet endroit est réservé aux développeurs. The Golden Beast."}), 401
         return None
 
     @app.post("/api/admin/login")
     def admin_login():
         payload = request.get_json(silent=True) or {}
         if str(payload.get("password", "")) != _admin_password():
-            return jsonify({"error": "Cet endroit est réservé aux développeurs. The Black Beast."}), 401
+            return jsonify({"error": "Cet endroit est réservé aux développeurs. The Golden Beast."}), 401
         token = secrets.token_hex(24)
         _ADMIN_TOKENS[token] = time.time() + 24 * 3600
         _save_admin_tokens()
@@ -825,7 +825,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.0.3", "maintenance": False}
+            manifest = {"version": "2.0.4", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1050,7 +1050,7 @@ def create_online_app() -> Any:
         conn = _db()
         conn.execute(
             "INSERT INTO messages(nick,type,text,channel,created_at) VALUES(?,?,?,?,?)",
-            ("The Black Beast", "system", text, "général", time.time()),
+            ("The Golden Beast", "system", text, "général", time.time()),
         )
         conn.commit()
         conn.close()
@@ -2093,7 +2093,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.0.3",
+            "version": "2.0.4",
         })
 
     @app.get("/api/admin/members")

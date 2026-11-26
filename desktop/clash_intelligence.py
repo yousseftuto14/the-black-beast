@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Clash Intelligence — application Windows (Tkinter) au style Clash Royale.
 
-Identité : The Black Beast. v2.0.3
+Identité : The Golden Beast. v2.0.4
 Partage le même cœur métier que le CLI, la web app et l'APK Android.
 """
 
@@ -64,7 +64,7 @@ PINK = "#e83e8c"
 TEXT = "#102a43"
 MUTED = "#5c7a99"
 LINE = "#e0b44a"
-VERSION = "2.0.3"
+VERSION = "2.0.4"
 
 
 def script_font() -> str:
@@ -100,7 +100,7 @@ class ScrollFrame(tk.Frame):
 class App(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
-        self.title("The Black Beast — Clash Royale API")
+        self.title("The Golden Beast — Clash Royale API")
         self.geometry("1120x760")
         self.minsize(940, 640)
         self.configure(bg=BG)
@@ -147,7 +147,7 @@ class App(tk.Tk):
         tk.Label(header, text="♛", font=("Segoe UI Symbol", 30), fg=GOLD, bg="#ffffff").pack(side="left", padx=(18, 6))
         box = tk.Frame(header, bg="#ffffff")
         box.pack(side="left")
-        tk.Label(box, text="The Black Beast", font=(self.script, 24), fg=GOLD2, bg="#ffffff").pack(anchor="w")
+        tk.Label(box, text="The Golden Beast", font=(self.script, 24), fg=GOLD2, bg="#ffffff").pack(anchor="w")
         tk.Label(box, text="C L A S H   R O Y A L E   A P I", font=("Segoe UI", 8, "bold"),
                  fg=MUTED, bg="#ffffff").pack(anchor="w")
         right = tk.Frame(header, bg="#ffffff")
@@ -794,7 +794,7 @@ class App(tk.Tk):
         hero = tk.Frame(p, bg=BG)
         hero.pack(pady=(24, 8))
         tk.Label(hero, text="♛", font=("Segoe UI Symbol", 46), fg=GOLD, bg=BG).pack()
-        tk.Label(hero, text="The Black Beast", font=(self.script, 36), fg=GOLD2, bg=BG).pack()
+        tk.Label(hero, text="The Golden Beast", font=(self.script, 36), fg=GOLD2, bg=BG).pack()
         tk.Label(hero, text="Créateur · Développeur · Stratège Clash Royale", font=("Segoe UI", 11), fg=MUTED, bg=BG).pack()
         card = self.panel(p, "L'APPLICATION")
         card.pack(fill="x", padx=60, pady=8)
@@ -841,7 +841,7 @@ class App(tk.Tk):
         r2.pack(fill="x", padx=14, pady=6)
         tk.Label(r2, text="Token API", font=("Segoe UI", 10), fg=MUTED, bg=PANEL, width=20, anchor="w").pack(side="left")
         ttk.Entry(r2, textvariable=self.token, width=42, show="•").pack(side="left")
-        tk.Label(cfg, text=f"Version {VERSION}  ·  © 2026 The Black Beast", font=("Segoe UI", 9), fg=MUTED, bg=PANEL).pack(pady=10)
+        tk.Label(cfg, text=f"Version {VERSION}  ·  © 2026 The Golden Beast", font=("Segoe UI", 9), fg=MUTED, bg=PANEL).pack(pady=10)
         return page
 
     # ------------------------------------------------------------- queue

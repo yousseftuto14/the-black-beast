@@ -1,4 +1,4 @@
-/* Console administrateur séparée — The Black Beast */
+/* Console administrateur séparée — The Golden Beast */
 (function () {
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
@@ -273,14 +273,14 @@
       const d = await api('/api/maintenance');
       $('#maint-enabled').checked = !!d.maintenance;
       $('#maint-full').checked = !!d.full;
-      $('#maint-message').value = d.message || 'YOUSSEF THE BLACK BEAST est en maintenance';
+      $('#maint-message').value = d.message || 'YOUSSEF THE GOLDEN BEAST est en maintenance';
       renderPreview();
     } catch (e) { toast(e.message); }
   }
   function renderPreview() {
     const msg = $('#maint-message').value.trim();
-    $('#maint-preview').innerHTML = msg.toUpperCase().startsWith('YOUSSEF THE BLACK BEAST')
-      ? '<b style="font-size:34px">YOUSSEF THE BLACK BEAST</b><br><span style="font-family:Inter;font-size:12px">est en maintenance</span>'
+    $('#maint-preview').innerHTML = msg.toUpperCase().startsWith('YOUSSEF THE GOLDEN BEAST')
+      ? '<b style="font-size:34px">YOUSSEF THE GOLDEN BEAST</b><br><span style="font-family:Inter;font-size:12px">est en maintenance</span>'
       : esc(msg);
   }
   $('#maint-message').addEventListener('input', renderPreview);

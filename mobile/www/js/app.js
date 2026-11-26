@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.0.3', maintenance: false,
+      version: '2.0.4', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -307,7 +307,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           admin: adminName, maintenance: enabled, full,
-          message: 'YOUSSEF THE BLACK BEAST est en maintenance'
+          message: 'YOUSSEF THE GOLDEN BEAST est en maintenance'
         })
       });
       setMaintenance(true, false);
@@ -408,8 +408,8 @@
     }
     updateMaintEta(payload);
     if (active) {
-      const message = payload.message || 'YOUSSEF THE BLACK BEAST est en maintenance';
-      const name = 'YOUSSEF THE BLACK BEAST';
+      const message = payload.message || 'YOUSSEF THE GOLDEN BEAST est en maintenance';
+      const name = 'YOUSSEF THE GOLDEN BEAST';
       if (message.toUpperCase().startsWith(name)) {
         const display = name.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
         setHTML($('#maint-text'), `<span class="script">${display}</span><span class="maint-suffix">est en maintenance</span>`);
@@ -498,7 +498,7 @@
   if (syncBtn) syncBtn.addEventListener('click', devSyncCheck);
   const iosInstall = $('#btn-ios-install');
   if (iosInstall) iosInstall.addEventListener('click', () => {
-    window.alert('Sur iPhone :\n1. Ouvrez ce lien dans Safari.\n2. Touchez Partager (carré avec flèche).\n3. Choisissez « Sur l’écran d’accueil ».\n4. L’icône The Black Beast apparaît sur l’écran d’accueil.');
+    window.alert('Sur iPhone :\n1. Ouvrez ce lien dans Safari.\n2. Touchez Partager (carré avec flèche).\n3. Choisissez « Sur l’écran d’accueil ».\n4. L’icône The Golden Beast apparaît sur l’écran d’accueil.');
   });
   const offlineRetry = $('#offline-retry');
   if (offlineRetry) offlineRetry.addEventListener('click', () => {
@@ -877,6 +877,20 @@
     return `<svg viewBox="0 0 140 130" style="width:100%;max-width:190px;display:block;margin:0 auto">${rings}${axes}${shape}${dots}${texts}</svg>`;
   }
 
+  function addToDeck(k) {
+    if (state.deckBuild.indexOf(k) >= 0) return true;
+    if (state.deckBuild.length >= 8) { toast('Deck complet : 8 cartes maximum.'); return false; }
+    const evos = state.deckBuild.filter(x => /_evo$/.test(x)).length;
+    const heroes = state.deckBuild.filter(x => /_hero$/.test(x)).length;
+    if (/_evo$/.test(k) && evos >= 2) { toast('Maximum 2 évolutions par deck (règle officielle).'); return false; }
+    if (/_hero$/.test(k) && heroes >= 2) { toast('Maximum 2 héros par deck (règle officielle).'); return false; }
+    if ((/_evo$/.test(k) || /_hero$/.test(k)) && evos + heroes >= 3) {
+      toast('Maximum 3 cartes spéciales par deck.'); return false;
+    }
+    state.deckBuild.push(k);
+    return true;
+  }
+
   function renderDeckBuilder() {
     const box = $('#deck-builder'), out = $('#deck-analysis');
     if (!box || !out) return;
@@ -1019,14 +1033,18 @@
         default: return byName(a, b);
       }
     });
-    el.innerHTML = filtered.map(t => `
-      <div class="pick-card ${state.locked.has(t.k) ? 'locked' : ''} ${state.excluded.has(t.k) ? 'excluded' : ''}"
-           data-k="${t.k}" title="${esc(t.label)}">
+    el.innerHTML = filtered.map(t => {
+      const order = state.deckBuild.indexOf(t.k);
+      return `
+      <div class="pick-card ${state.locked.has(t.k) ? 'locked' : ''} ${state.excluded.has(t.k) ? 'excluded' : ''} ${order >= 0 ? 'selected' : ''}"
+           data-k="${t.k}" title="${esc(t.label)}${order >= 0 ? ' — Sélectionné n°' + (order + 1) : ''}">
+        ${order >= 0 ? `<span class="pick-order">${order + 1}</span>` : ''}
         ${t.badge ? `<span class="variant ${t.badge === 'ÉVO' ? 'evo' : 'hero'}">${t.badge}</span>` : ''}
         <img src="assets/cards/${t.img}" alt="${esc(t.label)}" onerror="this.style.display='none'">
         <span>${esc(t.label)}</span>
         <small class="pick-meta">${t.meta.elixir} el · niv ${t.meta.level}</small>
-      </div>`).join('');
+      </div>`;
+    }).join('');
     $('#pick-hint').textContent = state.pickMode === 'lock'
       ? `${state.locked.size} verrouillée(s) · cliquez pour verrouiller`
       : `${state.excluded.size} exclue(s) · cliquez pour exclure`;
@@ -1061,24 +1079,29 @@
         renderDeckBuilder();
         return;
       }
-      if (state.deckBuild.length >= 8) return toast('Deck complet : 8 cartes maximum.');
-      const evos = state.deckBuild.filter(x => /_evo$/.test(x)).length;
-      const heroes = state.deckBuild.filter(x => /_hero$/.test(x)).length;
-      if (/_evo$/.test(k) && evos >= 2) return toast('Maximum 2 évolutions par deck (règle officielle).');
-      if (/_hero$/.test(k) && heroes >= 2) return toast('Maximum 2 héros par deck (règle officielle).');
-      if ((/_evo$/.test(k) || /_hero$/.test(k)) && evos + heroes >= 3) {
-        return toast('Maximum 3 cartes spéciales par deck (1 emplacement libre).');
-      }
-      state.deckBuild.push(k);
-      renderDeckBuilder();
+      if (addToDeck(k)) { renderPicker(); renderDeckBuilder(); }
       return;
     }
     if (state.pickMode === 'lock') {
       state.excluded.delete(k);
-      state.locked.has(k) ? state.locked.delete(k) : state.locked.add(k);
+      if (state.locked.has(k)) {
+        state.locked.delete(k);
+        const at = state.deckBuild.indexOf(k);
+        if (at >= 0) state.deckBuild.splice(at, 1);
+      } else {
+        state.locked.add(k);
+        addToDeck(k);
+      }
+      renderPicker();
+      renderDeckBuilder();
+      return;
     } else {
       state.locked.delete(k);
       state.excluded.has(k) ? state.excluded.delete(k) : state.excluded.add(k);
+      const at = state.deckBuild.indexOf(k);
+      if (at >= 0) state.deckBuild.splice(at, 1);
+      renderPicker();
+      renderDeckBuilder();
     }
     syncPicks();
   });
@@ -1117,6 +1140,11 @@
     renderPicker();
   });
 
+  function linkForKeys(keys) {
+    const ids = keys.map(k => (D.catalog || []).find(x => E.baseKey(E.key(x.name)) === E.baseKey(k)))
+      .filter(Boolean).map(x => x.id);
+    return 'https://link.clashroyale.com/deck/fr?deck=' + ids.join(';');
+  }
   function renderStrategyGuide() {
     const el = $('#strategy-guide');
     if (!el) return;
@@ -1133,14 +1161,29 @@
           <p><b>Principe :</b> ${esc(g.principle)}</p>
           <p><b>Pourquoi :</b> ${esc(g.why)} — <b>Synergie :</b> ${esc(g.synergy)}</p>
           <div class="attack-box"><b>⚔️ COMMENT ATTAQUER</b><p>${esc(g.attack || '')}</p></div>
-          <div class="strat-decks">${(g.decks || [g.example]).map((d, i) => `
-            <div class="strat-deck" title="Deck ${i + 1} : ${esc(d.map(fr).join(' · '))}">
-              <span>${i + 1}</span><div class="strat-icons">${icons(d)}</div>
-            </div>`).join('')}</div>
+          <div class="strat-decks">${(g.decks || [g.example]).map((d, i) => {
+            const link = linkForKeys(d);
+            return `
+            <div class="strat-deck">
+              <div class="strat-deck-head"><span>Deck ${i + 1}</span><small>${esc(d.map(fr).join(' · '))}</small></div>
+              <div class="strat-icons">${icons(d)}</div>
+              <div class="strat-deck-actions">
+                <a href="${link}" target="_blank" rel="noopener">Ouvrir dans Clash Royale</a>
+                <button data-copy-strat="${link}">Copier le lien</button>
+              </div>
+            </div>`;
+          }).join('')}</div>
         </div>
       </details>`).join('');
   }
   $('#strategy-select').addEventListener('change', renderStrategyGuide);
+  const stratGuide = $('#strategy-guide');
+  if (stratGuide) stratGuide.addEventListener('click', async e => {
+    const b = e.target.closest('[data-copy-strat]');
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.copyStrat); toast('Lien du deck copié.'); }
+    catch (err) { window.prompt('Copiez le lien :', b.dataset.copyStrat); }
+  });
 
   function iconFor(c) {
     const info = (window.CR_ICONS || []).find(x => x.key === c.key) || {};
@@ -1796,7 +1839,7 @@
         if (document.hidden && fresh.length && window.AndroidBridge) {
           const last = fresh[fresh.length - 1];
           native('notify', {
-            title: 'The Black Beast — ' + (last.channel || 'général'),
+            title: 'The Golden Beast — ' + (last.channel || 'général'),
             text: (last.nick || 'Membre') + ' : ' + String(last.text || '').slice(0, 120)
           });
         }
@@ -2132,7 +2175,7 @@
     const url = 'https://the-black-beast.onrender.com/mobile/';
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'The Black Beast', text: 'The Black Beast — Clash Royale API', url });
+        await navigator.share({ title: 'The Golden Beast', text: 'The Golden Beast — Clash Royale API', url });
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(url);
         toast('Lien copié — partagez-le !');
@@ -2296,7 +2339,7 @@
     const notice = $('#token-notice');
     if (!notice) return;
     notice.classList.remove('hidden');
-    toast('The Black Beast');
+    toast('The Golden Beast');
     clearTimeout(showTokenNotice._t);
     showTokenNotice._t = setTimeout(() => notice.classList.add('hidden'), 2200);
   }
@@ -2520,7 +2563,7 @@
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         admin: state.nickname || 'Youssef', maintenance: enabled, full: !!full,
-        message: 'YOUSSEF THE BLACK BEAST est en maintenance'
+        message: 'YOUSSEF THE GOLDEN BEAST est en maintenance'
       })
     });
   }
@@ -2566,7 +2609,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           admin: state.nickname || 'Youssef', maintenance: true, full: false,
-          message: 'YOUSSEF THE BLACK BEAST est en maintenance', task, minutes
+          message: 'YOUSSEF THE GOLDEN BEAST est en maintenance', task, minutes
         })
       });
       $('#dev-task').value = '';
@@ -2644,7 +2687,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           admin: state.nickname || 'Youssef', maintenance: !state.maintenance, full: false,
-          message: 'YOUSSEF THE BLACK BEAST est en maintenance'
+          message: 'YOUSSEF THE GOLDEN BEAST est en maintenance'
         })
       });
       toast('Maintenance basculée.'); location.reload();
@@ -2656,7 +2699,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           admin: state.nickname || 'Youssef', maintenance: true, full: true,
-          message: 'YOUSSEF THE BLACK BEAST est en maintenance'
+          message: 'YOUSSEF THE GOLDEN BEAST est en maintenance'
         })
       });
       toast('Verrouillage total activé.'); location.reload();
@@ -2796,7 +2839,7 @@
       await api('/api/tournaments', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          author: state.nickname || 'The Black Beast', title, tag: cleanTag,
+          author: state.nickname || 'The Golden Beast', title, tag: cleanTag,
           password: $('#t-password').value.trim(),
           mode: $('#t-mode').value,
           capacity: Number($('#t-capacity').value) || 50

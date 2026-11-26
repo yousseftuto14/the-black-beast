@@ -1,4 +1,4 @@
-/* Sons de The Black Beast : clics doux, son de mise à jour et musique calme.
+/* Sons de The Golden Beast : clics doux, son de mise à jour et musique calme.
    Musique générative illimitée : tonalité et motif changent régulièrement.
    Tout est créé par Web Audio API : aucun fichier audio, aucun téléchargement. */
 (function () {

@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.0.3 (build 72).**
+> **Version courante : 2.0.4 (build 73).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -12,7 +12,7 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 3. **Déploiement** : JAMAIS sans son accord explicite. Il veut d'abord l'APK installé sur son téléphone, puis il dira « déploie ».
 4. **APK** : ne recompiler que sur demande (sauf changement d'assets/version nécessitant une nouvelle compilation). L'APK charge l'URL distante et se met à jour tout seul toutes les 60 s.
 5. **Version** : incrémenter build/version à chaque changement, partout (version.json, app.js, data.js, backend, desktop, scripts, Android, ce document).
-6. **Identité** : marque exacte « The Black Beast », bleu ciel clair + calligraphie or foncé. Noms de cartes en français.
+6. **Identité** : nom affiché « **The Golden Beast** » (titre, bannières, écrans, maintenance) avec dégradé doré animé or profond → or lumineux, contour net et reflet continu. Les identifiants techniques (paths de sauvegarde `The Black Beast - SAUVEGARDE`, URL Render `the-black-beast`, clés `cr_*`, nom de clé API, pseudo admin, `Liban1998$`, `.env`) restent inchangés. Noms de cartes en français.
 7. **Sécurité** : token API uniquement dans `.env` et sur Render, jamais dans l'APK ni dans un dépôt public. Champ token non éditable → clic affiche « The Black Beast ». Code admin `Liban1998$` réservé au développeur.
 8. **Membres** : pseudo seulement, jamais de token. Un seul champ de tag. Aucune statistique personnelle affichée par défaut (anonymisation).
 9. **Grades** : 0 membre, 1-4 chefs, 5 administrateur. Promotion/rétrogradation uniquement par l'admin. Seuils : mute 2, archive/épingle 3, ban/kick 4, promotion 5, Finder 5.
@@ -117,6 +117,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 75. **Commandes totales dans la console admin** : un panneau « 🛡️ Commandes totales » regroupe tous les pouvoirs du développeur sur la messagerie : supprimer un message par son ID (`POST /api/online/admin/delete`), supprimer **tous** les messages avec confirmation explicite (`POST /api/online/admin/delete-all`) et archiver tous les messages (`POST /api/online/admin/archive-all`). Toutes ces actions exigent le grade 5 ou le jeton développeur. Aucune suppression ne se fait sans confirmation.
 
 76. **Présentation professionnelle des decks générés** : le bouton génère **9 decks** modifiables. Chaque deck est une carte dorée avec en-tête (rang, nom, élixir moyen, note /100, bouton ✕ de suppression), grille de 8 cartes en 4 × 2 (image pleine, pastille d'élixir, **nom français complet**), mini-courbe d'élixir, plan de jeu en une phrase et détails repliables. Cliquer sur une carte ouvre un sélecteur avec recherche pour la **remplacer** ; la suppression d'un deck est immédiate. Les noms français viennent de l'API officielle Clash Royale (`locale=fr`, script `scripts/refresh_french.py`, `js/french.js`) avec repli sur la base du nom. Actions : ouverture dans Clash Royale, copie du lien et QR code recalculés après modification.
+
+77. **Decks et stratégies — intégration et lisibilité** : la case du sélecteur est alignée et proportionnée à la grille ; verrouiller une carte l'insère automatiquement dans l'une des 8 cases (limites officielles des formes spéciales respectées) avec un badge numéroté **1 à 8** et l'état « Sélectionné ». Les 8 decks de chaque stratégie sont agrandis (2 colonnes sur mobile, 4 sur ordinateur), avec noms français lisibles et un **lien direct Clash Royale** par deck (`link.clashroyale.com/deck/fr?deck=...`), plus copie du lien en repli. Le repli des stratégies reste intact.
 
 ## SOMMAIRE
 

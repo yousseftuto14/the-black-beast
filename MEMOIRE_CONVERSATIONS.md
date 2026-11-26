@@ -383,6 +383,11 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - Règle 74 mise à jour.
 - Version publique : **2.0.3 (build 72)**.
 
+### Suite — identité Golden Beast et Decks/Stratégies (même session)
+
+**Actions** : libellés affichés « The Golden Beast » dans tout le site/app/bannière maintenance (identifiants techniques conservés : sauvegarde, URL, clés `cr_*`, pseudo admin, `Liban1998$`, `.env`) ; dégradé doré animé `golden-shine` sur les titres ; `addToDeck()` partagé avec verrouillage = ajout automatique dans la grille et badge numéroté 1-8 ; decks de stratégie agrandis avec lien direct Clash Royale et copie. Règles 6 et 77 mises à jour.
+**Version publique** : **2.0.4 (build 73)**.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

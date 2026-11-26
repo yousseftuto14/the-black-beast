@@ -66,7 +66,7 @@
     const text = (el && el.innerText || '').trim().slice(0, 160);
     const report = `Zone sélectionnée dans l'application\nSélecteur : ${selector}\nTexte : ${text}\nPosition : x=${rect.x}, y=${rect.y}, largeur=${rect.w}, hauteur=${rect.h}\nMerci d'ajouter/modifier exactement ici.`;
     panel.id = 'annotate-panel';
-    panel.innerHTML = `<b>The Black Beast — annotation</b><br><br>${report.replace(/\n/g, '<br>')}<br><br>
+    panel.innerHTML = `<b>The Golden Beast — annotation</b><br><br>${report.replace(/\n/g, '<br>')}<br><br>
       <button id="copy-annotation" style="border:0;border-radius:8px;padding:7px 10px;background:#d99a09;color:#2b1a00;font-weight:800;cursor:pointer">Copier le rapport pour OpenCode</button>`;
     panel.style.display = 'block';
     $('#copy-annotation').addEventListener('click', () => {

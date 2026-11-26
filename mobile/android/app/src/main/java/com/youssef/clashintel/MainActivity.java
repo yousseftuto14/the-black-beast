@@ -220,7 +220,7 @@ public class MainActivity extends Activity {
 
         private String getConfig() throws Exception {
             JSONObject o = new JSONObject();
-            o.put("version", "2.0.3");
+            o.put("version", "2.0.4");
             o.put("maintenance", false);
             o.put("offline", !networkAvailable());
             o.put("serverUrl", prefs.getString("serverUrl", "http://127.0.0.1:5001"));

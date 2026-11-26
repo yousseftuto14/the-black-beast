@@ -1,6 +1,6 @@
 /* =========================================================
    CLASH INTELLIGENCE — Design system (thème BLEU CIEL CLAIR)
-   The Black Beast · v1.1.0
+   The Golden Beast · v1.1.0
    ========================================================= */
 :root {
   --bg: #eaf6ff;
@@ -359,6 +359,18 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
 .refresh-button { border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); color: var(--gold); border-radius: 99px; padding: 3px 8px; font-size: 12px; cursor: pointer; line-height: 1; }
 .refresh-button.spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Identité The Golden Beast — or profond → or lumineux, reflet continu et doux. */
+.brand-script, .splash h1, .script, .about-hero h2, .uo-title, .maintenance-script,
+.bot-head span, .dev-panel .dev-head b {
+  background: linear-gradient(100deg, #5c3d00 0%, #a97605 18%, #e8b84b 36%, #fff3c4 47%, #ffe08a 56%, #c9931b 74%, #7a5200 100%);
+  background-size: 230% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: .5px rgba(92,61,0,.5);
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.5)) drop-shadow(0 3px 7px rgba(169,118,5,.25));
+  animation: golden-shine 8s ease-in-out infinite;
+}
+@keyframes golden-shine { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 .sound-button { border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); color: var(--gold); border-radius: 99px; padding: 3px 8px; font-size: 12px; cursor: pointer; line-height: 1; }
 .sound-button.off { opacity: .45; }
 .sound-panel { position: absolute; right: 10px; top: 60px; z-index: 60; width: 250px; padding: 12px 14px;
@@ -543,11 +555,15 @@ select option { background: #ffffff; color: var(--text); }
 .strat-chev { color: var(--gold); font-size: 11px; transition: transform .2s; }
 .strat-item[open] .strat-chev { transform: rotate(180deg); }
 .strat-body { padding: 4px 10px 10px; border-top: 1px dashed rgba(169,118,5,.25); }
-.strat-decks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 7px; }
-.strat-deck { border: 1px solid var(--line); border-radius: 7px; background: #fff; padding: 3px; text-align: center; }
-.strat-deck > span { display: block; font-size: 8px; font-weight: 800; color: var(--gold-2); }
-.strat-icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; }
-.strat-icons img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border-radius: 3px; }
+.strat-decks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 9px; }
+@media (min-width: 700px) { .strat-decks { grid-template-columns: repeat(4, 1fr); } }
+.strat-deck { border: 1px solid var(--gold-2); border-radius: 10px; background: linear-gradient(165deg,#fffdf6,#fff7e6); padding: 7px; text-align: center; box-shadow: 0 3px 10px rgba(169,118,5,.12); }
+.strat-deck-head span { display: block; font-size: 10px; font-weight: 800; color: var(--gold); }
+.strat-deck-head small { display: block; font-size: 8px; line-height: 1.35; color: var(--muted); margin: 3px 0 6px; min-height: 22px; }
+.strat-icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.strat-icons img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border-radius: 5px; background: #fff; }
+.strat-deck-actions { display: flex; flex-direction: column; gap: 4px; margin-top: 7px; }
+.strat-deck-actions a, .strat-deck-actions button { display: block; border: 1px solid var(--gold-2); border-radius: 7px; background: #fff; color: var(--gold); font-size: 8px; font-weight: 800; padding: 5px 3px; text-decoration: none; cursor: pointer; }
 
 .dual-inputs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .dual-inputs input { flex: 1 1 180px; min-width: 0; }
@@ -602,7 +618,8 @@ body.on-decks .deck-builder { position: sticky; top: 112px; width: 100%; margin:
 .pick-card:hover { border-color: var(--gold); transform: translateY(-2px); }
 .pick-card:active { transform: scale(.94); }
 .pick-card img { width: 100%; display: block; border-radius: 5px; image-rendering: auto; }
-.pick-card.locked::after { content: '✓'; position: absolute; top: 1px; left: 2px; z-index: 3; color: #fff; background: var(--ok); border-radius: 5px; padding: 0 3px; font-size: 8px; font-weight: 800; }
+.pick-card.selected { outline: 2px solid var(--gold); background: #fff8e1; box-shadow: 0 3px 10px rgba(169,118,5,.25); }
+.pick-order { position: absolute; top: 1px; left: 1px; z-index: 3; min-width: 14px; height: 14px; display: grid; place-items: center; border-radius: 5px; background: linear-gradient(180deg,#ffd76b,var(--gold)); color: #2b1a00; font-size: 8px; font-weight: 800; box-shadow: 0 1px 3px rgba(92,61,0,.35); }
 .pick-card span, .pick-card .pick-meta { display: none; }
 .pick-card .variant {
   position: absolute; top: 2px; right: 2px; z-index: 2; font-size: 7px; font-weight: 800;
