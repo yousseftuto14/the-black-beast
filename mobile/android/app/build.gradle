@@ -29,7 +29,7 @@ android {
         applicationId 'com.youssef.clashintel'
         minSdk 21
         targetSdk 35
-        versionCode 81
+        versionCode 82
         versionName '2.1.12'
     }
 

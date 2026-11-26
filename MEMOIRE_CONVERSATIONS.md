@@ -567,3 +567,27 @@ ode --check app.js ✅
 - mobile/www/js/app.js : shareCollection() (envoi de la collection lors de l'analyse, si membre connecté), loadCommunityLevels() (récupération des niveaux communautaires), fusion max(niveau joueur, niveau communauté) dans doGenerate et uildWizard.
 - Les decks générés utilisent désormais les niveaux réels du joueur analysé et, en complément, les niveaux de tous les membres connectés.
 - Bump version 2.1.11 → 2.1.12 (build 90).
+
+---
+
+## 2026-11-26 — Session 9 (Build) — Refactor : extraction du module Decks v2.1.12
+
+### Actions effectuées
+- Création de mobile/www/js/decks.js (~700 lignes) contenant tout le module Decks : cardMeta, deckCardInfo, wizardSpecialForms, renderAutoDecks, refreshDeckSuggestions, buildWizard, renderWizard, radarSvg, addToDeck, renderDeckBuilder, renderPicker, syncPicks, applyDeckLayout, linkForKeys, renderStrategyGuide, iconFor, frName, deckLinkFor, renderGenerated, openSwap, doGenerate.
+- Le core pp.js expose désormais window.App (state, $, , D, E, toast, esc, splitList, setHTML, native, serverBase, etc.) pour les modules.
+- oot() appelle App.Decks.* au lieu des fonctions locales.
+- index.html charge decks.js après pp.js.
+- Suppression du bloc Decks de pp.js (remplacé par un commentaire de référence).
+- Vérification : 
+ode --check OK sur les deux fichiers, 39 tests OK.
+
+### Pattern établi pour les futurs modules
+- Un fichier par écran/composant dans mobile/www/js/.
+- Accès au core via const App = window.App; const { state, $, ... } = App;.
+- Exposition des fonctions publiques via window.App.NomModule = { ... }.
+- Le core appelle App.NomModule.xxx() au besoin.
+- Les événements DOM sont câblés dans le module lui-même.
+
+### Prochaines étapes (à faire dans les sessions suivantes)
+- Extraire les autres écrans (Accueil, Analyse, Tournois, Arènes, En ligne, À propos) avec le même pattern.
+- Découper pp.css par composant.

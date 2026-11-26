@@ -1,12 +1,12 @@
 {
   "version": "2.1.12",
-  "build": 90,
+  "build": 91,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Niveaux réels et communautaires dans le générateur de decks",
-    "Partage automatique de la collection"
+    "Refactor : extraction du module Decks en fichier séparé",
+    "Amélioration de la maintenabilité"
   ]
 }

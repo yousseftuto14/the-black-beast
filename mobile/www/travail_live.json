@@ -1,6 +1,6 @@
 {
-  "tache": "Niveaux réels et communautaires dans le générateur v2.1.12",
-  "detail": "Les decks générés utilisent les niveaux réels du joueur analysé et les niveaux agrégés de tous les membres connectés. Partage automatique de la collection. Endpoint /api/community/card-levels vérifié (vide tant qu'aucun membre n'a partagé).",
+  "tache": "Refactor : extraction du module Decks v2.1.12",
+  "detail": "Le module Decks (700+ lignes) a été extrait dans mobile/www/js/decks.js. Le core (app.js) expose window.App. Le chargement se fait via index.html. Vérification node --check OK, 39 tests OK.",
   "statut": "terminé",
   "date": "2026-11-26"
 }

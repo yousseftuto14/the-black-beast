@@ -1,7 +1,7 @@
 {
-  "title": "Niveaux réels et communautaires dans le générateur de decks",
+  "title": "Refactor : extraction du module Decks en fichier séparé",
   "notes": [
-    "Niveaux réels et communautaires dans le générateur de decks",
-    "Partage automatique de la collection"
+    "Refactor : extraction du module Decks en fichier séparé",
+    "Amélioration de la maintenabilité"
   ]
 }
