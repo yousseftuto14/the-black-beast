@@ -1,13 +1,12 @@
 {
-  "version": "1.8.3",
-  "build": 53,
+  "version": "1.8.4",
+  "build": 54,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Profil de deck en polygone et forces faiblesses",
-    "Horloge temps reel dans le site",
-    "Grille compacte et synchronisation instantanee partout"
+    "Grille de deck ajustee sous l en-tete",
+    "Affichage integral des 8 cartes sans chevauchement"
   ]
 }

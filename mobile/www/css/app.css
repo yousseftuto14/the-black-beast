@@ -592,7 +592,7 @@ select option { background: #ffffff; color: var(--text); }
 .deck-section { font-size: 10px; letter-spacing: 1.5px; color: var(--gold-2); font-weight: 800; margin: 12px 0 5px; }
 
 /* ---------- Constructeur de deck ---------- */
-.deck-builder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0 10px; position: sticky; top: 4px; z-index: 6; padding: 7px; border-radius: 13px; background: rgba(247,251,255,.97); border: 1px solid rgba(169,118,5,.45); box-shadow: 0 5px 14px rgba(18,42,68,.12); }
+.deck-builder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0 10px; position: sticky; top: 96px; z-index: 6; padding: 7px; border-radius: 13px; background: rgba(247,251,255,.97); border: 1px solid rgba(169,118,5,.45); box-shadow: 0 5px 14px rgba(18,42,68,.12); }
 .radar-wrap { display: grid; place-items: center; padding: 4px 0 8px; }
 .profile-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
 .profile-list span { font-size: 9px; font-weight: 700; padding: 3px 7px; border-radius: 99px; }

@@ -222,6 +222,7 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - `app.css` : grille collante, badges niveau, `.radar-wrap`, `.profile-list`, `.live-clock`.
 - Règles 61 et 62 ajoutées à la MD.
 - Push interrompu par l'utilisateur sur le commit `9a2309a`, repoussé ensuite avec succès.
+- Ajustement final : grille collante décalée à `top: 96px` pour ne plus passer sous l'en-tête fixe. Version **1.8.4 (build 54)**.
 
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
