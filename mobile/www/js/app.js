@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.0.8', maintenance: false,
+      version: '2.0.9', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -31,6 +31,8 @@
     liveJoins: [],
     generated: [],
     swapTarget: null,
+    hidden: (function () { try { return JSON.parse(localStorage.getItem('cr_hidden') || '[]'); } catch (e) { return []; } })(),
+    showHidden: false,
     lang: localStorage.getItem('cr_lang') || 'fr',
     deviceId: localStorage.getItem('cr_device_id') || (function () {
       const v = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -344,6 +346,11 @@
     $('#update-version').textContent = version;
     $('#update-list').innerHTML = html || '<li>Aucune mise à jour.</li>';
     $('#update-notice').classList.remove('hidden');
+    clearTimeout(showUpdateNotice._noticeTimer);
+    showUpdateNotice._noticeTimer = setTimeout(() => {
+      const n = $('#update-notice');
+      if (n) n.classList.add('hidden');
+    }, 8000);
     // Le badge compte uniquement les nouveautés non vues, jamais tout l'historique (règle 48).
     const latest = history.length ? (history[history.length - 1].notes || []).length : 0;
     const count = isNew ? devNotes.length + latest : 0;
@@ -510,6 +517,10 @@
   function go(name) {
     $$('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === name));
     document.body.classList.toggle('on-decks', name === 'decks');
+    const notice = $('#update-notice');
+    if (notice) notice.classList.add('hidden');
+    const overlay = $('#update-overlay');
+    if (overlay) overlay.classList.add('hidden');
     $$('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.go === name));
     window.scrollTo(0, 0);
     if (name === 'online') startPolling();
@@ -591,24 +602,36 @@
         const ownCards = own.cards || own.deck || [];
         const foeCards = foe.cards || foe.deck || [];
         const foeWC = foeCards.filter(c => E.isWC(E.key(c.name))).slice(0, 2).map(c => tr(E.key(c.name))).join(', ') || 'aucune';
+        const ownName = String(player.name || own.name || 'Vous').slice(0, 30);
+        const foeName = String(foe.name || (foe.tag ? 'Joueur ' + foe.tag : 'Adversaire')).slice(0, 30);
+        const when = String(b.battleTime || '').replace('T', ' ').slice(0, 16);
+        let relative = '';
+        if (b.battleTime) {
+          const diff = Date.now() - new Date(b.battleTime).getTime();
+          if (Number.isFinite(diff) && diff > 0) {
+            const h = Math.floor(diff / 3600000);
+            relative = h < 1 ? "à l'instant" : h < 24 ? 'il y a ' + h + ' h' : 'il y a ' + Math.floor(h / 24) + ' j';
+          }
+        }
         const outcome = b.result || ((own.crowns || 0) > (foe.crowns || 0) ? 'win'
           : (own.crowns || 0) < (foe.crowns || 0) ? 'loss' : 'draw');
         const result = outcome === 'win' ? 'Victoire' : outcome === 'loss' ? 'Défaite' : 'Nul';
         const mode = tr(E.key((b.gameMode || {}).name || 'combat'));
-        const time = String(b.battleTime || '').replace('T', ' ').slice(0, 16);
+        const time = when;
         const note = outcome === 'win'
           ? `Victoire ${own.crowns || 0}-${foe.crowns || 0} : votre deck a mieux cyclé que ${esc(foeWC)}.`
           : `Défaite ${own.crowns || 0}-${foe.crowns || 0} : attention à la win condition adverse (${esc(foeWC)}).`;
         return `<div class="battle-card">
+          <div class="battle-names"><b>${esc(ownName)}</b><span>vs</span><b>${esc(foeName)}</b></div>
           <div class="battle-head">
             <span class="result ${outcome}">${result}</span>
             <span class="battle-score">${own.crowns || 0} — ${foe.crowns || 0}</span>
             <span class="battle-mode">${esc(mode)}</span>
-            <time>${esc(time)}</time>
           </div>
+          <div class="battle-time">${esc(time)}${relative ? ' · ' + esc(relative) : ''}</div>
           <div class="battle-decks">
-            <div><small>TON DECK</small><div class="battle-icons">${battleIcons(ownCards)}</div></div>
-            <div><small>ADVERSAIRE</small><div class="battle-icons">${battleIcons(foeCards)}</div></div>
+            <div><small>${esc(ownName)}</small><div class="battle-icons">${battleIcons(ownCards)}</div></div>
+            <div><small>${esc(foeName)}</small><div class="battle-icons">${battleIcons(foeCards)}</div></div>
           </div>
           <div class="battle-note">${note}</div>
         </div>`;
@@ -659,7 +682,7 @@
           <div class="metric"><span>Forme récente</span><b>${(battle.recent || []).join(' ')}</b></div>
           ${(battle.matchups || []).map(m => `<div class="advice"><i>⚔️</i><b>${esc(m.name)}</b> — ${m.losses} défaite(s) · réponses : ${esc(m.answers.join(', '))}</div>`).join('')}
           <div class="section-title">DERNIERS COMBATS</div>
-          ${battleRows}
+          <div class="battle-grid">${battleRows}</div>
         </div>`;
     } catch (e) {
       box.innerHTML = `<div class="card"><div class="advice"><i class="pill red">!</i>${esc(e.message)}</div></div>`;
@@ -1923,14 +1946,28 @@
   function renderMembers() {
     const el = $('#online-members');
     if (!state.members.length) { setHTML(el, '<div class="empty">Aucun membre connecté pour le moment.</div>'); return; }
-    setHTML(el, state.members.map(m => `
+    const dev = !!(state.you && state.you.admin) || state.devRole === 'owner';
+    const list = state.members.filter(m => state.showHidden || state.hidden.indexOf('member:' + m.nick) < 0);
+    setHTML(el, list.map(m => `
       <div class="member"><div class="avatar">${esc((m.nick || '?').charAt(0).toUpperCase())}<span class="presence ${esc(m.status || 'offline')}" title="${esc(m.status || 'offline')}"></span></div>
         <div><b>${esc(m.nick)} ${m.admin ? '<span class="badge">ADMIN</span>' : ''} ${m.level === 5 && state.maintenance ? '<span class="badge green">● En maintenance</span>' : ''} ${m.muted ? '<span class="badge muted">MUTE</span>' : ''}</b>
           <small>${m.online
             ? `● En ligne depuis ${fmtDuration(m.online_seconds)} — connecté le ${esc(m.connected_date || '')} à ${esc(m.connected_at)}`
             : `○ Absent depuis ${fmtDuration(m.away_seconds)} — dernière connexion le ${esc(m.connected_date || '')} à ${esc(m.connected_at)}`}</small></div>
+        ${dev ? `<div class="member-actions"><button class="hide-btn" data-hide-member="${esc(m.nick)}">Masquer</button></div>` : ''}
       </div>`).join(''));
   }
+
+  const membersBox = $('#online-members');
+  if (membersBox) membersBox.addEventListener('click', e => {
+    const b = e.target.closest('[data-hide-member]');
+    if (!b) return;
+    const key = 'member:' + b.dataset.hideMember;
+    if (state.hidden.indexOf(key) < 0) state.hidden.push(key);
+    localStorage.setItem('cr_hidden', JSON.stringify(state.hidden));
+    renderMembers();
+    toast('Entrée masquée sur cet appareil.');
+  });
 
   /* ---------- Administration (réservée à Youssef / aux admins) ---------- */
   function renderAdmin() {
@@ -1967,7 +2004,9 @@
   function renderChat() {
     const el = $('#chat-messages');
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    setHTML(el, state.messages.slice(-60).map(m => {
+    const visible = state.messages.slice(-60).filter(m => state.showHidden || state.hidden.indexOf('msg:' + m.id) < 0);
+    const isDev = !!(state.you && state.you.admin) || state.devRole === 'owner';
+    setHTML(el, visible.map(m => {
       let body = '';
       if (m.type === 'image') body = `<img src="${serverBase()}/uploads/${m.file}" alt="image">`;
       else if (m.type === 'video') body = `<video src="${serverBase()}/uploads/${m.file}" controls></video>`;
@@ -1981,9 +2020,18 @@
         }
       }
       const mine = m.nick === state.nickname;
-      return `<div class="msg ${mine ? 'mine' : 'theirs'}"><span class="msg-author">${esc(m.nick)}</span>${body}</div>`;
+      const time = m.created_at ? new Date(m.created_at * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+      const actions = isDev ? `<div class="msg-actions"><button data-hide-msg="${m.id}">Masquer</button><button data-del-msg="${m.id}">Supprimer</button></div>` : '';
+      return `<div class="msg ${mine ? 'mine' : 'theirs'}"><span class="msg-author">${esc(m.nick)}</span>${body}${actions}<span class="msg-time">${esc(time)}</span></div>`;
     }).join('') || '<div class="empty">Aucun message. Dites bonjour !</div>');
     if (nearBottom) el.scrollTop = el.scrollHeight;
+    const top = $('#chat-scroll-top');
+    if (top) top.classList.toggle('hidden', el.scrollTop < 120);
+    const badge = $('#btn-show-hidden');
+    if (badge) {
+      badge.classList.toggle('hidden', !isDev);
+      badge.textContent = '👁 Éléments masqués (' + state.hidden.length + ')';
+    }
   }
   async function send(payload) {
     try {
@@ -2003,6 +2051,42 @@
     $('#chat-input').value = '';
   });
   $('#chat-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btn-send').click(); });
+
+  const chatBox = $('#chat-messages');
+  if (chatBox) chatBox.addEventListener('scroll', () => {
+    const top = $('#chat-scroll-top');
+    if (top) top.classList.toggle('hidden', chatBox.scrollTop < 120);
+  });
+  const scrollTopBtn = $('#chat-scroll-top');
+  if (scrollTopBtn) scrollTopBtn.addEventListener('click', () => {
+    chatBox.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  const showHiddenBtn = $('#btn-show-hidden');
+  if (showHiddenBtn) showHiddenBtn.addEventListener('click', () => {
+    state.showHidden = !state.showHidden;
+    renderChat(); renderMembers();
+    toast(state.showHidden ? 'Éléments masqués affichés.' : 'Éléments masqués cachés.');
+  });
+  if (chatBox) chatBox.addEventListener('click', async e => {
+    const hide = e.target.closest('[data-hide-msg]');
+    const del = e.target.closest('[data-del-msg]');
+    if (hide) {
+      const key = 'msg:' + hide.dataset.hideMsg;
+      if (state.hidden.indexOf(key) < 0) state.hidden.push(key);
+      localStorage.setItem('cr_hidden', JSON.stringify(state.hidden));
+      renderChat(); toast('Message masqué sur cet appareil.');
+    } else if (del) {
+      if (!window.confirm('Supprimer définitivement ce message ?')) return;
+      try {
+        const r = await api('/api/online/admin/delete', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: Number(del.dataset.delMsg), admin: state.nickname })
+        });
+        toast(r.ok ? 'Message supprimé.' : (r.error || 'Erreur'));
+        poll();
+      } catch (err) { toast(err.message); }
+    }
+  });
 
   function readAsDataURL(file) {
     return new Promise((resolve, reject) => {
@@ -2791,6 +2875,19 @@
       navigator.clipboard.writeText(text).then(done).catch(fallback);
     } else fallback();
   }
+  const purgeBtn = $('#btn-purge-examples');
+  if (purgeBtn) purgeBtn.addEventListener('click', async () => {
+    if (!window.confirm('Supprimer définitivement tous les tournois d’exemple ?')) return;
+    try {
+      const r = await api('/api/admin/tournaments/purge-examples', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin: state.nickname })
+      });
+      toast(r.ok ? r.deleted + ' tournoi(s) d’exemple supprimé(s).' : (r.error || 'Erreur'));
+      loadTournaments();
+    } catch (e) { toast(e.message); }
+  });
+
   async function loadTournaments() {
     const el = $('#tournament-list');
     el.innerHTML = '<div class="card"><span class="spinner"></span> Chargement des tournois…</div>';

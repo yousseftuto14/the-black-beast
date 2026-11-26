@@ -456,6 +456,7 @@
       <!-- TOURNOIS -->
       <section class="screen" data-screen="tournaments">
         <div class="page-head"><h2>Tournois Gratuits</h2><p>Annonces des tournois de la communauté The Golden Beast.</p></div>
+        <button class="btn tiny danger hidden" id="btn-purge-examples">🧹 Purger les tournois d'exemple</button>
         <div class="card" style="border-color:var(--gold-dark);background:#fff8e1">
           <div class="section-title">COMMENT ÇA MARCHE VRAIMENT</div>
           <p style="font-size:11px;line-height:1.55;margin:0">
@@ -582,6 +583,7 @@
             <button class="btn tiny primary" id="btn-forgot-confirm">Confirmer le nouveau mot de passe</button>
           </div>
           <button class="btn tiny outline" id="btn-dev-request">🔑 Demander un accès développeur</button>
+          <button class="btn tiny outline hidden" id="btn-show-hidden">👁 Éléments masqués (0)</button>
           <div class="seg">
             <button class="seg-btn active" data-tab="members">Membres</button>
             <button class="seg-btn" data-tab="chat">Messagerie</button>
@@ -606,6 +608,7 @@
             <option value="enregistrés">Messages enregistrés (privé)</option>
           </select>
           <div id="chat-messages" class="chat-messages"></div>
+          <button id="chat-scroll-top" class="chat-scroll-top hidden">↑ Remonter</button>
           <div class="chat-compose">
             <button class="icon-btn" id="btn-image" title="Photo">🖼️</button>
             <button class="icon-btn" id="btn-video" title="Vidéo">🎬</button>
@@ -629,6 +632,7 @@
             <img class="creator-avatar" src="assets/youssef_avatar.png" alt="The Golden Beast">
           </div>
           <h2 class="script">The Golden Beast</h2>
+          <div class="about-welcome">Bienvenue dans l'univers The Golden Beast</div>
           <p>Créateur · Développeur · Stratège Clash Royale</p>
         </div>
 
@@ -719,7 +723,7 @@
     </div>
   </div>
 
-  <button id="bot-fab" class="bot-fab" title="Guide THE GOLDEN BEAST">🤖 Guide</button>
+  <button id="bot-fab" class="bot-fab" title="Guide The Golden Beast">🤖</button>
   <div id="bot-panel" class="bot-panel hidden">
     <div class="bot-head"><span>🤖 THE GOLDEN BEAST — ASSISTANT</span><button id="bot-close" title="Fermer">✕</button></div>
     <div class="bot-about">

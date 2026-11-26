@@ -1,11 +1,13 @@
 {
-  "version": "2.0.8",
-  "build": 77,
+  "version": "2.0.9",
+  "build": 78,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Espace corrige dans le bandeau de maintenance"
+    "Suppression definitive des tournois d exemple",
+    "Messagerie style WhatsApp et actions developpeur",
+    "Analyse 4x4 et interface stable"
   ]
 }

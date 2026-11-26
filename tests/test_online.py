@@ -114,7 +114,7 @@ def test_master_class_endpoints(tmp_path, monkeypatch):
     assert res.status_code == 201
     tournaments = c.get("/api/tournaments").get_json()
     assert any(t["title"] == "Master Cup" for t in tournaments)
-    assert tournaments[0]["tag"] == "#TBBEAST"
+    assert not any(t.get("tag") == "#TBBEAST" for t in tournaments)
     link = c.post("/api/deck/deeplink", json={"cards": [26000000, 26000001]}).get_json()
     assert link["url"].startswith("https://link.clashroyale.com/deck/fr?deck=")
     qr = c.get("/api/deck/qr?url=" + link["url"])

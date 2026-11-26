@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.0.8 (build 77).**
+> **Version courante : 2.0.9 (build 78).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -129,6 +129,10 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 81. **Affichage des noms de cartes partout** : dès qu'une icône de carte est affichée (sélecteur, grille des 8 cases, decks générés, assistant, stratégies, analyse, comparateur, modales), le **nom français** est visible sous l'image, avec les suffixes « Évolution » / « Héros » quand applicable, via `frName()` et `js/french.js`. Aucune icône sans nom, aucun nom anglais résiduel, police et espacement adaptés sans casser les grilles.
 
 82. **Stabilité du rendu et nom de l'APK** : les zones, grilles, boutons et en-têtes déjà fixes ne bougent jamais lors d'une mise à jour ou d'une modification locale. La section « Génération de decks intelligents » reste cadrée sans débordement (minmax(0,1fr), ellipsis sur les titres). Le nom affiché dans l'APK (lanceur `strings.xml`, notifications, ressources embarquées et site distant) est uniquement **The Golden Beast** ; les ressources Android générées sont resynchronisées avec `mobile/www` à chaque livraison. Les identifiants techniques restent intacts.
+
+83. **Contrôle de démarrage et stabilité des 9 decks** : `scripts/boot_check.py` vérifie à la demande (et au démarrage) la syntaxe Python, les tests, la cohérence version/build local–Render, l'état de `deploy_ready` et la synchronisation de la sauvegarde Bureau, puis écrit `data/boot_report.json`. Il est non destructif et ne touche ni aux secrets ni aux paquets. Les panneaux « Nouveautés » et l'annonce de mise à jour se ferment automatiquement lors de la navigation pour ne jamais masquer les decks générés. La grille des 9 decks utilise `minmax(0,1fr)` et des cellules `min-width:0` : cartes entières, noms français, pastilles d'élixir, suppression et actions alignés, sans débordement ni déchirure. Les éléments déjà fixes ne bougent pas.
+
+84. **Immobilisme de l'interface** : l'ouverture/fermeture du mode développeur ne doit jamais déplacer, redimensionner ni réaligner une zone existante (en-tête, cartes, grilles, sections, navigation, messagerie). Le panneau est `position: fixed`, sans transition de mise en page, avec `contain: layout paint`, et `scrollbar-gutter: stable` réserve la place de la barre de défilement pour éviter tout saut horizontal. Seule la zone explicitement demandée peut changer.
 
 ## SOMMAIRE
 

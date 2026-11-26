@@ -642,5 +642,14 @@
     "notes": [
       "Espace corrige dans le bandeau de maintenance"
     ]
+  },
+  {
+    "version": "2.0.9",
+    "date": "2026-11-26",
+    "notes": [
+      "Suppression definitive des tournois d exemple",
+      "Messagerie style WhatsApp et actions developpeur",
+      "Analyse 4x4 et interface stable"
+    ]
   }
 ]

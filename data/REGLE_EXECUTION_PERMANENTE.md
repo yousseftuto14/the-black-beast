@@ -30,6 +30,14 @@ Cette règle s'applique à **chaque demande de Youssef**, y compris les signalem
 - Vérifier par simulation avec `robocopy ... /L` que source et sauvegarde sont identiques.
 - Réponse fluide et concrète : modifications/réparations, synchronisation local/Render, sauvegarde Bureau, page personnelle ouverte.
 
+## Immobilisme de l'interface
+
+Aucun élément déjà en place ne bouge lors de l'ouverture du mode développeur ou d'une mise à jour : panneau fixe, pas de transition de mise en page, place de la barre de défilement réservée. Seule la zone expressément demandée peut changer.
+
+## Contrôle de démarrage
+
+Exécuter `python scripts/boot_check.py` avant de déclarer un travail terminé et à chaque démarrage de session. Le rapport `data/boot_report.json` indique la santé du projet. Le script est non destructif : il ne modifie ni les secrets, ni les paquets, ni les fichiers de configuration.
+
 ## Rappel d'affichage et de stabilité
 
 Aucune zone déjà fixe (grilles, boutons, en-têtes) ne doit bouger ou se redimensionner lors d'une modification. Toutes les icônes de cartes affichent leur nom français avec les suffixes Évolution/Héros. Le nom affiché dans l'APK et sur le site est uniquement « The Golden Beast », sans « Youssef ».

@@ -412,3 +412,10 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 
 **En attente**
 - Youssef a aussi évoqué des comptes membres avec mot de passe et une liste des membres en ligne avec date/heure de connexion. À clarifier avant implémentation (sécurité, règle 8 « pseudo seulement », portée admin ou publique).
+
+
+### Suite — tournois, messagerie, analyse 4×4, avatar et immobilisme (même session)
+
+**Causes identifiées** : le tournoi d'exemple revenait car `data/tournament_seeded.json` manquait dans `deploy_ready` et le code réinsérait l'exemple à chaque démarrage ; l'interface bougeait à l'ouverture du mode développeur faute de `scrollbar-gutter: stable` et de `contain: layout paint`.
+**Actions** : suppression du réensemencement et endpoint de purge des exemples ; messagerie style WhatsApp alignée à droite avec horodatage, actions développeur Masquer/Supprimer et bouton « Remonter » ; robot guide réduit à 32 px ; analyse du tag avec noms réels des adversaires et grille 4×4 animée ; calligraphie de bienvenue et avatar stylisé (génération d'image échouée : identifiant non valide — avatar existant stylisé par CSS) ; script `scripts/boot_check.py` et rapport `data/boot_report.json` ; stabilité de l'interface (règle 84).
+**Version publique** : **2.0.9 (build 78)**.

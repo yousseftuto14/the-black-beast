@@ -528,18 +528,11 @@ def _db() -> sqlite3.Connection:
                created_at REAL NOT NULL
            )"""
     )
-    # Tournoi d'exemple : inséré une seule fois. Une fois supprimé, il ne revient plus.
+    # Plus aucun tournoi d'exemple créé automatiquement : une fois purgé, il ne revient jamais.
     seed_marker = DATA_DIR / "tournament_seeded.json"
     if not seed_marker.exists():
-        if not conn.execute("SELECT 1 FROM tournaments WHERE tag='#TBBEAST'").fetchone():
-            conn.execute(
-                """INSERT INTO tournaments(title,tag,password,capacity,rules,author,pinned,mode,is_free,created_at)
-                   VALUES(?,?,?,?,?,?,?,?,?,?)""",
-                ("EXEMPLE — crée ce tournoi dans Clash Royale", "#TBBEAST", "", 100,
-                 "Tag suggéré. Crée d'abord le tournoi dans le jeu (0 gemme), puis publie son vrai tag ici.",
-                 "The Golden Beast", 1, "1v1", 1, time.time()),
-            )
-        seed_marker.write_text('{"seeded": true}', encoding="utf-8")
+        conn.execute("DELETE FROM tournaments WHERE tag='#TBBEAST' OR title LIKE 'EXEMPLE%'")
+        seed_marker.write_text('{"seeded": true, "examples_removed": true}', encoding="utf-8")
     conn.execute(
         """CREATE TABLE IF NOT EXISTS roles (
                nick TEXT PRIMARY KEY,
@@ -876,7 +869,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.0.8", "maintenance": False}
+            manifest = {"version": "2.0.9", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -2144,7 +2137,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.0.8",
+            "version": "2.0.9",
         })
 
     @app.get("/api/admin/members")
@@ -2217,6 +2210,21 @@ def create_online_app() -> Any:
         conn.commit()
         conn.close()
         return jsonify({"ok": True})
+
+    @app.post("/api/admin/tournaments/purge-examples")
+    def admin_purge_example_tournaments():
+        """Purge définitive des tournois d'exemple, développeur uniquement."""
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        conn = _db()
+        cur = conn.execute("DELETE FROM tournaments WHERE tag='#TBBEAST' OR title LIKE 'EXEMPLE%'")
+        conn.commit()
+        conn.close()
+        marker = DATA_DIR / "tournament_seeded.json"
+        DATA_DIR.mkdir(exist_ok=True)
+        marker.write_text('{"seeded": true, "examples_removed": true}', encoding="utf-8")
+        return jsonify({"ok": True, "deleted": cur.rowcount})
 
     @app.delete("/api/admin/tournaments/<int:tid>")
     def admin_delete_tournament(tid: int):
