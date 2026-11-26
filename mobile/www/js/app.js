@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.5.6', maintenance: false,
+      version: '1.5.7', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -126,11 +126,12 @@
         const seen0 = localStorage.getItem('cr_seen_version') || '';
         const notice0 = String(manifest.noticeId || '');
         const seenNotice0 = localStorage.getItem('cr_seen_notice') || '';
-        const changed = (live0 && seen0 && live0 !== seen0) ||
+        const changed = !seen0 || !seenNotice0 ||
+          (live0 && seen0 && live0 !== seen0) ||
           (notice0 && seenNotice0 && seenNotice0 !== notice0);
         localStorage.setItem('cr_seen_version', live0);
         localStorage.setItem('cr_seen_notice', notice0);
-        showUpdateNotice(manifest);
+        showUpdateNotice(manifest, changed);
         if (changed) startUpdateRefresh();
       }
     } catch (e) { /* on garde l'URL connue */ }
@@ -164,6 +165,7 @@
         if ((live && seen && live !== seen) || (noticeId && seenNotice !== noticeId)) {
           localStorage.setItem('cr_seen_version', live);
           localStorage.setItem('cr_seen_notice', noticeId);
+          showUpdateNotice(manifest, true);
           startUpdateRefresh();
         }
       } catch (e) { /* hors ligne : on garde la version courante */ }
@@ -192,7 +194,7 @@
     }
     if (state.nickname) $('#nick-input').value = state.nickname;
   }
-  function showUpdateNotice(manifest) {
+  function showUpdateNotice(manifest, isNew) {
     const version = String(manifest.version || '');
     if (!version) return;
     state.config.version = version;
@@ -214,16 +216,18 @@
     $('#update-version').textContent = version;
     $('#update-list').innerHTML = html || '<li>Aucune mise à jour.</li>';
     $('#update-notice').classList.remove('hidden');
-    const count = devNotes.length + history.reduce((n, h) => n + (h.notes || []).length, 0);
+    // Le badge compte uniquement les nouveautés non vues, jamais tout l'historique (règle 48).
+    const latest = history.length ? (history[history.length - 1].notes || []).length : 0;
+    const count = isNew ? devNotes.length + latest : 0;
     const badge = $('#update-count');
-    badge.textContent = count > 99 ? '99' : String(count);
+    badge.textContent = count > 99 ? '99+' : String(count);
     badge.classList.toggle('hidden', count === 0);
     localStorage.setItem('cr_seen_version', version);
     if (devNotes.length) {
       $('#dev-title').value = dev.title || '';
       $('#dev-notes').value = devNotes.join('\n');
     }
-    if (seen !== version) toast('✨ Nouveautés ' + version + ' disponibles');
+    if (isNew) toast('✨ Nouveautés ' + version + ' disponibles');
   }
 
   function updateMaintEta(payload) {
@@ -1209,7 +1213,11 @@
       toast('Message publié pour la communauté.'); $('#dev-clan-text').value = ''; poll();
     } catch (e) { toast(e.message); }
   });
-  $('#btn-updates').addEventListener('click', () => $('#update-notice').classList.toggle('hidden'));
+  $('#btn-updates').addEventListener('click', () => {
+    $('#update-notice').classList.toggle('hidden');
+    const badge = $('#update-count');
+    if (badge) badge.classList.add('hidden');
+  });
   $('#update-close').addEventListener('click', () => $('#update-notice').classList.add('hidden'));
   function renderChefPermissions() {
     const box = $('#dev-permissions');

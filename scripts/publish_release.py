@@ -10,6 +10,7 @@ rechargent l'interface automatiquement.
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,6 +49,14 @@ def main() -> int:
     manifest["build"] = old_build + 1
     manifest["releaseNotes"] = notes
     VERSION_FILE.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # Signal indépendant de la version (règle 48) : sans changement de noticeId,
+    # les APK déjà installés ne détectent jamais la nouvelle version.
+    notice_file = ROOT / "data" / "notice_id.json"
+    if notice_file.exists():
+        notice_file.write_text(json.dumps({
+            "id": time.strftime("%Y-%m-%d") + f"-v{version}-b{old_build + 1}"
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     pairs = [
         ("mobile/www/js/app.js", f"version: '{old}', maintenance: false,", f"version: '{version}', maintenance: false,"),

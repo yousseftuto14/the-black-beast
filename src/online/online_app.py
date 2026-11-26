@@ -201,6 +201,14 @@ def _notice_id() -> str:
         return "initial"
 
 
+def _bump_notice_id() -> None:
+    """Change le signal de nouveautés pour forcer le rechargement des APK (règle 48)."""
+    DATA_DIR.mkdir(exist_ok=True)
+    NOTICE_ID_PATH.write_text(json.dumps({
+        "id": time.strftime("%Y-%m-%d-%H%M%S")
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def _update_history() -> list[dict[str, Any]]:
     if UPDATES_PATH.exists():
         try:
@@ -491,7 +499,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.5.6", "maintenance": False}
+            manifest = {"version": "1.5.7", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -691,6 +699,7 @@ def create_online_app() -> Any:
         if _role_level(admin) < 5 and not _token_admin(request):
             return jsonify({"error": "Réservé au développeur."}), 403
         _save_update_history([])
+        _bump_notice_id()
         return jsonify({"ok": True})
 
     @app.post("/api/developer/notes")
@@ -703,6 +712,7 @@ def create_online_app() -> Any:
             "title": str(payload.get("title", ""))[:80],
             "notes": [str(n).strip()[:300] for n in (payload.get("notes") or []) if str(n).strip()][:40],
         }, ensure_ascii=False, indent=2), encoding="utf-8")
+        _bump_notice_id()
         return jsonify({"ok": True})
 
     @app.delete("/api/developer/notes")
@@ -711,6 +721,7 @@ def create_online_app() -> Any:
         if _role_level(admin) < 5 and not _token_admin(request):
             return jsonify({"error": "Réservé au développeur."}), 403
         DEVELOPER_NOTES_PATH.unlink(missing_ok=True)
+        _bump_notice_id()
         return jsonify({"ok": True})
 
     # ------------------------------------------------------ proxy Clash API
@@ -1447,7 +1458,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.5.6",
+            "version": "1.5.7",
         })
 
     @app.get("/api/admin/members")

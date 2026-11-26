@@ -1,13 +1,10 @@
 {
-  "title": "Tout est synchronisé — v1.5.6",
+  "title": "Mises à jour Android corrigées — v1.5.7",
   "notes": [
-    "Bienvenue dans la version 1.5.5 : tout est synchronisé en temps réel.",
-    "Le titre et le sous-titre Clash Royale API sont correctement centrés, même sur téléphone.",
-    "Le badge de notifications est maintenant bien intégré dans la cloche.",
-    "Le cache du navigateur ne peut plus afficher une ancienne version : le site est toujours à jour.",
-    "Dans votre mode développeur, la section État du travail affiche la version du site et du fichier en direct.",
-    "Les QR codes Android et iPhone sont directement dans À propos, avec téléchargement de l APK.",
-    "Les thèmes personnels ciel, nuit, bleu, rouge et vert sont disponibles gratuitement.",
-    "Les applications déjà installées se mettent à jour automatiquement après 60 secondes."
+    "Le signal de mise à jour est corrigé : les nouveautés arrivent maintenant sur votre Android en temps réel.",
+    "La cloche ne compte plus que les nouveautés non vues : fini le badge bloqué à 99.",
+    "Une mémoire vivante est ajoutée : chaque nouvelle session reprend exactement là où on s'est arrêté.",
+    "À chaque session, la version locale et la version en ligne sont vérifiées automatiquement.",
+    "Une seule page reste ouverte pour vous montrer le travail en direct."
   ]
 }

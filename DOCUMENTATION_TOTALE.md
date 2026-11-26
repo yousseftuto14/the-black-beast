@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.5.6 (build 43).**
+> **Version courante : 1.5.7 (build 44).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -50,7 +50,17 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 41. **Thèmes personnels** : dans « À propos », cinq thèmes (ciel, nuit, bleu, rouge, vert) sont disponibles gratuitement pour tous les membres. Le choix est stocké dans `localStorage` (`cr_theme`) et s'applique uniquement sur l'appareil du membre, jamais chez les autres.
 42. **Suivi du travail en temps réel — développeur uniquement** : dans le mode développeur, la section « État du travail » affiche la version du site, celle du fichier, le dernier changement et un bouton « Vérifier la synchronisation ». Ces informations ne sont accessibles qu'au propriétaire.
 43. **Anti-cache strict** : le service worker utilise le réseau en priorité pour **toutes** les requêtes du site (API, HTML, JS, CSS, version.json, images). Le cache ne sert que hors ligne. Cela évite qu'un téléphone ou un PC affiche une ancienne version alors que Render est à jour.
-44. **Rafraîchir le message des membres à chaque déploiement** : après CHAQUE modification déployée, publier un nouveau `developer_notes` avec le titre et la version courants via `POST /api/developer/notes` avec le jeton obtenu par `/api/dev/unlock`. Ne jamais laisser l'ancien message en place : c'est la cause des « Nouveautés » périmées vues sur téléphone. Vérifier ensuite que `/api/version` renvoie le bon titre de note.
+44. **Rafraîchir le message des membres à chaque déploiement** : **avant** de pousser, mettre à jour `data/developer_notes.json` dans la racine et dans `deploy_ready/data/` avec le titre et la version courants (sinon le déploiement écrase le message publié par l'API), puis publier aussi via `POST /api/developer/notes` avec le jeton de `/api/dev/unlock`. Ne jamais laisser l'ancien message en place : c'est la cause des « Nouveautés » périmées vues sur téléphone. Vérifier ensuite que `/api/version` renvoie le bon titre de note.
+
+45. **Mise à jour complète au démarrage de chaque nouvelle session** : au début de toute nouvelle session, avant toute autre action, l'assistant doit (1) lire `DOCUMENTATION_TOTALE.md` en entier, (2) lire `MEMOIRE_CONVERSATIONS.md` (surtout les dernières entrées), (3) vérifier que `http://127.0.0.1:5001/api/version` et `mobile/www/version.json` renvoient la même version, (4) vérifier que `https://the-black-beast.onrender.com/api/version` renvoie la même version, (5) vérifier que la sauvegarde `C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE` existe, puis (6) afficher un court rapport d'état : version, build, dernier changement, état de synchronisation. La mémoire conversationnelle n'est pas conservée d'une session à l'autre : le fichier mémoire est la seule mémoire durable.
+
+46. **Mémoire vivante des conversations** : toutes les conversations, décisions et règles importantes sont enregistrées dans `MEMOIRE_CONVERSATIONS.md` à la racine, sous forme d'entrées datées. Ce fichier est **append-only** : ne jamais tronquer, réécrire ou remplacer les entrées précédentes, afin de garder une grande capacité de stockage et de servir de tampon de mémoire entre les sessions. Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : uniquement les décisions, règles, résumés d'actions et états. À chaque nouvelle session, lire ce fichier avant de répondre.
+
+47. **MD, code et sauvegarde synchronisés** : à chaque modification, mettre à jour `DOCUMENTATION_TOTALE.md` en même temps que le code et la sauvegarde `robocopy /MIR` (règle 1), et ajouter l'entrée correspondante dans `MEMOIRE_CONVERSATIONS.md`. Ordre : modifier le code → incrémenter la version (`scripts/publish_release.py`) → mettre à jour la MD → écrire la mémoire → sauvegarder → synchroniser `deploy_ready` → tester → déployer. Aucune étape ne doit être oubliée, même pour une petite modification.
+
+48. **Chaîne de mise à jour temps réel de l'APK — ne jamais la casser** : l'APK charge `https://the-black-beast.onrender.com/mobile/`, tandis que l'aperçu du navigateur pointe sur `http://127.0.0.1:5001/mobile/`. Ce sont deux copies distinctes : toute modification doit être déployée avant d'apparaître sur le téléphone. Le rechargement automatique des APK (60 s) ne se déclenche que si `version` **ou** `noticeId` change. Il faut donc incrémenter `noticeId` à chaque publication **et** à chaque changement de message ou de nouveautés (sans changement de version), sinon l'APK reste sur l'ancien contenu sans le signaler. Le badge rouge de la cloche ne doit compter que les nouveautés non vues, jamais tout l'historique des versions (bug du « 99 »). Vérifier après chaque déploiement que `/api/version` renvoie la nouvelle version et le nouveau `noticeId`.
+
+49. **Amélioration continue et rappel de l'essentiel** : l'assistant doit toujours chercher à faire mieux, anticiper les problèmes de synchronisation et rappeler spontanément ce qui est important pour Youssef (sauvegarde, version, déploiement, APK, sécurité, anonymisation). Toute nouvelle règle donnée à l'oral est inscrite immédiatement dans `DOCUMENTATION_TOTALE.md` et dans `MEMOIRE_CONVERSATIONS.md` (règle 20), sans attendre qu'on la redemande.
 
 ## SOMMAIRE
 
@@ -1528,3 +1538,47 @@ Google refuse les applications qui sont uniquement une WebView d'un site. Les fo
 
 ## Règle
 Ne jamais lancer la publication, même technique, sans que l'utilisateur dise explicitement qu'il a payé et qu'il autorise la mise en ligne.
+
+
+---
+
+# PROMPT DE REPRISE — NOUVELLE SESSION OPENCODE
+
+Copier ce bloc dans une nouvelle session OpenCode ouverte dans
+`C:\Users\youssef\Desktop\youssef clash royal api` :
+
+> Tu reprends le projet **The Black Beast** (Clash Royale API). Lis d'abord
+> `DOCUMENTATION_TOTALE.md`, en particulier la section
+> « PETITS DÉTAILS À TOUJOURS RESPECTER » et ce prompt de reprise. Applique
+> TOUTES les règles sans qu'on ait à les redire.
+>
+> Identité : marque exacte « The Black Beast », bleu ciel clair et calligraphie
+> or, noms de cartes en français. Tag `#QGRJ0CY`.
+>
+> À chaque modification, dans cet ordre :
+> 1. Incrémenter version/build via `python scripts\publish_release.py <version> "note1" ...`.
+> 2. Mettre à jour `data/developer_notes.json` ET `deploy_ready/data/developer_notes.json`
+>    avec le nouveau titre/version AVANT de pousser.
+> 3. Tester (`node --check`, `python -m pytest` — 39 tests attendus).
+> 4. Sauvegarder : `robocopy <source> "C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE" /MIR`.
+> 5. Recompiler l'APK (`scripts\build_apk.ps1`), remplacer l'APK du QR dans
+>    `deploy_ready/downloads/app.apk`, retirer les anciens APK.
+> 6. Synchroniser `deploy_ready`, `git add -A` (+ `git add -f downloads/app.apk`),
+>    commit et push sur `origin main`.
+> 7. Vérifier que local et Render renvoient la MÊME version :
+>    `/api/version`, notes du jour, APK servi en 200.
+> 8. Publier les notes via `/api/dev/unlock` (code développeur) puis
+>    `POST /api/developer/notes` avec le jeton `X-Admin-Token`.
+> 9. Ouvrir/focaliser UNE SEULE page navigateur et montrer le résultat.
+> 10. Terminer par un résumé : changements, vérifications, sauvegarde ✅/❌,
+>     version déployée, et une suggestion d'amélioration.
+>
+> Règles fortes : jamais déployer sans accord (accord déjà donné pour le
+> déploiement continu) ; le mode développeur est propriétaire-only avec code
+> `Liban1998$` ; maintenance automatique à l'activité avec extinction après
+> inactivité ; membres limités à la messagerie pendant la maintenance ; grades
+> max Chef IV ; thèmes personnels par appareil ; Android via APK, iPhone via
+> PWA (pas de DMG/IPA sans compte Apple) ; aucune donnée personnelle dans les
+> notes membres ; token API jamais dans l'APK ni le dépôt.
+>
+> Version courante : voir le champ « Version courante » en tête de cette MD.
