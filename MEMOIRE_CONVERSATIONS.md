@@ -504,3 +504,16 @@ ode --check app.js ✅
 
 ### Vérifications en cours
 - En attente du déploiement Render pour confirmer /api/version.
+
+---
+
+## 2026-11-26 — Session 4 (Build) — APK recompilé v2.1.8
+
+### Actions effectuées
+- Recompilation de l'APK via scripts/build_apk.ps1 → ClashIntelligence-v2.1.8.apk (34 452 852 octets), versionName 2.1.8, versionCode 77, signé avec la clé release officielle.
+- Copie dans deploy_ready/downloads/app.apk et downloads/app.apk : le lien /download/app.apk sert désormais la dernière version.
+- Push GitHub → Render redéploie l'APK.
+- Le flux de mise à jour native (DownloadManager + FileProvider) peut maintenant télécharger et installer la nouvelle APK, ce qui met à jour l'icône et le nom du lanceur (déjà « The Golden Beast »).
+
+### Note pour Youssef
+- Le nom/l'icône du lanceur ne changent qu'après installation de la nouvelle APK (limite Android). La mise à jour web (contenu) arrive automatiquement sous 60 s sans réinstallation.

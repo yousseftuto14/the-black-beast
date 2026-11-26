@@ -1,6 +1,6 @@
 {
-  "tache": "Page d'installation clarifiée v2.1.8",
-  "detail": "Encadré mise à jour automatique, version en direct, bump 2.1.7→2.1.8, déploiement vérifié (local=Render 2.1.8/86).",
+  "tache": "APK recompilé v2.1.8 servi pour mise à jour",
+  "detail": "Nouvel APK ClashIntelligence-v2.1.8.apk (34 452 852 o) copié dans deploy_ready/downloads/app.apk et poussé. Téléchargement/installation natifs disponibles.",
   "statut": "terminé",
   "date": "2026-11-26"
 }
