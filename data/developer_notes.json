@@ -1,10 +1,10 @@
 {
-  "title": "Mises à jour Android corrigées — v1.5.7",
+  "title": "Améliorations de l'application — v1.5.8",
   "notes": [
-    "Le signal de mise à jour est corrigé : les nouveautés arrivent maintenant sur votre Android en temps réel.",
-    "La cloche ne compte plus que les nouveautés non vues : fini le badge bloqué à 99.",
-    "Une mémoire vivante est ajoutée : chaque nouvelle session reprend exactement là où on s'est arrêté.",
-    "À chaque session, la version locale et la version en ligne sont vérifiées automatiquement.",
-    "Une seule page reste ouverte pour vous montrer le travail en direct."
+    "Les nouveautés arrivent maintenant sur tous les appareils en temps réel.",
+    "La cloche affiche uniquement les messages non lus.",
+    "Affichage et synchronisation améliorés.",
+    "Stabilité de l'application renforcée.",
+    "Navigation et messagerie plus fluides."
   ]
 }

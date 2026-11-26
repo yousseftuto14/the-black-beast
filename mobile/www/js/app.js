@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.5.7', maintenance: false,
+      version: '1.5.8', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -227,7 +227,10 @@
       $('#dev-title').value = dev.title || '';
       $('#dev-notes').value = devNotes.join('\n');
     }
-    if (isNew) toast('✨ Nouveautés ' + version + ' disponibles');
+    if (isNew) {
+      toast('✨ Nouveautés ' + version + ' disponibles');
+      if (window.CRSound) CRSound.update();
+    }
   }
 
   function updateMaintEta(payload) {
@@ -1219,6 +1222,24 @@
     if (badge) badge.classList.add('hidden');
   });
   $('#update-close').addEventListener('click', () => $('#update-notice').classList.add('hidden'));
+
+  /* Sons : clic doux à la navigation, musique calme activable (règle 55). */
+  document.addEventListener('click', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('button, a, .quick-card, .nav-item') : null;
+    if (el && window.CRSound) CRSound.click();
+  });
+  const soundBtn = $('#btn-sound');
+  if (soundBtn && window.CRSound) {
+    const paint = () => {
+      const on = CRSound.isMusicOn();
+      soundBtn.textContent = on ? '🎶' : '🎵';
+      soundBtn.title = on ? 'Musique activée — cliquer pour couper' : 'Musique coupée — cliquer pour activer';
+      soundBtn.classList.toggle('off', !on);
+    };
+    paint();
+    soundBtn.addEventListener('click', () => { CRSound.toggleMusic(); paint(); });
+    CRSound.startMusicIfWanted();
+  }
   function renderChefPermissions() {
     const box = $('#dev-permissions');
     if (!box) return;

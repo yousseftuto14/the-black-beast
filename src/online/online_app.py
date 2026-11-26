@@ -192,6 +192,24 @@ def _public_notes(notes: Any) -> list[str]:
             if str(n).strip() and not any(w in str(n).lower() for w in _PRIVATE_NOTE_WORDS)]
 
 
+_MEMBER_HIDDEN_WORDS = (
+    "intelligence artificielle", "l'ia", "assistant", "opencode", "open code",
+    "terminal", "en local", "serveur local", "session", "fichier", "script",
+    "code source", "secret", "token", "mot de passe", "github", "debug",
+    "développeur", "developpeur",
+)
+
+
+def _public_dev_notes(payload: Any) -> dict[str, Any]:
+    """Notes professionnelles diffusées aux membres, sans détail interne (règle 52)."""
+    data = payload if isinstance(payload, dict) else {}
+    return {
+        "title": str(data.get("title", "")),
+        "notes": [str(n).strip() for n in (data.get("notes") or [])
+                  if str(n).strip() and not any(w in str(n).lower() for w in _MEMBER_HIDDEN_WORDS)][:40],
+    }
+
+
 def _notice_id() -> str:
     """Signal indépendant de la version : force l'affichage des nouveautés."""
     try:
@@ -499,7 +517,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "1.5.7", "maintenance": False}
+            manifest = {"version": "1.5.8", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -518,10 +536,48 @@ def create_online_app() -> Any:
         ]
         if DEVELOPER_NOTES_PATH.exists():
             try:
-                manifest["developerNotes"] = json.loads(DEVELOPER_NOTES_PATH.read_text(encoding="utf-8"))
+                manifest["developerNotes"] = _public_dev_notes(
+                    json.loads(DEVELOPER_NOTES_PATH.read_text(encoding="utf-8"))
+                )
             except (OSError, ValueError):
                 pass
         return jsonify(manifest)
+
+    @app.get("/api/live/status")
+    def live_status():
+        """Statut en direct pour la petite page de suivi du travail (règle 53)."""
+        local: dict[str, Any] = {}
+        try:
+            local = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+        last_change = ""
+        try:
+            history = _update_history()
+            if history:
+                last_change = " · ".join(str(n) for n in history[-1].get("notes", [])[:3])
+        except Exception:
+            pass
+        remote: dict[str, Any] = {}
+        try:
+            with urllib.request.urlopen(
+                "https://the-black-beast.onrender.com/api/version", timeout=6
+            ) as response:
+                remote = json.loads(response.read().decode("utf-8"))
+        except Exception:
+            pass
+        local_v = str(local.get("version", ""))
+        remote_v = str(remote.get("version", ""))
+        return jsonify({
+            "localVersion": local_v,
+            "localBuild": local.get("build"),
+            "localNoticeId": _notice_id(),
+            "remoteVersion": remote_v,
+            "remoteNoticeId": str(remote.get("noticeId", "")),
+            "synced": bool(local_v and remote_v and local_v == remote_v),
+            "lastChange": last_change,
+            "at": time.strftime("%H:%M:%S"),
+        })
 
     @app.get("/api/maintenance")
     def get_maintenance():
@@ -1458,7 +1514,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "1.5.7",
+            "version": "1.5.8",
         })
 
     @app.get("/api/admin/members")

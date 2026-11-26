@@ -69,3 +69,44 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 **Non fait volontairement**
 - Pas de recompilation de l'APK : l'APK charge l'URL distante et se recharge tout seul grâce au nouveau `noticeId` (règle 4). Aucune réinstallation demandée à Youssef.
 - Pas de `POST /api/developer/notes` : les notes ont été déployées directement dans `deploy_ready/data/developer_notes.json`, donc l'API les lit déjà à jour.
+
+### Suite — règles de reprise, sauvegarde unique et discrétion (même session)
+
+**Demandes de Youssef**
+- À chaque nouvelle session (quand la session se remplit), faire une **vérification complète avant tout travail** : tous les fichiers, tout en ligne, tout synchronisé avec les sites et les applications, puis seulement continuer. Ne jamais oublier.
+- Toujours sauvegarder, mais **une seule fois**, sans copier deux fois ni fusionner les fichiers n'importe comment : source et sauvegarde doivent être structurées et ordonnées.
+- Organiser le dossier source et le dossier sauvegarde.
+- Filtrer professionnellement les messages diffusés aux membres : rien des petits secrets ni de ce que Youssef modifie en interne. Les membres ne doivent jamais savoir qu'il travaille avec une intelligence artificielle.
+
+**Règles ajoutées**
+- Règle 45 renforcée : reprise complète au début de chaque session, avant tout travail.
+- Règle 50 : une seule sauvegarde `robocopy /MIR` par lot de modifications, à la fin, jamais deux fois, jamais de copie manuelle ni de fusion désordonnée.
+- Règle 51 : organisation canonique des dossiers (source unique, `archives/` pour les anciens builds, racine réservée aux fichiers de service, sauvegarde = miroir exact).
+- Règle 52 : filtre professionnel des notes membres — jamais d'IA, de terminal, de local, de session, de fichiers/scripts, de secrets ou de détails internes.
+
+**Actions**
+- `src/online/online_app.py` : ajout de `_MEMBER_HIDDEN_WORDS` et `_public_dev_notes()`, appliqués à `developerNotes` dans `/api/version`. Filtre de sécurité côté serveur (règle 52).
+- `data/developer_notes.json` : remplacé par des notes simples et professionnelles, sans aucun détail interne.
+- Organisation : création de `archives/` dans la source, déplacement de `A_DEPLOYER.zip` et `TheBlackBeast-v1.4.0.aab` (anciens builds volumineux). Rien n'a été supprimé.
+- Version publique : **1.5.8 (build 45), versionCode 36**, `noticeId` régénéré automatiquement par `publish_release.py`.
+- Une seule sauvegarde `robocopy /MIR` sera faite à la toute fin, après stabilisation de tous les fichiers (règle 50).
+
+### Suite — tableau de bord temps réel et sons (même session)
+
+**Demandes de Youssef**
+- Voir le travail en temps réel sur une petite page ouverte à côté, à chaque session, maintenant et dans le futur. Mise à jour au millimètre près.
+- Un petit son « ting » quand une mise à jour arrive.
+- Un son pour les mises à jour **chez tous les membres**, de jolis petits bruits à la navigation, et une musique de fond calme un peu comme Clash Royale. Intégration immédiate.
+
+**Règles ajoutées**
+- Règle 53 : page « Travail en direct » toujours ouverte à côté, avec `travail_live.json` mis à jour pendant le travail ; exception à la règle 18 (site + page suivi).
+- Règle 54 : son « ting » sur la page suivi à chaque détection de version/`noticeId`.
+- Règle 55 : sons dans l'application pour tous les membres — clics doux, son de mise à jour, musique calme, bouton 🎵, préférences mémorisées.
+
+**Actions**
+- `src/online/online_app.py` : nouvel endpoint `/api/live/status` (version locale, version Render, build, noticeId, état de synchro, dernier changement, heure).
+- `mobile/www/travail.html` : petite page de suivi en direct, refresh 5 s, son « ting » à la détection, journal des mises à jour, bouton d'activation du son.
+- `mobile/www/travail_live.json` : tâche en cours affichée sur la page.
+- `mobile/www/js/sounds.js` : Web Audio API — clics doux, son de mise à jour, musique d'ambiance calme en boucle, préférences `cr_sound_prefs`, bouton 🎵 ajouté dans `index.html`, style `.sound-button` dans `app.css`, branchement dans `app.js`.
+- Version publique : **1.5.8 (build 45), versionCode 36**.
+- Une seule sauvegarde finale `robocopy /MIR` à faire après stabilisation (règle 50).

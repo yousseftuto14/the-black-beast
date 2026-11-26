@@ -1,13 +1,13 @@
 {
-  "version": "1.5.7",
-  "build": 44,
+  "version": "1.5.8",
+  "build": 45,
   "maintenance": false,
   "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Badge de notifications limité aux nouveautés non vues",
-    "Signal de mise à jour corrigé pour les APK Android",
-    "Memoire vivante et regles de synchronisation ajoutees"
+    "Nouveauts et messages plus clairs",
+    "Synchronisation et stabilite ameliorees",
+    "Affichage des notifications corrige"
   ]
 }
