@@ -489,3 +489,18 @@ ode --check app.js ✅
 
 ### Règle ajoutée
 - Règle 94 : bouton de vérification APK intégré au panneau de mise à jour ; compare la version installée (BuildConfig) à la version serveur ; affiche l'état en clair.
+
+---
+
+## 2026-11-26 — Session 3 (Build) — Page d'installation clarifiée v2.1.8
+
+### Actions effectuées
+- mobile/www/install/index.html : ajout d'un encadré « Installation unique — mises à jour automatiques ensuite » expliquant qu'une seule installation suffit et que les mises à jour arrivent automatiquement (sous 60 s), sans réinstaller l'APK. Affichage de la version actuelle en direct (fetch version.json).
+- Incrémentation version 2.1.7 → 2.1.8 (build 86, versionCode 77) via publish_release.py.
+- Synchronisation deploy_ready + push GitHub.
+
+### Clarification importante pour Youssef
+- L'icône et le nom du lanceur Android (« The Golden Beast ») sont déjà corrects dans l'APK et ne changent qu'avec une réinstallation d'un APK mis à jour. Les mises à jour web (contenu, version, nouveautés) arrivent automatiquement sans réinstallation. C'est la différence entre « mise à jour du contenu » (automatique) et « mise à jour de l'APK » (manuelle, uniquement pour l'icône/le nom).
+
+### Vérifications en cours
+- En attente du déploiement Render pour confirmer /api/version.

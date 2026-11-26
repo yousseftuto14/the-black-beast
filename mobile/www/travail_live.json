@@ -1,6 +1,6 @@
 {
   "tache": "Page d'installation clarifiée v2.1.8",
-  "detail": "Ajout de l'encadré mise à jour automatique, version affichée en direct, bump 2.1.7→2.1.8, déploiement en cours.",
-  "statut": "en cours",
+  "detail": "Encadré mise à jour automatique, version en direct, bump 2.1.7→2.1.8, déploiement vérifié (local=Render 2.1.8/86).",
+  "statut": "terminé",
   "date": "2026-11-26"
 }
