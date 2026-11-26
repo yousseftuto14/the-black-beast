@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b0d1a">
+  <title>The Black Beast — Clash Royale API</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- Couronne calligraphique réutilisable -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="crown-symbol" viewBox="0 0 120 90">
+      <defs>
+        <linearGradient id="crownGold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6b4700"/>
+          <stop offset="0.45" stop-color="#c9962c"/>
+          <stop offset="1" stop-color="#8a5a00"/>
+        </linearGradient>
+      </defs>
+      <path d="M12 70 C6 48 8 24 14 14 C22 26 30 34 38 38 C44 22 52 8 60 6 C68 8 76 22 82 38 C90 34 98 26 106 14 C112 24 114 48 108 70 Z"
+            fill="url(#crownGold)" stroke="#5c3d00" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M10 62 Q60 84 110 62" fill="none" stroke="#5c3d00" stroke-width="4" stroke-linecap="round"/>
+      <path d="M20 72 Q60 88 100 72" fill="none" stroke="#c9962c" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="60" cy="20" r="6" fill="#fff3c4" stroke="#8a5a00" stroke-width="2"/>
+      <circle cx="27" cy="41" r="4" fill="#ffe9a8" stroke="#8a5a00" stroke-width="1.5"/>
+      <circle cx="93" cy="41" r="4" fill="#ffe9a8" stroke="#8a5a00" stroke-width="1.5"/>
+      <path d="M38 55 Q60 69 82 55" fill="none" stroke="#fff3c4" stroke-width="2" stroke-linecap="round"/>
+      <path d="M52 32 Q60 24 68 32" fill="none" stroke="#fff3c4" stroke-width="1.5"/>
+    </symbol>
+  </svg>
+
+  <!-- ÉCRAN DE DÉMARRAGE -->
+  <section id="splash" class="splash">
+    <div class="splash-glow"></div>
+    <div class="crown"><svg class="crown-svg"><use href="#crown-symbol"></use></svg></div>
+    <h1 class="script">The Black Beast</h1>
+    <div class="splash-sub">CLASH ROYALE API</div>
+    <div class="loader"><span id="loader-fill"></span></div>
+    <div id="splash-status" class="splash-status">Initialisation du moteur…</div>
+  </section>
+
+  <!-- VERROUILLAGE TOTAL (mode maintenance fermé) -->
+  <div id="maintenance-full" class="maintenance-full hidden">
+    <div class="crown"><svg class="crown-svg"><use href="#crown-symbol"></use></svg></div>
+    <span class="maint-dot"></span>
+    <div class="script">Youssef The Black Beast</div>
+    <div class="maint-full-suffix">est en maintenance</div>
+    <small>Application fermée — aucune action possible. Revenez bientôt.</small>
+  </div>
+
+  <!-- ÉCRAN DE MAINTENANCE -->
+  <section id="maintenance" class="maintenance hidden">
+    <div class="maint-icon">🛠️</div>
+    <h2>Maintenance en cours</h2>
+    <p>L'équipe peaufine la méta. Revenez très vite.</p>
+    <div class="maint-version" id="maint-version"></div>
+    <button class="btn ghost" onclick="App.retry()">Réessayer</button>
+  </section>
+
+  <!-- APPLICATION -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-crown"><svg class="crown-svg small"><use href="#crown-symbol"></use></svg></span>
+        <div>
+          <div class="brand-script">The Black Beast</div>
+          <div class="brand-sub">C L A S H &nbsp; R O Y A L E &nbsp; A P I</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="net-dot" class="dot offline"></span>
+        <span id="version-badge" class="version">v1.0.0</span>
+      </div>
+    </header>
+
+    <div id="maint-banner" class="maint-banner hidden">
+      <span class="maint-dot" id="maint-dot"></span>
+      <span id="maint-text" class="maintenance-script">YOUSSEF THE BLACK BEAST est en maintenance</span>
+      <small>Le chat reste ouvert.</small>
+    </div>
+
+    <main id="main">
+      <!-- ACCUEIL -->
+      <section class="screen active" data-screen="home">
+        <div class="hero">
+          <div class="hero-label">TABLEAU DE BORD</div>
+          <h2>Bienvenue, <span>Commander</span></h2>
+          <p>Votre analyseur de compte et générateur de decks propulsé par un moteur de règles intelligent.</p>
+          <div class="hero-actions">
+            <button class="btn primary" data-go="analyze">Analyser mon compte</button>
+            <button class="btn outline" data-go="decks">Générer un deck</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card"><span class="stat-icon">🏆</span><b id="home-trophies">—</b><small>Trophées</small></div>
+          <div class="stat-card"><span class="stat-icon">⚔️</span><b id="home-winrate">—</b><small>Winrate</small></div>
+          <div class="stat-card"><span class="stat-icon">🃏</span><b id="home-cards">—</b><small>Cartes</small></div>
+        </div>
+
+        <div class="section-title">META DU MOMENT <span class="live-tag">LIVE</span>
+          <button class="info-btn" id="btn-meta-info">?</button>
+        </div>
+        <div id="meta-explain" class="card hidden">
+          <p><b>C'est quoi ?</b> Le résumé de vos <b>30 derniers combats</b> récupérés sur l'API officielle Clash Royale. Pour chaque match, l'application lit les 8 cartes de l'adversaire, repère sa <b>win condition</b> (Cochon, Golem, Fût à gobelins…) et compte vos victoires et défaites contre elle.</p>
+          <p><b>Pourquoi je l'ai créé ?</b> Pour vous dire quels archétypes vous croisez le plus et quelles réponses préparer, au lieu de deviner. C'est la partie « intelligence » de l'application : vous voyez vos vrais matchups, pas une liste générale.</p>
+          <p><b>« LIVE » veut dire quoi ?</b> Les données viennent de <b>votre vrai compte</b> via le serveur (endpoint <code>/players/{tag}/battlelog</code>). En <b>mode Démo</b>, elles viennent du snapshot enregistré dans l'application — donc sans connexion. Le badge est toujours affiché mais la source change selon le mode choisi dans l'onglet Analyse.</p>
+          <p><b>Ça change tout seul ?</b> <b>Non, pas en temps réel.</b> La méta se recalcule quand vous appuyez sur <b>Analyser</b>. Supercell publie le combat dans le battlelog après la partie : il faut donc relancer une analyse pour voir les nouveaux matchs.</p>
+          <p><b>Qu'est-ce qui est vraiment temps réel ?</b> La messagerie et la liste des membres connectés (actualisées toutes les 2,5 s), le Finder de tournois (cache de 2 min) et le bandeau de maintenance (vérifié toutes les 10 s). Les statistiques de combat, elles, sont à rafraîchir manuellement.</p>
+        </div>
+        <div id="meta-list" class="meta-list"></div>
+
+        <div class="section-title">ACCÈS RAPIDE</div>
+        <div class="quick-grid">
+          <button class="quick" data-go="analyze"><span>🔍</span>Audit du deck</button>
+          <button class="quick" data-go="decks"><span>🧠</span>Decks IA</button>
+          <button class="quick" data-go="online"><span>👥</span>Membres</button>
+          <button class="quick" data-go="about"><span>⭐</span>À propos</button>
+        </div>
+      </section>
+
+      <!-- ANALYSE -->
+      <section class="screen" data-screen="analyze">
+        <div class="page-head"><h2>Audit du compte</h2><p>Analyse structurée de votre deck et de vos combats.</p></div>
+        <div class="card form-card">
+          <label>Tag joueur</label>
+          <div class="input-row">
+            <input id="tag-input" type="text" value="#QGRJ0CY" autocomplete="off" spellcheck="false">
+            <button class="btn primary" id="btn-analyze">Analyser</button>
+          </div>
+          <small id="form-hint">Les données sont récupérées depuis l'API officielle via le serveur. Si le serveur est indisponible, le snapshot enregistré dans l'application est utilisé automatiquement.</small>
+          <small>Astuce : saisissez <b>#QGRJ0CY</b> ou <b>QGRJ0CY</b> — le <b>#</b> est ajouté automatiquement.</small>
+        </div>
+        <div id="analyze-results"></div>
+        <div class="card form-card">
+          <div class="section-title">COMPARATEUR — 2 JOUEURS EN DIRECT</div>
+          <div class="dual-inputs">
+            <input id="dual-a" type="text" value="#QGRJ0CY" placeholder="Tag du joueur A">
+            <input id="dual-b" type="text" placeholder="Tag du joueur B">
+            <button class="btn primary" id="btn-dual">Comparer</button>
+          </div>
+          <small>Affiche les deux profils côte à côte : trophées, niveau roi, deck actuel et coût moyen.</small>
+          <div id="dual-results" class="dual-grid"></div>
+        </div>
+      </section>
+
+      <!-- DECKS -->
+      <section class="screen" data-screen="decks">
+        <div class="page-head"><h2>Générateur intelligent</h2><p>Des decks adaptés à votre collection et à la méta.</p></div>
+        <div class="card form-card">
+          <label>Cartes obligatoires</label>
+          <input id="lock-input" type="text" placeholder="Chevaucheur de cochon, Mousquetaire">
+          <label>Cartes exclues</label>
+          <input id="exclude-input" type="text" placeholder="Sparky, Golem">
+          <label>Stratégie</label>
+          <select id="strategy-select">
+            <option value="">Automatique</option>
+            <option value="cycle">Cycle rapide</option>
+            <option value="beatdown">Beatdown</option>
+            <option value="control">Contrôle</option>
+            <option value="siege">Siège</option>
+            <option value="bridge_spam">Bridge spam</option>
+            <option value="miner_chip">Miner chip</option>
+          </select>
+          <div class="section-title">SÉLECTION DES CARTES</div>
+          <div class="picker-toolbar">
+            <button class="seg-btn active" data-pick="lock">Verrouiller</button>
+            <button class="seg-btn" data-pick="exclude">Exclure</button>
+            <small id="pick-hint">Cliquez sur une carte pour l'ajouter à la sélection</small>
+          </div>
+          <div class="seg" id="picker-filter">
+            <button class="seg-btn active" data-filter="all">Toutes les formes</button>
+            <button class="seg-btn" data-filter="evo">Évolutions</button>
+            <button class="seg-btn" data-filter="hero">Héros</button>
+          </div>
+          <div class="seg" id="picker-type">
+            <button class="seg-btn active" data-type="all">Toutes les cartes</button>
+            <button class="seg-btn" data-type="troop">Troupes</button>
+            <button class="seg-btn" data-type="spell">Sorts</button>
+            <button class="seg-btn" data-type="building">Bâtiments</button>
+          </div>
+          <div class="sort-row">
+            <label for="picker-sort">Trier par</label>
+            <select id="picker-sort">
+              <option value="name">Nom (A-Z)</option>
+              <option value="elixir-asc">Élixir croissant</option>
+              <option value="elixir-desc">Élixir décroissant</option>
+              <option value="level-desc">Niveau (plus haut)</option>
+              <option value="rarity">Rareté</option>
+            </select>
+          </div>
+          <div id="card-picker" class="card-picker"></div>
+          <div id="strategy-guide" class="strategy-guide"></div>
+          <button class="btn primary wide" id="btn-generate">Générer 3 decks</button>
+        </div>
+        <div id="decks-results"></div>
+      </section>
+
+      <!-- TOURNOIS -->
+      <section class="screen" data-screen="tournaments">
+        <div class="page-head"><h2>Tournois Gratuits</h2><p>Annonces des tournois de la communauté The Black Beast.</p></div>
+        <div class="card" style="border-color:var(--gold-dark);background:#fff8e1">
+          <div class="section-title">COMMENT ÇA MARCHE VRAIMENT</div>
+          <p style="font-size:11px;line-height:1.55;margin:0">
+            1️⃣ Dans <b>Clash Royale</b>, ouvre l'onglet <b>Tournois</b> puis <b>Créer un tournoi</b> (gratuit, 0 gemme).<br>
+            2️⃣ Copie le <b>vrai tag du jeu</b> (ex. <b>#ABC123</b>) affiché dans le tournoi créé.<br>
+            3️⃣ Colle ce tag ici dans « Publier un tournoi » pour l'annoncer à tes amis.<br>
+            4️⃣ Tes amis copient le tag ici et le collent dans Clash Royale → Tournois pour rejoindre.
+          </p>
+          <small style="display:block;margin-top:8px;color:var(--red)">
+            ⚠️ Un tag saisi ici ne crée rien dans Clash Royale : le tournoi doit d'abord exister dans le jeu.
+            L'API Supercell ne permet pas de créer de tournoi, seulement de les consulter.
+          </small>
+        </div>
+        <div class="seg" id="finder-tabs">
+          <button class="seg-btn active" data-view="community">Ma communauté</button>
+          <button class="seg-btn" data-view="finder">🏆 Tournoi spécial Blackbeast</button>
+        </div>
+        <div id="finder-panel" class="hidden">
+          <div class="card form-card">
+            <div class="input-row">
+              <small style="flex:1">Tournois ouverts et gratuits du tournoi spécial The Black Beast, détectés via l'API officielle Supercell.</small>
+              <button class="btn outline" id="btn-finder-refresh">Actualiser</button>
+            </div>
+          </div>
+          <div id="finder-list"></div>
+        </div>
+        <div id="community-panel">
+        <div class="card form-card">
+          <label>Publier un tournoi</label>
+          <input id="t-title" type="text" placeholder="Nom du tournoi">
+          <div class="input-row">
+            <input id="t-tag" type="text" placeholder="#TBBEAST">
+            <select id="t-mode">
+              <option value="1v1">Combat 1v1</option>
+              <option value="2v2">Combat 2v2</option>
+            </select>
+          </div>
+          <label>Mot de passe (optionnel — laisse vide pour un tournoi gratuit)</label>
+          <input id="t-password" type="text" placeholder="Gratuit · 0 gemme · libre d'accès">
+          <div class="input-row">
+            <input id="t-capacity" type="number" value="50" min="50">
+            <button class="btn primary" id="btn-create-t">Publier</button>
+          </div>
+          <small>Tournoi officiellement gratuit : aucune gemme requise. Seul le tag court est copié.</small>
+        </div>
+        <div class="seg" id="tournament-filter">
+          <button class="seg-btn active" data-mode="all">Tous</button>
+          <button class="seg-btn" data-mode="1v1">1v1</button>
+          <button class="seg-btn" data-mode="2v2">2v2</button>
+        </div>
+        <div class="card form-card">
+          <label>Synchroniser un combat (après une partie)</label>
+          <div class="input-row">
+            <input id="sync-tag" type="text" placeholder="#QGRJ0CY">
+            <button class="btn outline" id="btn-sync">Vérifier</button>
+          </div>
+          <small>Le résultat est détecté depuis ton battlelog officiel (victoire/défaite selon les couronnes).</small>
+          <div id="sync-result"></div>
+        </div>
+        <div id="tournament-list"></div>
+        </div>
+      </section>
+
+      <!-- ARÈNES : tournois 1v1 / 2v2 avec arbre -->
+      <section class="screen" data-screen="arena">
+        <div class="page-head"><h2>Arènes 1v1 &amp; 2v2</h2><p>Organisez un tournoi entre membres, même quand l'administrateur est absent.</p></div>
+        <div class="card form-card">
+          <div class="section-title">CRÉER UNE ARÈNE</div>
+          <input id="arena-title" type="text" placeholder="Nom du tournoi (ex. Tomate &amp; Brenchong)">
+          <div class="input-row">
+            <select id="arena-mode"><option value="1v1">1v1 — 8 joueurs</option><option value="2v2">2v2 — 8 équipes</option></select>
+            <button class="btn primary" id="btn-arena-create">Créer</button>
+          </div>
+          <div class="input-row">
+            <input id="arena-nick" type="text" placeholder="Votre pseudo (du chat)">
+            <input id="arena-partner" type="text" placeholder="Partenaire (2v2)">
+            <button class="btn outline" id="btn-arena-join">Rejoindre</button>
+          </div>
+          <small>8 places. Le vainqueur de la finale reçoit la 👑 couronne et un son d'applaudissements.</small>
+        </div>
+        <div id="arena-list"></div>
+        <div id="arena-detail"></div>
+      </section>
+
+      <!-- EN LIGNE -->
+      <section class="screen" data-screen="online">
+        <div class="page-head"><h2>Communauté</h2><p>Membres connectés et messagerie en temps réel.</p></div>
+        <div class="card form-card">
+          <label>Votre pseudo</label>
+          <div class="input-row">
+            <input id="nick-input" type="text" placeholder="Votre pseudo">
+            <button class="btn primary" id="btn-join">Se connecter</button>
+          </div>
+          <div class="seg">
+            <button class="seg-btn active" data-tab="members">Membres</button>
+            <button class="seg-btn" data-tab="chat">Messagerie</button>
+          </div>
+        </div>
+        <div id="admin-panel" class="admin-panel hidden">
+          <div class="section-title">🛡️ ADMINISTRATION</div>
+          <label><input id="maint-check" type="checkbox" style="width:auto"> Activer le mode maintenance</label>
+          <label>Message affiché aux membres</label>
+          <input id="maint-msg" type="text" value="YOUSSEF THE BLACK BEAST est en maintenance">
+          <button class="btn tiny" id="btn-maint-save">Appliquer</button>
+          <div id="admin-actions"></div>
+        </div>
+        <div id="online-members"></div>
+        <div id="online-chat" class="hidden">
+          <div class="chat-admin hidden" id="chat-admin">
+            <button class="chat-admin-btn" id="btn-chat-admin">☰</button>
+            <div class="chat-admin-menu hidden" id="chat-admin-menu"></div>
+          </div>
+          <label>Salon</label>
+          <select id="chat-channel">
+            <option value="général">#général</option>
+            <option value="partage-decks">#partage-decks</option>
+            <option value="tournois-gratuits">#tournois-gratuits</option>
+            <option value="aide-bot">#aide-bot</option>
+            <option value="enregistrés">Messages enregistrés (privé)</option>
+          </select>
+          <div id="chat-messages" class="chat-messages"></div>
+          <div class="chat-compose">
+            <button class="icon-btn" id="btn-image" title="Photo">🖼️</button>
+            <button class="icon-btn" id="btn-video" title="Vidéo">🎬</button>
+            <button class="icon-btn" id="btn-voice" title="Note vocale">🎙️</button>
+            <button class="icon-btn" id="btn-file" title="Fichier">📎</button>
+            <input id="chat-input" type="text" placeholder="Écrire un message…">
+            <button class="btn primary small" id="btn-send">➤</button>
+            <input id="image-input" type="file" accept="image/*" hidden>
+            <input id="video-input" type="file" accept="video/*" hidden>
+            <input id="file-input" type="file" accept=".pdf,.zip,.txt,.json,.csv,.cfg,.md" hidden>
+          </div>
+          <div id="voice-hint" class="voice-hint hidden">Enregistrement… appuyez pour arrêter</div>
+        </div>
+      </section>
+
+      <!-- À PROPOS -->
+      <section class="screen" data-screen="about">
+        <div class="about-hero">
+          <img class="creator-avatar" src="assets/youssef_avatar.png" alt="Youssef — The Black Beast">
+          <div class="crown small"><svg class="crown-svg medium"><use href="#crown-symbol"></use></svg></div>
+          <h2 class="script">The Black Beast</h2>
+          <p>Créateur · Développeur · Stratège Clash Royale</p>
+        </div>
+        <div class="card about-card">
+          <div class="section-title">L'APPLICATION</div>
+          <p>Clash Intelligence analyse votre profil, vos niveaux de cartes, vos évolutions et votre historique de combats pour vous proposer des decks cohérents et explicables.</p>
+          <p>Le moteur combine des règles de synergie éprouvées et les données officielles de l'API Clash Royale.</p>
+          <div class="section-title">BIBLIOGRAPHIE & SOURCES</div>
+          <ul class="biblio">
+            <li>Supercell — Clash Royale API officielle, documentation développeur.</li>
+            <li>Supercell — Catalogue des cartes, évolutions et coûts en élixir.</li>
+            <li>Moteur de règles propriétaire — rôles, archétypes et synergies.</li>
+            <li>Analyse de méta — observations communautaires et battlelogs.</li>
+          </ul>
+          <div class="section-title">PARAMÈTRES</div>
+          <div class="section-title">CONNEXION DES MEMBRES</div>
+          <p style="font-size:11px;line-height:1.6;margin:0 0 10px">
+            Pour rejoindre la communauté, un membre va simplement dans l'onglet <b>En ligne</b>,
+            saisit un <b>pseudo</b> et appuie sur <b>Se connecter</b>.
+            <b>Aucun token, aucun code et aucun mot de passe ne sont demandés aux membres.</b>
+          </p>
+          <label>Serveur communauté</label>
+          <input id="server-input" type="text" value="http://127.0.0.1:5001" spellcheck="false">
+          <small>Adresse du serveur qui héberge le chat, les membres et les tournois. Sur le même Wi-Fi : l'IP du PC. Sur Internet : l'URL publique.</small>
+          <label>Token API Clash Royale — administrateur uniquement</label>
+          <input id="token-input" type="password" placeholder="Laissez vide si vous êtes membre" spellcheck="false" readonly>
+          <div id="token-notice" class="token-notice hidden">The Black Beast</div>
+          <small>Le token sert uniquement au serveur pour interroger l'API officielle (profil, cartes, combats, tournois). Il est stocké dans le fichier <b>.env</b> sur le PC, jamais dans l'application. Les membres n'en ont pas besoin : le serveur interroge l'API à leur place via <code>/api/cr/...</code>.</small>
+          <button class="btn outline wide" id="btn-save-settings">Enregistrer les paramètres</button>
+          <div class="section-title">GRADES &amp; RÔLES</div>
+          <div style="font-size:11px;line-height:1.6">
+            <p><b>Niveau 0 — Membre</b> : discute dans les salons, envoie photos/vidéos/fichiers/vocaux, consulte les tournois et le Finder, analyse un tag et utilise le Guide. Il ne modifie rien.</p>
+            <p><b>Niveau 1 — Chef I</b> : badge « Chef I », accueille les nouveaux et signale les problèmes en priorité. Toujours aucun outil de modification.</p>
+            <p><b>Niveau 2 — Chef II</b> : peut épingler un message et mute/unmute temporairement un membre (1 h).</p>
+            <p><b>Niveau 3 — Chef III</b> : en plus, peut archiver un message et épingler un tournoi officiel en tête de liste.</p>
+            <p><b>Niveau 4 — Chef IV</b> : en plus, peut bannir/débannir et expulser un membre du salon. <b>Mais jamais accès au code, aux réglages ou à l'administrateur.</b></p>
+            <p><b>Administrateur (toi, The Black Beast)</b> : contrôle total — grades, maintenance, interface, serveur, token et architecture. Les niveaux 1 à 4 sont attribués par toi seul via la console <code>/admin/</code> : onglet « Membres &amp; Staff » → champ <b>Promotion manuelle</b> → pseudo + grade → « Appliquer le grade ».</p>
+            <p>Pour rétrograder, tu choisis le grade « Membre » (niveau 0). Un chef ne peut jamais promouvoir quelqu'un : cette action exige le niveau 5.</p>
+          </div>
+          <div class="section-title">CONTACT</div>
+          <div class="socials">
+            <a class="social green" href="https://wa.me/96171291856" target="_blank"><span class="brand-icon"><img src="assets/social/whatsapp.png" alt="WhatsApp"></span><div><b>WhatsApp</b><small>+961 71 291 856</small></div></a>
+            <a class="social pink" href="https://www.tiktok.com/@youuseftuto14" target="_blank"><span class="brand-icon"><img src="assets/social/tiktok.png" alt="TikTok"></span><div><b>TikTok</b><small>@youuseftuto14</small></div></a>
+            <a class="social red" href="https://www.youtube.com/@yousefnetcom" target="_blank"><span class="brand-icon"><img src="assets/social/youtube.png" alt="YouTube"></span><div><b>YouTube</b><small>@yousefnetcom</small></div></a>
+          </div>
+          <div class="about-footer">
+            <span id="about-version">Version 1.0.0</span>
+            <span>© 2026 The Black Beast</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button data-go="home" class="active"><span>🏠</span>Accueil</button>
+      <button data-go="analyze"><span>🔍</span>Analyse</button>
+      <button data-go="decks"><span>🧠</span>Decks</button>
+      <button data-go="tournaments"><span>🏆</span>Tournois</button>
+      <button data-go="arena"><span>⚔️</span>Arènes</button>
+      <button data-go="online"><span>👥</span>En ligne</button>
+      <button data-go="about"><span>⭐</span>À propos</button>
+    </nav>
+  </div>
+
+  <button id="bot-fab" class="bot-fab" title="Guide THE BLACK BEAST">🤖</button>
+  <div id="bot-panel" class="bot-panel hidden">
+    <div class="bot-head">THE BLACK BEAST GUIDE <button id="bot-close">✕</button></div>
+    <div id="bot-content" class="bot-content"></div>
+    <div class="chat-compose">
+      <input id="bot-input" type="text" placeholder="/aide, /deck #TAG, /tournois...">
+      <button class="btn primary small" id="bot-send">➤</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="voice-overlay" class="voice-overlay hidden">
+    <div class="voice-pulse">🎙️</div>
+    <div>Enregistrement en cours…</div>
+    <button class="btn danger" id="btn-stop-voice">Arrêter et envoyer</button>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/french.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/annotate.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

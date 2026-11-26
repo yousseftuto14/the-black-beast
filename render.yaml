@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: the-black-beast
+    env: python
+    region: frankfurt
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn "wsgi:app" --bind 0.0.0.0:$PORT
+    healthCheckPath: /health
+    envVars:
+      # À renseigner dans le tableau de bord Render (ne pas mettre le token ici).
+      - key: CR_API_TOKEN
+        sync: false
+      # Mettre l'URL définitive après le premier déploiement,
+      # par exemple https://the-black-beast.onrender.com
+      - key: CR_PUBLIC_SERVER_URL
+        sync: false
+      - key: CR_ADMIN_PASSWORD
+        sync: false

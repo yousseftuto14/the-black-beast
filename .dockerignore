@@ -1,0 +1,12 @@
+.git
+.cache
+.pytest_cache
+__pycache__
+*.pyc
+build
+dist
+*.apk
+*.exe
+*.spec
+sorties
+uploads

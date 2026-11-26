@@ -1,0 +1,9 @@
+requests>=2.31,<3
+python-dotenv>=1.0,<2
+
+# Interface web (optionnelle)
+Flask>=3.0,<4
+gunicorn>=21,<23
+
+# Tests
+pytest>=8,<10

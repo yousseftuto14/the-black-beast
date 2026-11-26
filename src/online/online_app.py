@@ -1,0 +1,1150 @@
+"""Serveur communauté : présence, chat, médias, administration et proxy API.
+
+- Les amis se connectent avec un pseudo (aucun compte requis).
+- L'administrateur (Youssef) voit les membres, peut mute/ban/promouvoir et
+  activer le mode maintenance.
+- Le proxy ``/api/cr/...`` permet aux applications mobiles d'appeler
+  l'API Clash Royale sans exposer le token côté appareil.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import secrets
+import socket
+import sqlite3
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+DATA_DIR = ROOT / "data"
+UPLOAD_DIR = DATA_DIR / "uploads"
+DB_PATH = DATA_DIR / "community.db"
+VERSION_PATH = ROOT / "mobile" / "www" / "version.json"
+MAINTENANCE_PATH = DATA_DIR / "maintenance.json"
+ADMINS_PATH = DATA_DIR / "admins.json"
+ADMIN_SETTINGS_PATH = DATA_DIR / "admin_settings.json"
+PUBLIC_URL_PATH = DATA_DIR / "public_url.json"
+ADMIN_PASSWORD_PATH = DATA_DIR / "admin_password.json"
+_ADMIN_TOKENS: dict[str, float] = {}
+DEFAULT_ADMIN_SETTINGS = {
+    "accent": "#d99a09",
+    "bannerText": "The Black Beast — Clash Royale API",
+    "welcome": "Bienvenue, Commander",
+    "maintenanceMessage": "YOUSSEF THE BLACK BEAST est en maintenance",
+}
+
+MAX_UPLOAD_BYTES = 12 * 1024 * 1024
+ALLOWED = {
+    "image": {".png", ".jpg", ".jpeg", ".webp", ".gif"},
+    "video": {".mp4", ".webm", ".3gp"},
+    "voice": {".webm", ".mp3", ".m4a", ".ogg", ".wav"},
+    "file": {".zip", ".pdf", ".txt", ".json", ".csv", ".cfg", ".md", ".crdeck"},
+}
+# Cache du finder mondial (2 min) pour respecter le rate-limiting de l'API.
+_FINDER_CACHE: dict[str, Any] = {"at": 0.0, "items": []}
+
+DEFAULT_ADMINS = [
+    "Youssef", "Youssef The Black Beast", "Tito14",
+    "youuseftuto14", "yousefnetcom",
+]
+
+
+def _admins() -> list[str]:
+    if ADMINS_PATH.exists():
+        try:
+            return json.loads(ADMINS_PATH.read_text(encoding="utf-8")).get("admins", DEFAULT_ADMINS)
+        except (OSError, ValueError):
+            pass
+    return list(DEFAULT_ADMINS)
+
+
+def _save_admins(names: list[str]) -> None:
+    DATA_DIR.mkdir(exist_ok=True)
+    ADMINS_PATH.write_text(json.dumps({"admins": names}, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _is_admin(nick: str) -> bool:
+    return nick.strip().lower() in {a.lower() for a in _admins()}
+
+
+def _role_level(nick: str) -> int:
+    """0=Membre, 1-4=Chefs, 5=Administrateur."""
+    if _is_admin(nick):
+        return 5
+    conn = _db()
+    row = conn.execute("SELECT level FROM roles WHERE nick=?", (str(nick).lower(),)).fetchone()
+    conn.close()
+    return int(row["level"]) if row else 0
+
+
+def _admin_password() -> str:
+    # Sur un hébergeur, le mot de passe vient d'une variable secrète (jamais du dépôt public).
+    env_password = os.getenv("CR_ADMIN_PASSWORD", "").strip()
+    if env_password:
+        return env_password
+    if ADMIN_PASSWORD_PATH.exists():
+        try:
+            return json.loads(ADMIN_PASSWORD_PATH.read_text(encoding="utf-8")).get("password", "")
+        except (OSError, ValueError):
+            pass
+    return "BlackBeast2026!"
+
+
+def _public_server_url() -> str:
+    """URL du serveur communauté, valable depuis WiFi, 4G ou l'étranger."""
+    if PUBLIC_URL_PATH.exists():
+        try:
+            url = json.loads(PUBLIC_URL_PATH.read_text(encoding="utf-8")).get("url", "")
+            if url:
+                return url.rstrip("/")
+        except (OSError, ValueError):
+            pass
+    configured = os.getenv("CR_PUBLIC_SERVER_URL", "").strip()
+    if configured:
+        return configured.rstrip("/")
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("8.8.8.8", 80))
+            ip = sock.getsockname()[0]
+    except OSError:
+        ip = "127.0.0.1"
+    return f"http://{ip}:5001"
+
+
+def _admin_settings() -> dict[str, Any]:
+    settings = dict(DEFAULT_ADMIN_SETTINGS)
+    if ADMIN_SETTINGS_PATH.exists():
+        try:
+            settings.update(json.loads(ADMIN_SETTINGS_PATH.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+    return settings
+
+
+def _check_admin(nick: str) -> str | None:
+    if not _is_admin(nick):
+        return "Accès réservé à l'administrateur."
+    return None
+
+
+def _db() -> sqlite3.Connection:
+    DATA_DIR.mkdir(exist_ok=True)
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS messages (
+               id INTEGER PRIMARY KEY AUTOINCREMENT,
+               nick TEXT NOT NULL,
+               type TEXT NOT NULL,
+               text TEXT DEFAULT '',
+               file TEXT DEFAULT '',
+               mime TEXT DEFAULT '',
+               created_at REAL NOT NULL
+           )"""
+    )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS presence (
+               nick TEXT PRIMARY KEY,
+               last_seen REAL NOT NULL,
+               first_seen REAL NOT NULL DEFAULT 0
+           )"""
+    )
+    # Migration d'une ancienne base sans colonne first_seen.
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(presence)").fetchall()}
+    if "first_seen" not in columns:
+        conn.execute("ALTER TABLE presence ADD COLUMN first_seen REAL NOT NULL DEFAULT 0")
+    conn.execute("CREATE TABLE IF NOT EXISTS bans (nick TEXT PRIMARY KEY, created_at REAL NOT NULL)")
+    conn.execute("CREATE TABLE IF NOT EXISTS mutes (nick TEXT PRIMARY KEY, until REAL NOT NULL)")
+
+    # --- Extension Master Class : salons, DM, archives, tournois, rôles ---
+    message_columns = {row["name"] for row in conn.execute("PRAGMA table_info(messages)").fetchall()}
+    for column, definition in (
+        ("channel", "TEXT NOT NULL DEFAULT 'général'"),
+        ("dm_to", "TEXT NOT NULL DEFAULT ''"),
+        ("reply_to", "INTEGER NOT NULL DEFAULT 0"),
+        ("pinned", "INTEGER NOT NULL DEFAULT 0"),
+        ("is_archived", "INTEGER NOT NULL DEFAULT 0"),
+    ):
+        if column not in message_columns:
+            conn.execute(f"ALTER TABLE messages ADD COLUMN {column} {definition}")
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS tournaments (
+               id INTEGER PRIMARY KEY AUTOINCREMENT,
+               title TEXT NOT NULL,
+               tag TEXT NOT NULL,
+               password TEXT DEFAULT '',
+               capacity INTEGER DEFAULT 50,
+               starts_at TEXT DEFAULT '',
+               rules TEXT DEFAULT '',
+               author TEXT NOT NULL,
+               pinned INTEGER DEFAULT 0,
+               created_at REAL NOT NULL
+           )"""
+    )
+    tournament_columns = {row["name"] for row in conn.execute("PRAGMA table_info(tournaments)").fetchall()}
+    for column, definition in (
+        ("mode", "TEXT NOT NULL DEFAULT '1v1'"),
+        ("winner", "TEXT NOT NULL DEFAULT ''"),
+        ("is_free", "INTEGER NOT NULL DEFAULT 1"),
+        ("participants", "TEXT NOT NULL DEFAULT ''"),
+    ):
+        if column not in tournament_columns:
+            conn.execute(f"ALTER TABLE tournaments ADD COLUMN {column} {definition}")
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS battle_sync (
+               tag TEXT PRIMARY KEY,
+               last_time TEXT NOT NULL DEFAULT ''
+           )"""
+    )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS brackets (
+               id INTEGER PRIMARY KEY AUTOINCREMENT,
+               title TEXT NOT NULL,
+               mode TEXT NOT NULL DEFAULT '1v1',
+               creator TEXT NOT NULL,
+               status TEXT NOT NULL DEFAULT 'open',
+               winner TEXT NOT NULL DEFAULT '',
+               created_at REAL NOT NULL
+           )"""
+    )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS bracket_entries (
+               id INTEGER PRIMARY KEY AUTOINCREMENT,
+               bracket_id INTEGER NOT NULL,
+               nick TEXT NOT NULL,
+               partner TEXT NOT NULL DEFAULT '',
+               slot INTEGER NOT NULL
+           )"""
+    )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS bracket_results (
+               bracket_id INTEGER NOT NULL,
+               round TEXT NOT NULL,
+               match_index INTEGER NOT NULL,
+               winner TEXT NOT NULL,
+               created_at REAL NOT NULL
+           )"""
+    )
+    # Tournoi officiel gratuit du créateur : tag court, sans mot de passe, sans gemme.
+    if not conn.execute("SELECT 1 FROM tournaments WHERE tag='#TBBEAST'").fetchone():
+        conn.execute(
+            """INSERT INTO tournaments(title,tag,password,capacity,rules,author,pinned,mode,is_free,created_at)
+               VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            ("EXEMPLE — crée ce tournoi dans Clash Royale", "#TBBEAST", "", 100,
+             "Tag suggéré. Crée d'abord le tournoi dans le jeu (0 gemme), puis publie son vrai tag ici.",
+             "The Black Beast", 1, "1v1", 1, time.time()),
+        )
+    else:
+        conn.execute(
+            "UPDATE tournaments SET title=?, rules=? WHERE tag='#TBBEAST'",
+            ("EXEMPLE — crée ce tournoi dans Clash Royale",
+             "Tag suggéré. Crée d'abord le tournoi dans le jeu (0 gemme), puis publie son vrai tag ici."),
+        )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS roles (
+               nick TEXT PRIMARY KEY,
+               level INTEGER NOT NULL DEFAULT 0
+           )"""
+    )
+    conn.commit()
+    return conn
+
+
+def _maintenance() -> dict[str, Any]:
+    if MAINTENANCE_PATH.exists():
+        try:
+            return json.loads(MAINTENANCE_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    return {"maintenance": False, "full": False, "message": "YOUSSEF THE BLACK BEAST est en maintenance"}
+
+
+def _require_admin(conn: sqlite3.Connection, admin: str) -> str | None:
+    if not _is_admin(admin):
+        return "Droits administrateur requis."
+    row = conn.execute("SELECT 1 FROM bans WHERE nick=?", (admin.lower(),)).fetchone()
+    if row:
+        return "Administrateur banni."
+    return None
+
+
+def create_online_app() -> Any:
+    from flask import Flask, Response, jsonify, request, send_from_directory
+    from ..config import settings
+
+    app = Flask(__name__, static_folder=None)
+
+    @app.before_request
+    def admin_guard():
+        path = request.path
+        if not path.startswith("/api/admin/"):
+            return None
+        if path == "/api/admin/login":
+            return None
+        token = request.headers.get("X-Admin-Token", "")
+        expires = _ADMIN_TOKENS.get(token, 0)
+        if not token or expires < time.time():
+            return jsonify({"error": "Cet endroit est réservé aux développeurs. The Black Beast."}), 401
+        return None
+
+    @app.post("/api/admin/login")
+    def admin_login():
+        payload = request.get_json(silent=True) or {}
+        if str(payload.get("password", "")) != _admin_password():
+            return jsonify({"error": "Cet endroit est réservé aux développeurs. The Black Beast."}), 401
+        token = secrets.token_hex(24)
+        _ADMIN_TOKENS[token] = time.time() + 24 * 3600
+        return jsonify({"ok": True, "token": token, "expiresIn": 86400})
+
+    @app.after_request
+    def cors(response):
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        response.headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS"
+        return response
+
+    @app.get("/health")
+    def health():
+        return jsonify({"ok": True, "service": "community"})
+
+    @app.get("/api/version")
+    def version():
+        try:
+            manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            manifest = {"version": "1.0.0", "maintenance": False}
+        manifest["maintenance"] = _maintenance()["maintenance"]
+        manifest["serverUrl"] = _public_server_url()
+        return jsonify(manifest)
+
+    @app.get("/api/maintenance")
+    def get_maintenance():
+        return jsonify(_maintenance())
+
+    @app.post("/api/maintenance")
+    def set_maintenance():
+        payload = request.get_json(silent=True) or {}
+        conn = _db()
+        error = _require_admin(conn, str(payload.get("admin", "")))
+        conn.close()
+        if error:
+            return jsonify({"error": error}), 403
+        state = {
+            "maintenance": bool(payload.get("maintenance", False)),
+            "full": bool(payload.get("full", False)),
+            "message": str(payload.get("message", "")),
+            "updated_at": time.time(),
+        }
+        DATA_DIR.mkdir(exist_ok=True)
+        MAINTENANCE_PATH.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+        return jsonify(state)
+
+    # ------------------------------------------------------ proxy Clash API
+    @app.get("/api/cr/<path:api_path>")
+    def clash_proxy(api_path: str):
+        try:
+            import requests
+
+            token = settings.api_token
+            if not token:
+                return jsonify({"error": "Token API non configuré sur le serveur."}), 500
+            from urllib.parse import quote
+
+            # Flask a déjà décodé %23 en '#' : on ré-encode pour ne pas en faire un fragment d'URL.
+            url = f"{settings.base_url}/{quote(api_path, safe='/')}"
+            response = None
+            for _attempt in range(3):
+                response = requests.get(
+                    url, headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+                    timeout=30,
+                )
+                if response.status_code == 200 and response.text.strip():
+                    break
+            if response is None:
+                return jsonify({"error": "Aucune réponse de l'API."}), 502
+            try:
+                payload = response.json()
+            except ValueError:
+                return jsonify({"error": "Réponse non-JSON de l'API (code " + str(response.status_code) + ").",
+                                "raw": response.text[:200]}), 502
+            return jsonify(payload), response.status_code
+        except Exception as exc:
+            return jsonify({"error": str(exc)}), 502
+
+    # ----------------------------------------------------------- présence
+    @app.get("/api/online/state")
+    def state():
+        nick = str(request.args.get("nick", "")).strip()[:40]
+        after = int(request.args.get("after", 0) or 0)
+        now = time.time()
+        conn = _db()
+        if nick:
+            if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
+                conn.close()
+                return jsonify({"error": "Ce pseudo est banni du serveur."}), 403
+            previous = conn.execute(
+                "SELECT last_seen,first_seen FROM presence WHERE nick=?", (nick,)
+            ).fetchone()
+            if previous and now - previous["last_seen"] <= 30:
+                first_seen = previous["first_seen"] or previous["last_seen"]
+            else:
+                # Nouvelle session après une absence.
+                first_seen = now
+            conn.execute(
+                "INSERT INTO presence(nick,last_seen,first_seen) VALUES(?,?,?) "
+                "ON CONFLICT(nick) DO UPDATE SET last_seen=excluded.last_seen, first_seen=excluded.first_seen",
+                (nick, now, first_seen),
+            )
+            conn.commit()
+        admins = _admins()
+        members = []
+        for row in conn.execute("SELECT nick,last_seen,first_seen FROM presence ORDER BY last_seen DESC LIMIT 50").fetchall():
+            low = row["nick"].lower()
+            is_online = (now - row["last_seen"]) < 30
+            first = row["first_seen"] or row["last_seen"]
+            members.append({
+                "nick": row["nick"],
+                "seconds_ago": int(now - row["last_seen"]),
+                "online": is_online,
+                "connected_at": time.strftime("%H:%M", time.localtime(first)),
+                "online_seconds": int(now - first) if is_online else 0,
+                "away_seconds": 0 if is_online else int(now - row["last_seen"]),
+                "admin": low in {a.lower() for a in admins},
+                "level": _role_level(row["nick"]),
+                "muted": bool(conn.execute("SELECT 1 FROM mutes WHERE nick=? AND until>?", (low, now)).fetchone()),
+                "banned": bool(conn.execute("SELECT 1 FROM bans WHERE nick=?", (low,)).fetchone()),
+            })
+        channel = str(request.args.get("channel", "")).strip()
+        query = "SELECT * FROM messages WHERE id>? AND is_archived=0"
+        params: list[Any] = [after]
+        if channel:
+            query += " AND channel=?"
+            params.append(channel)
+        query += " ORDER BY id ASC LIMIT 100"
+        messages = [
+            {
+                "id": row["id"], "nick": row["nick"], "type": row["type"],
+                "text": row["text"], "file": row["file"], "mime": row["mime"],
+                "channel": row["channel"], "dm_to": row["dm_to"],
+                "reply_to": row["reply_to"], "pinned": row["pinned"],
+                "created_at": row["created_at"],
+            }
+            for row in conn.execute(query, params).fetchall()
+        ]
+        you = {
+            "admin": _is_admin(nick),
+            "level": _role_level(nick),
+            "muted": bool(nick and conn.execute("SELECT 1 FROM mutes WHERE nick=? AND until>?", (nick.lower(), now)).fetchone()),
+        }
+        conn.close()
+        return jsonify({
+            "members": members, "messages": messages, "you": you,
+            "admins": admins, "maintenance": _maintenance()["maintenance"],
+            "serverTime": now,
+        })
+
+    # ------------------------------------------------------------- chat
+    def _save_attachment(payload: dict[str, Any], kind: str) -> str:
+        raw = payload.get("data", "")
+        if not isinstance(raw, str) or not raw:
+            raise ValueError("Données manquantes.")
+        data = base64.b64decode(raw, validate=False)
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise ValueError("Fichier trop volumineux (12 Mo maximum).")
+        ext = Path(str(payload.get("name", ""))).suffix.lower()
+        if ext not in ALLOWED[kind]:
+            ext = ".webm" if kind == "voice" else ".png" if kind == "image" else ".mp4"
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        filename = uuid.uuid4().hex + ext
+        (UPLOAD_DIR / filename).write_bytes(data)
+        return filename
+
+    @app.post("/api/online/message")
+    def post_message():
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()[:40]
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        conn = _db()
+        if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
+            conn.close()
+            return jsonify({"error": "Vous êtes banni."}), 403
+        muted = conn.execute("SELECT 1 FROM mutes WHERE nick=? AND until>?", (nick.lower(), time.time())).fetchone()
+        if muted and not _is_admin(nick):
+            conn.close()
+            return jsonify({"error": "Vous êtes mute."}), 403
+        kind = str(payload.get("type", "text"))
+        if kind not in {"text", "image", "video", "voice", "file"}:
+            conn.close()
+            return jsonify({"error": "Type de message invalide."}), 400
+        text = str(payload.get("text", ""))[:2000]
+        filename = ""
+        mime = str(payload.get("mime", ""))[:120]
+        if kind != "text":
+            try:
+                filename = _save_attachment(payload, kind)
+            except (ValueError, OSError) as exc:
+                conn.close()
+                return jsonify({"error": str(exc)}), 400
+        channel = str(payload.get("channel", "général"))[:40] or "général"
+        dm_to = str(payload.get("dm_to", ""))[:40]
+        reply_to = int(payload.get("reply_to", 0) or 0)
+        conn.execute(
+            """INSERT INTO messages(nick,type,text,file,mime,channel,dm_to,reply_to,created_at)
+               VALUES(?,?,?,?,?,?,?,?,?)""",
+            (nick, kind, text, filename, mime, channel, dm_to, reply_to, time.time()),
+        )
+        conn.execute(
+            "INSERT INTO presence(nick,last_seen) VALUES(?,?) "
+            "ON CONFLICT(nick) DO UPDATE SET last_seen=excluded.last_seen",
+            (nick, time.time()),
+        )
+        conn.commit()
+        message_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+        conn.close()
+        return jsonify({"ok": True, "id": message_id}), 201
+
+    @app.get("/uploads/<path:filename>")
+    def uploads(filename: str):
+        return send_from_directory(UPLOAD_DIR, filename)
+
+    # -------------------------------------------------------- admin
+    @app.post("/api/online/admin/<action>")
+    def admin_action(action: str):
+        payload = request.get_json(silent=True) or {}
+        admin = str(payload.get("admin", "")).strip()[:40]
+        target = str(payload.get("target", "")).strip()[:40]
+        # Chaque action exige un grade minimal : 0 membre, 1-4 chefs, 5 admin.
+        required = {
+            "mute": 2, "unmute": 2, "archive": 3,
+            "ban": 4, "unban": 4, "kick": 4,
+            "promote": 5, "demote": 5,
+        }.get(action, 5)
+        if _role_level(admin) < required:
+            return jsonify({"error": f"Grade {required} minimum requis pour « {action} »."}), 403
+        conn = _db()
+        low = target.lower()
+        if action == "mute":
+            minutes = max(1, min(1440, int(payload.get("minutes", 60))))
+            conn.execute("INSERT INTO mutes(nick,until) VALUES(?,?) ON CONFLICT(nick) DO UPDATE SET until=excluded.until",
+                         (low, time.time() + minutes * 60))
+            result = {"ok": True, "action": "mute", "target": target, "minutes": minutes}
+        elif action == "unmute":
+            conn.execute("DELETE FROM mutes WHERE nick=?", (low,))
+            result = {"ok": True, "action": "unmute", "target": target}
+        elif action == "ban":
+            conn.execute("INSERT OR REPLACE INTO bans(nick,created_at) VALUES(?,?)", (low, time.time()))
+            result = {"ok": True, "action": "ban", "target": target}
+        elif action == "unban":
+            conn.execute("DELETE FROM bans WHERE nick=?", (low,))
+            result = {"ok": True, "action": "unban", "target": target}
+        elif action == "promote":
+            names = _admins()
+            if target not in names:
+                names.append(target)
+            _save_admins(names)
+            result = {"ok": True, "action": "promote", "target": target}
+        elif action == "demote":
+            names = [a for a in _admins() if a.lower() != low]
+            _save_admins(names)
+            result = {"ok": True, "action": "demote", "target": target}
+        else:
+            conn.close()
+            return jsonify({"error": "Action inconnue."}), 400
+        conn.commit()
+        conn.close()
+        return jsonify(result)
+
+    # ---------------------------------------- MASTER CLASS : fonctions avancées
+    @app.get("/api/online/channels")
+    def channels():
+        return jsonify([
+            {"id": "général", "label": "#général"},
+            {"id": "partage-decks", "label": "#partage-decks"},
+            {"id": "tournois-gratuits", "label": "#tournois-gratuits"},
+            {"id": "aide-bot", "label": "#aide-bot"},
+            {"id": "enregistrés", "label": "Messages enregistrés (cloud privé)"},
+        ])
+
+    @app.get("/api/online/archive")
+    def archive():
+        channel = str(request.args.get("channel", "")).strip()
+        before = int(request.args.get("before", 0) or 0)
+        conn = _db()
+        query = "SELECT * FROM messages WHERE is_archived=1"
+        params: list[Any] = []
+        if channel:
+            query += " AND channel=?"
+            params.append(channel)
+        if before:
+            query += " AND id<?"
+            params.append(before)
+        query += " ORDER BY id DESC LIMIT 50"
+        rows = conn.execute(query, params).fetchall()
+        conn.close()
+        return jsonify([{
+            "id": r["id"], "nick": r["nick"], "type": r["type"], "text": r["text"],
+            "file": r["file"], "channel": r["channel"], "created_at": r["created_at"]
+        } for r in rows])
+
+    @app.post("/api/online/pin")
+    def pin_message():
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("admin", "")).strip()
+        if _role_level(nick) < 2:
+            return jsonify({"error": "Chef II requis pour épingler."}), 403
+        conn = _db()
+        conn.execute("UPDATE messages SET pinned=1 WHERE id=?", (int(payload.get("id", 0)),))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True})
+
+    @app.post("/api/roles/promote")
+    def promote_role():
+        payload = request.get_json(silent=True) or {}
+        if not _is_admin(str(payload.get("admin", ""))):
+            return jsonify({"error": "Administrateur requis."}), 403
+        target = str(payload.get("target", "")).strip().lower()
+        level = max(0, min(4, int(payload.get("level", 1))))
+        conn = _db()
+        conn.execute("INSERT INTO roles(nick,level) VALUES(?,?) ON CONFLICT(nick) DO UPDATE SET level=excluded.level",
+                     (target, level))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "target": target, "level": level})
+
+    # ------------------------------------- Finder mondial (Tournoi Finder)
+    @app.get("/api/tournaments/finder")
+    def tournaments_finder():
+        error = _check_admin(str(request.args.get("admin", "")))
+        if error:
+            return jsonify({"error": error}), 403
+        now = time.time()
+        if now - _FINDER_CACHE["at"] < 120 and _FINDER_CACHE["items"]:
+            return jsonify({
+                "items": _FINDER_CACHE["items"],
+                "count": len(_FINDER_CACHE["items"]),
+                "updatedAt": _FINDER_CACHE["at"],
+                "cached": True,
+            })
+        import requests
+
+        queries = [
+            "a", "e", "i", "o", "u", "s", "t", "r", "n", "l", "c", "m",
+            "clash", "royale", "royal", "arena", "cup", "war", "open", "free",
+            "master", "legend", "family", "best",
+        ]
+        found: dict[str, dict[str, Any]] = {}
+        for name in queries:
+            try:
+                response = requests.get(
+                    f"{settings.base_url}/tournaments",
+                    params={"name": name, "limit": 20},
+                    headers={"Authorization": f"Bearer {settings.api_token}"},
+                    timeout=15,
+                )
+                if response.status_code != 200:
+                    continue
+                for tournament in response.json().get("items", []):
+                    if tournament.get("type") != "open":
+                        continue
+                    if tournament.get("status") not in {"inPreparation", "inProgress"}:
+                        continue
+                    if tournament.get("capacity", 0) >= tournament.get("maxCapacity", 0):
+                        continue
+                    found[tournament["tag"]] = tournament
+            except Exception:
+                continue
+        items = sorted(
+            found.values(),
+            key=lambda t: (t.get("maxCapacity", 0) - t.get("capacity", 0), t.get("createdTime", "")),
+            reverse=True,
+        )[:30]
+        _FINDER_CACHE["at"] = now
+        _FINDER_CACHE["items"] = items
+        return jsonify({"items": items, "count": len(items), "updatedAt": now, "cached": False})
+
+    # ------------------------------------------------------ Tournois gratuits
+    @app.get("/api/tournaments")
+    def list_tournaments():
+        mode = str(request.args.get("mode", "")).strip()
+        conn = _db()
+        query = "SELECT * FROM tournaments"
+        params: list[Any] = []
+        if mode and mode != "all":
+            query += " WHERE mode=?"
+            params.append(mode)
+        query += " ORDER BY pinned DESC, created_at DESC LIMIT 50"
+        rows = conn.execute(query, params).fetchall()
+        conn.close()
+        return jsonify([dict(r) for r in rows])
+
+    @app.post("/api/tournaments")
+    def create_tournament():
+        payload = request.get_json(silent=True) or {}
+        author = str(payload.get("author", "")).strip()[:40]
+        tag = str(payload.get("tag", "")).strip()[:20]
+        title = str(payload.get("title", "")).strip()[:80]
+        if not author or not tag or not title:
+            return jsonify({"error": "Titre, tag et auteur requis."}), 400
+        conn = _db()
+        conn.execute(
+            """INSERT INTO tournaments(title,tag,password,capacity,starts_at,rules,author,mode,is_free,created_at)
+               VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            (title, tag, str(payload.get("password", ""))[:60],
+             int(payload.get("capacity", 50) or 50), str(payload.get("starts_at", ""))[:40],
+             str(payload.get("rules", ""))[:500], author,
+             "2v2" if str(payload.get("mode", "1v1")) == "2v2" else "1v1",
+             1 if not payload.get("password") else 0, time.time()),
+        )
+        conn.commit()
+        new_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+        conn.close()
+        return jsonify({"ok": True, "id": new_id}), 201
+
+    @app.post("/api/tournaments/<int:tid>/pin")
+    def pin_tournament(tid: int):
+        payload = request.get_json(silent=True) or {}
+        if _role_level(str(payload.get("admin", ""))) < 3:
+            return jsonify({"error": "Chef III requis."}), 403
+        conn = _db()
+        conn.execute("UPDATE tournaments SET pinned=1 WHERE id=?", (tid,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True})
+
+    @app.post("/api/tournaments/<int:tid>/join")
+    def join_tournament(tid: int):
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()[:40]
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        conn = _db()
+        row = conn.execute("SELECT tag,participants,password FROM tournaments WHERE id=?", (tid,)).fetchone()
+        if not row:
+            conn.close()
+            return jsonify({"error": "Tournoi introuvable."}), 404
+        participants = [p for p in row["participants"].split(",") if p]
+        if nick.lower() not in {p.lower() for p in participants}:
+            participants.append(nick)
+        conn.execute("UPDATE tournaments SET participants=? WHERE id=?", (",".join(participants), tid))
+        conn.commit()
+        conn.close()
+        # On ne renvoie QUE le tag court : aucun texte long, aucun lien.
+        return jsonify({"tag": row["tag"], "joined": True, "passwordRequired": bool(row["password"])})
+
+    @app.post("/api/tournaments/<int:tid>/result")
+    def tournament_result(tid: int):
+        payload = request.get_json(silent=True) or {}
+        if _role_level(str(payload.get("admin", ""))) < 2:
+            return jsonify({"error": "Chef II requis pour valider un résultat."}), 403
+        winner = str(payload.get("winner", "")).strip()[:40]
+        conn = _db()
+        conn.execute("UPDATE tournaments SET winner=? WHERE id=?", (winner, tid))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "winner": winner})
+
+    @app.post("/api/tournaments/sync")
+    def sync_battle():
+        """Détecte les nouveaux combats d'un tag via le battlelog officiel.
+
+        L'API Supercell ne pousse pas d'événements en direct : on compare la date
+        du dernier combat connu. Le résultat est déduit des couronnes.
+        """
+        payload = request.get_json(silent=True) or {}
+        tag = str(payload.get("tag", "")).strip()
+        if not tag:
+            return jsonify({"error": "Tag requis."}), 400
+        normalized = tag if tag.startswith("#") else "#" + tag
+        try:
+            import requests
+            from urllib.parse import quote
+
+            response = requests.get(
+                f"{settings.base_url}/players/{quote(normalized, safe='')}/battlelog",
+                headers={"Authorization": f"Bearer {settings.api_token}"}, timeout=15,
+            )
+            data = response.json()
+            battles = data.get("items", data) if isinstance(data, dict) else data
+        except Exception as exc:
+            return jsonify({"error": str(exc)}), 502
+        if not isinstance(battles, list) or not battles:
+            return jsonify({"newBattles": []})
+        conn = _db()
+        row = conn.execute("SELECT last_time FROM battle_sync WHERE tag=?", (normalized,)).fetchone()
+        previous = row["last_time"] if row else ""
+        latest = str(battles[0].get("battleTime", ""))
+        conn.execute(
+            "INSERT INTO battle_sync(tag,last_time) VALUES(?,?) ON CONFLICT(tag) DO UPDATE SET last_time=excluded.last_time",
+            (normalized, latest),
+        )
+        conn.commit()
+        conn.close()
+        fresh = []
+        for battle in battles:
+            btime = str(battle.get("battleTime", ""))
+            if previous and btime <= previous:
+                break
+            team = (battle.get("team") or [{}])[0]
+            foe = (battle.get("opponent") or [{}])[0]
+            own, against = int(team.get("crowns", 0) or 0), int(foe.get("crowns", 0) or 0)
+            mode = str((battle.get("gameMode") or {}).get("name", ""))
+            fresh.append({
+                "time": btime,
+                "mode": "2v2" if "2v2" in mode.lower() or "2x2" in mode.lower() else "1v1",
+                "result": "win" if own > against else "loss" if own < against else "draw",
+                "crowns": f"{own}-{against}",
+            })
+        return jsonify({"newBattles": fresh[:10], "lastTime": latest})
+
+    @app.get("/api/tournaments/lookup/<path:tag>")
+    def lookup_tournament(tag: str):
+        try:
+            import requests
+            response = requests.get(
+                f"{settings.base_url}/tournaments/{tag}",
+                headers={"Authorization": f"Bearer {settings.api_token}"}, timeout=15,
+            )
+            return jsonify(response.json()), response.status_code
+        except Exception as exc:
+            return jsonify({"error": str(exc)}), 502
+
+    # -------------------------------------------- Deep link & QR code (§2)
+    @app.post("/api/deck/deeplink")
+    def deck_deeplink():
+        payload = request.get_json(silent=True) or {}
+        ids = [str(x) for x in (payload.get("cards") or [])][:8]
+        if not ids:
+            return jsonify({"error": "Liste de cartes vide."}), 400
+        url = "https://link.clashroyale.com/deck/fr?deck=" + ";".join(ids)
+        return jsonify({"url": url})
+
+    @app.get("/api/deck/qr")
+    def deck_qr():
+        import io
+        import qrcode
+
+        url = str(request.args.get("url", ""))
+        if not url:
+            return jsonify({"error": "URL manquante."}), 400
+        image = qrcode.make(url)
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        return Response(buffer.getvalue(), mimetype="image/png")
+
+    # -------------------------------------- Bot « THE BLACK BEAST GUIDE »
+    @app.get("/api/bot/manual")
+    def bot_manual():
+        return jsonify([
+            {"id": 1, "title": "Lier son tag et lire ses stats",
+             "text": "Onglet Analyse : saisissez #TAG puis Analyser. Le mode démo utilise votre snapshot ; le mode en ligne interroge l'API officielle."},
+            {"id": 2, "title": "Générer un deck et l'ouvrir dans Clash Royale",
+             "text": "Onglet Decks : choisissez vos cartes par icône, générez, puis utilisez « Ouvrir dans Clash Royale » (lien + QR code)."},
+            {"id": 3, "title": "Créer ou rejoindre un tournoi gratuit",
+             "text": "Onglet Tournois : filtrez les tournois gratuits, copiez le tag et collez-le dans l'onglet Tournois de Clash Royale."},
+            {"id": 4, "title": "Messagerie : vocaux, fichiers, archives",
+             "text": "Onglet En ligne : salons, messages privés, messages enregistrés, photos, vidéos, fichiers et notes vocales. Les anciens messages partent aux archives sans suppression."},
+            {"id": 5, "title": "Comprendre les grades",
+             "text": "Membre (0), Chef I à IV (1-4), Administrateur (5). Seul l'administrateur modifie le code, les paramètres et les rôles."},
+        ])
+
+    @app.post("/api/bot/command")
+    def bot_command():
+        payload = request.get_json(silent=True) or {}
+        command = str(payload.get("command", "")).strip().lower()
+        nick = str(payload.get("nick", "")).strip()
+        if command in {"/aide", "/manuel"}:
+            return jsonify({"reply": "Manuel disponible : GET /api/bot/manual (5 chapitres). Commandes : /deck #TAG, /coffres #TAG, /tournois, /regles."})
+        if command == "/regles":
+            return jsonify({"reply": "Respectez les membres, pas de spam, pas d'insultes. Les Chefs modèrent, l'Administrateur décide."})
+        if command == "/tournois":
+            conn = _db()
+            count = conn.execute("SELECT COUNT(*) FROM tournaments").fetchone()[0]
+            conn.close()
+            return jsonify({"reply": f"{count} tournoi(s) communautaire(s) disponible(s) dans l'onglet Tournois."})
+        if command.startswith("/deck"):
+            return jsonify({"reply": f"Analyse demandée pour {command.split()[-1] if len(command.split()) > 1 else '#TAG'} — utilisez l'onglet Analyse ou Decks."})
+        if command.startswith("/coffres"):
+            return jsonify({"reply": "Le cycle de coffres n'est pas exposé par l'API officielle ; consultez-le directement dans Clash Royale."})
+        return jsonify({"reply": f"Bonjour {nick or 'Commander'} ! Tapez /aide pour voir le manuel."})
+
+    # ------------------------------- ARÈNES : tournois 1v1 / 2v2 (membres)
+    @app.get("/api/brackets")
+    def list_brackets():
+        conn = _db()
+        rows = conn.execute(
+            "SELECT b.*, (SELECT COUNT(*) FROM bracket_entries e WHERE e.bracket_id=b.id) AS players "
+            "FROM brackets b ORDER BY b.created_at DESC LIMIT 30"
+        ).fetchall()
+        conn.close()
+        return jsonify([dict(r) for r in rows])
+
+    @app.post("/api/brackets")
+    def create_bracket():
+        payload = request.get_json(silent=True) or {}
+        title = str(payload.get("title", "")).strip()[:80]
+        creator = str(payload.get("nick", "")).strip()[:40]
+        mode = "2v2" if payload.get("mode") == "2v2" else "1v1"
+        if not title or not creator:
+            return jsonify({"error": "Titre et pseudo requis."}), 400
+        conn = _db()
+        conn.execute(
+            "INSERT INTO brackets(title,mode,creator,created_at) VALUES(?,?,?,?)",
+            (title, mode, creator, time.time()),
+        )
+        new_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+        conn.execute(
+            "INSERT INTO bracket_entries(bracket_id,nick,partner,slot) VALUES(?,?,?,?)",
+            (new_id, creator, str(payload.get("partner", ""))[:40], 1),
+        )
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "id": new_id}), 201
+
+    @app.post("/api/brackets/<int:bid>/join")
+    def join_bracket(bid: int):
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()[:40]
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        conn = _db()
+        bracket = conn.execute("SELECT mode, creator FROM brackets WHERE id=?", (bid,)).fetchone()
+        if not bracket:
+            conn.close()
+            return jsonify({"error": "Tournoi introuvable."}), 404
+        existing = conn.execute(
+            "SELECT 1 FROM bracket_entries WHERE bracket_id=? AND lower(nick)=lower(?)", (bid, nick)
+        ).fetchone()
+        if existing:
+            creator = str(bracket["creator"] or "")
+            msg = ("Vous avez créé cette arène : vous êtes déjà inscrit à la place 1."
+                   if nick.lower() == creator.lower()
+                   else "Vous êtes déjà inscrit dans cette arène.")
+            conn.close()
+            return jsonify({"error": msg}), 400
+        count = conn.execute(
+            "SELECT COUNT(*) FROM bracket_entries WHERE bracket_id=?", (bid,)
+        ).fetchone()[0]
+        if count >= 8:
+            conn.close()
+            return jsonify({"error": "Tournoi complet (8 places)."}), 400
+        conn.execute(
+            "INSERT INTO bracket_entries(bracket_id,nick,partner,slot) VALUES(?,?,?,?)",
+            (bid, nick, str(payload.get("partner", ""))[:40], count + 1),
+        )
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "slot": count + 1, "mode": bracket["mode"]})
+
+    @app.get("/api/brackets/<int:bid>")
+    def get_bracket(bid: int):
+        conn = _db()
+        bracket = conn.execute("SELECT * FROM brackets WHERE id=?", (bid,)).fetchone()
+        if not bracket:
+            conn.close()
+            return jsonify({"error": "Tournoi introuvable."}), 404
+        entries = [dict(r) for r in conn.execute(
+            "SELECT nick,partner,slot FROM bracket_entries WHERE bracket_id=? ORDER BY slot", (bid,)
+        ).fetchall()]
+        results = [dict(r) for r in conn.execute(
+            "SELECT round,match_index,winner FROM bracket_results WHERE bracket_id=?", (bid,)
+        ).fetchall()]
+        conn.close()
+        return jsonify({**dict(bracket), "entries": entries, "results": results})
+
+    @app.post("/api/brackets/<int:bid>/result")
+    def bracket_result(bid: int):
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()
+        if _role_level(nick) < 2:
+            return jsonify({"error": "Chef II requis pour valider un résultat."}), 403
+        round_name = str(payload.get("round", ""))[:20]
+        match_index = int(payload.get("match_index", 0))
+        winner = str(payload.get("winner", "")).strip()[:40]
+        if not round_name or not winner:
+            return jsonify({"error": "Tour et gagnant requis."}), 400
+        conn = _db()
+        conn.execute(
+            """INSERT INTO bracket_results(bracket_id,round,match_index,winner,created_at)
+               VALUES(?,?,?,?,?)""",
+            (bid, round_name, match_index, winner, time.time()),
+        )
+        if round_name == "finale":
+            conn.execute("UPDATE brackets SET winner=?, status='finished' WHERE id=?", (winner, bid))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "winner": winner, "applause": round_name == "finale"})
+
+    # -------------------------------- CONSOLE ADMINISTRATEUR (séparée)
+    @app.get("/api/admin/settings")
+    def admin_get_settings():
+        error = _check_admin(str(request.args.get("admin", "")))
+        if error:
+            return jsonify({"error": error}), 403
+        return jsonify(_admin_settings())
+
+    @app.post("/api/admin/settings")
+    def admin_set_settings():
+        payload = request.get_json(silent=True) or {}
+        error = _check_admin(str(payload.get("admin", "")))
+        if error:
+            return jsonify({"error": error}), 403
+        settings = _admin_settings()
+        for key in DEFAULT_ADMIN_SETTINGS:
+            if key in payload:
+                settings[key] = str(payload[key])[:200]
+        DATA_DIR.mkdir(exist_ok=True)
+        ADMIN_SETTINGS_PATH.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+        return jsonify({"ok": True, **settings})
+
+    @app.get("/api/admin/overview")
+    def admin_overview():
+        error = _check_admin(str(request.args.get("admin", "")))
+        if error:
+            return jsonify({"error": error}), 403
+        conn = _db()
+        members = conn.execute("SELECT COUNT(*) FROM presence").fetchone()[0]
+        online = conn.execute("SELECT COUNT(*) FROM presence WHERE last_seen>?", (time.time() - 30,)).fetchone()[0]
+        messages = conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
+        archived = conn.execute("SELECT COUNT(*) FROM messages WHERE is_archived=1").fetchone()[0]
+        tournaments = conn.execute("SELECT COUNT(*) FROM tournaments").fetchone()[0]
+        bans = conn.execute("SELECT COUNT(*) FROM bans").fetchone()[0]
+        mutes = conn.execute("SELECT COUNT(*) FROM mutes WHERE until>?", (time.time(),)).fetchone()[0]
+        conn.close()
+        return jsonify({
+            "members": members, "online": online, "messages": messages,
+            "archived": archived, "tournaments": tournaments,
+            "bans": bans, "mutes": mutes,
+            "maintenance": _maintenance(),
+            "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
+            "serverTime": time.time(),
+            "version": "1.1.0",
+        })
+
+    @app.get("/api/admin/members")
+    def admin_members():
+        error = _check_admin(str(request.args.get("admin", "")))
+        if error:
+            return jsonify({"error": error}), 403
+        conn = _db()
+        now = time.time()
+        rows = conn.execute("SELECT nick,last_seen FROM presence ORDER BY last_seen DESC LIMIT 100").fetchall()
+        result = []
+        for row in rows:
+            low = row["nick"].lower()
+            result.append({
+                "nick": row["nick"], "level": _role_level(row["nick"]),
+                "online": (now - row["last_seen"]) < 30,
+                "secondsAgo": int(now - row["last_seen"]),
+                "muted": bool(conn.execute("SELECT 1 FROM mutes WHERE nick=? AND until>?", (low, now)).fetchone()),
+                "banned": bool(conn.execute("SELECT 1 FROM bans WHERE nick=?", (low,)).fetchone()),
+            })
+        conn.close()
+        return jsonify(result)
+
+    @app.get("/api/admin/messages")
+    def admin_messages():
+        error = _check_admin(str(request.args.get("admin", "")))
+        if error:
+            return jsonify({"error": error}), 403
+        limit = max(1, min(200, int(request.args.get("limit", 80))))
+        conn = _db()
+        rows = conn.execute(
+            "SELECT id,nick,type,text,file,channel,pinned,is_archived,created_at "
+            "FROM messages ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+        conn.close()
+        return jsonify([dict(r) for r in rows])
+
+    @app.post("/api/admin/messages/<int:mid>/archive")
+    def admin_archive_message(mid: int):
+        payload = request.get_json(silent=True) or {}
+        error = _check_admin(str(payload.get("admin", "")))
+        if error:
+            return jsonify({"error": error}), 403
+        conn = _db()
+        conn.execute("UPDATE messages SET is_archived=1 WHERE id=?", (mid,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "archived": mid})
+
+    @app.delete("/api/admin/messages/<int:mid>")
+    def admin_delete_message(mid: int):
+        payload = request.get_json(silent=True) or {}
+        error = _check_admin(str(payload.get("admin", "")))
+        if error:
+            return jsonify({"error": error}), 403
+        conn = _db()
+        conn.execute("DELETE FROM messages WHERE id=?", (mid,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "deleted": mid})
+
+    @app.post("/api/admin/messages/<int:mid>/unpin")
+    def admin_unpin_message(mid: int):
+        payload = request.get_json(silent=True) or {}
+        error = _check_admin(str(payload.get("admin", "")))
+        if error:
+            return jsonify({"error": error}), 403
+        conn = _db()
+        conn.execute("UPDATE messages SET pinned=0 WHERE id=?", (mid,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True})
+
+    @app.delete("/api/admin/tournaments/<int:tid>")
+    def admin_delete_tournament(tid: int):
+        admin = str(request.args.get("admin", ""))
+        error = _check_admin(admin)
+        if error:
+            return jsonify({"error": error}), 403
+        conn = _db()
+        conn.execute("DELETE FROM tournaments WHERE id=?", (tid,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "deleted": tid})
+
+    @app.post("/api/admin/kick")
+    def admin_kick():
+        payload = request.get_json(silent=True) or {}
+        error = _check_admin(str(payload.get("admin", "")))
+        if error:
+            return jsonify({"error": error}), 403
+        nick = str(payload.get("nick", "")).strip().lower()
+        conn = _db()
+        conn.execute("DELETE FROM presence WHERE lower(nick)=?", (nick,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "kicked": nick})
+
+    @app.post("/api/admin/finder/refresh")
+    def admin_finder_refresh():
+        payload = request.get_json(silent=True) or {}
+        error = _check_admin(str(payload.get("admin", "")))
+        if error:
+            return jsonify({"error": error}), 403
+        _FINDER_CACHE["at"] = 0.0
+        _FINDER_CACHE["items"] = []
+        return jsonify({"ok": True})
+
+    @app.get("/admin/")
+    @app.get("/admin/<path:filename>")
+    def admin_console(filename: str = "index.html"):
+        return send_from_directory(ROOT / "mobile" / "www" / "admin", filename or "index.html")
+
+    @app.get("/mobile/")
+    @app.get("/mobile/<path:filename>")
+    def mobile(filename: str = "index.html"):
+        return send_from_directory(ROOT / "mobile" / "www", filename or "index.html")
+
+    return app
+
+
+if __name__ == "__main__":
+    create_online_app().run(host="0.0.0.0", port=5001)
