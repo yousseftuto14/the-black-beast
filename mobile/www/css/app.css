@@ -349,6 +349,7 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
 .dot.online { background: var(--green); color: var(--green); }
 .dot.offline { background: #9db4c8; }
 .version { font-size: 10px; color: var(--gold-2); border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); border-radius: 99px; padding: 3px 8px; }
+.live-clock { font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--gold); border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); border-radius: 99px; padding: 3px 6px; }
 .refresh-button { border: 1px solid var(--gold-dark); background: rgba(255,255,255,.7); color: var(--gold); border-radius: 99px; padding: 3px 8px; font-size: 12px; cursor: pointer; line-height: 1; }
 .refresh-button.spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -591,10 +592,16 @@ select option { background: #ffffff; color: var(--text); }
 .deck-section { font-size: 10px; letter-spacing: 1.5px; color: var(--gold-2); font-weight: 800; margin: 12px 0 5px; }
 
 /* ---------- Constructeur de deck ---------- */
-.deck-builder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0 10px; }
+.deck-builder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0 10px; position: sticky; top: 4px; z-index: 6; padding: 7px; border-radius: 13px; background: rgba(247,251,255,.97); border: 1px solid rgba(169,118,5,.45); box-shadow: 0 5px 14px rgba(18,42,68,.12); }
+.radar-wrap { display: grid; place-items: center; padding: 4px 0 8px; }
+.profile-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.profile-list span { font-size: 9px; font-weight: 700; padding: 3px 7px; border-radius: 99px; }
+.profile-list .good { background: #e6f7ec; color: #0d6b37; }
+.profile-list .bad { background: #fdeaea; color: var(--warn); }
 .deck-cell { position: relative; aspect-ratio: 1 / 1; border-radius: 11px; border: 2px solid var(--gold-2); background: linear-gradient(160deg, #fffdf5, #fff3d4); box-shadow: 0 3px 10px rgba(169,118,5,.14); cursor: pointer; overflow: hidden; }
 .deck-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .deck-cell .cell-num { position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: #fff; font-size: 8px; font-weight: 800; }
+.deck-cell .cell-level { position: absolute; top: 3px; right: 3px; min-width: 15px; height: 15px; padding: 0 2px; display: grid; place-items: center; border-radius: 5px; background: rgba(43,26,0,.78); color: #ffe6a0; font-size: 8px; font-weight: 800; }
 .deck-cell .cell-code { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 2px; background: rgba(43,26,0,.72); color: #ffe6a0; font-size: 7px; font-weight: 800; text-align: center; letter-spacing: .2px; }
 .deck-cell.empty { border-style: dashed; border-color: rgba(169,118,5,.45); background: rgba(255,255,255,.45); display: grid; place-items: center; color: rgba(169,118,5,.55); font: 800 12px Georgia,serif; cursor: default; }
 .deck-analysis { margin-top: 6px; }

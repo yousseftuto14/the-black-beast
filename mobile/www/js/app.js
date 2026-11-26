@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '1.8.2', maintenance: false,
+      version: '1.8.3', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -173,6 +173,15 @@
     startPolling();
     checkMaintenance();
     setInterval(checkMaintenance, 10000);
+    const tickClock = () => {
+      const el = $('#live-clock');
+      if (!el) return;
+      const d = new Date();
+      el.textContent = d.toLocaleTimeString('fr-FR', { hour12: false });
+      el.title = d.toLocaleDateString('fr-FR') + ' — ' + el.textContent;
+    };
+    tickClock();
+    setInterval(tickClock, 1000);
     // Mise à jour automatique de l'APK : si une nouvelle version est publiée,
     // l'application se recharge toute seule sans réinstallation.
     setInterval(async () => {
@@ -603,6 +612,30 @@
     };
   }
 
+  function radarSvg(values, labels) {
+    const cx = 70, cy = 64, R = 44, n = values.length;
+    const pt = (i, r) => {
+      const a = (-90 + i * 360 / n) * Math.PI / 180;
+      return [(cx + Math.cos(a) * r).toFixed(1), (cy + Math.sin(a) * r).toFixed(1)];
+    };
+    const rings = [0.34, 0.67, 1].map(k =>
+      `<polygon points="${values.map((_, i) => pt(i, R * k).join(',')).join(' ')}" fill="none" stroke="rgba(169,118,5,.28)" stroke-width="1"/>`).join('');
+    const axes = values.map((_, i) => {
+      const p = pt(i, R);
+      return `<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="rgba(169,118,5,.22)" stroke-width="1"/>`;
+    }).join('');
+    const shape = `<polygon points="${values.map((v, i) => pt(i, R * Math.max(0.06, v / 100)).join(',')).join(' ')}" fill="rgba(217,169,60,.30)" stroke="#a97605" stroke-width="2"/>`;
+    const dots = values.map((v, i) => {
+      const p = pt(i, R * Math.max(0.06, v / 100));
+      return `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#a97605"/>`;
+    }).join('');
+    const texts = labels.map((l, i) => {
+      const p = pt(i, R + 15);
+      return `<text x="${p[0]}" y="${p[1]}" font-size="8" fill="#5c7a99" text-anchor="middle">${esc(l)}</text>`;
+    }).join('');
+    return `<svg viewBox="0 0 140 130" style="width:100%;max-width:190px;display:block;margin:0 auto">${rings}${axes}${shape}${dots}${texts}</svg>`;
+  }
+
   function renderDeckBuilder() {
     const box = $('#deck-builder'), out = $('#deck-analysis');
     if (!box || !out) return;
@@ -613,6 +646,7 @@
       <div class="deck-cell" data-k="${esc(c.k)}" title="${esc(c.label)} — ${esc(c.code)} — cliquer pour retirer">
         <img src="assets/cards/${c.k}.png" alt="${esc(c.label)}" onerror="this.style.display='none'">
         <span class="cell-num">${i + 1}</span>
+        <span class="cell-level">${cardMeta(c.k).level || 16}</span>
         <span class="cell-code">${esc(c.code)}</span>
       </div>` : `<div class="deck-cell empty" title="Case ${i + 1} vide"><span>${i + 1}</span></div>`).join('');
 
@@ -672,14 +706,40 @@
             : 'Coût moyen bas : ajoutez une carte lourde pour conclure vos attaques.';
     advice.push(curveNote);
 
+    const atk = Math.round(attack / cards.length * 100);
+    const def = Math.round(defense / cards.length * 100);
+    const cyc = Math.max(0, Math.min(100, Math.round((5 - avg) / 4 * 100)));
+    const airPct = Math.round(cards.filter(c => c.roles.indexOf('air_defense') >= 0).length / cards.length * 100);
+    const synPct = Math.min(100, Math.round(pairs.length / Math.max(1, cards.length * (cards.length - 1) / 2) * 220));
+    const radar = radarSvg([atk, def, cyc, airPct, synPct], ['Attaque', 'Défense', 'Cycle', 'Anti-air', 'Synergie']);
+    const forces = [], faiblesses = [];
+    if (roles.has('win_condition')) forces.push('Objectif clair'); else faiblesses.push('Pas de win condition');
+    if (roles.has('spell')) forces.push('Sort disponible'); else faiblesses.push('Aucun sort');
+    if (roles.has('air_defense')) forces.push('Anti-air couvert'); else faiblesses.push('Anti-air absent');
+    if (pairs.length) forces.push(`${pairs.length} synergie(s)`);
+    if (avg <= 3.6) forces.push('Cycle fluide'); else faiblesses.push('Coût moyen élevé');
+    const usage = cards.map(c => {
+      const main = c.roles[0] || 'support';
+      const when = main === 'win_condition' ? 'jouez pour prendre la tour'
+        : main === 'defense' || main === 'building' ? 'gardez pour défendre'
+        : main === 'spell' ? 'utilisez pour dégager les défenseurs'
+        : main === 'air_defense' ? 'gardez contre les troupes aériennes'
+        : 'jouez en soutien';
+      const lvl = cardMeta(c.k).level || 16;
+      return `<div class="advice"><i>🃏</i><b>${esc(c.label)}</b> · niv ${lvl}/16 — ${esc(when)} (${esc(c.code)})</div>`;
+    }).join('');
+
     out.innerHTML = `
       <div class="deck-score"><span class="ds-grade grade-${grade}">${grade}</span>
         <div><b>Équilibre ${score >= 72 ? 'excellent' : score >= 58 ? 'bon' : 'à renforcer'} — ${score}/100</b><br>
         <small>${cards.length} cartes · ${avg.toFixed(2)} élixir en moyenne · ${attack} attaque / ${defense} défense</small></div></div>
+      <div class="section-title">PROFIL DU DECK</div><div class="radar-wrap">${radar}</div>
+      <div class="profile-list">${forces.map(f => `<span class="good">✓ ${esc(f)}</span>`).join('')}${faiblesses.map(f => `<span class="bad">! ${esc(f)}</span>`).join('')}</div>
       <div class="section-title">SYNERGIES</div>${syn}
       <div class="section-title">COURBE D'ÉLIXIR</div><div class="deck-curve">${curve}</div>
       <div class="curve-legend"><span>${cheap} légères (1-2)</span><span>${mid} cœur (3-4)</span><span>${heavy} lourdes (5+)</span></div>
       <div class="curve-note">${esc(curveNote)}</div>
+      <div class="section-title">QUAND JOUER CHAQUE CARTE</div>${usage}
       <div class="section-title">POUR UN ÉQUILIBRE PARFAIT</div>
       ${advice.map(a => `<div class="advice"><i>✦</i>${esc(a)}</div>`).join('')}`;
   }

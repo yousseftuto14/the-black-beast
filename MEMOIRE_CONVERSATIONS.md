@@ -214,6 +214,15 @@ Ne jamais y stocker de secrets (token API, mot de passe, clé GitHub) : seulemen
 - `app.js` : navigation rapide depuis l'assistant + fermeture au clic hors panneau (le ✕ reste).
 - Règle 60 ajoutée à la MD.
 
+### Suite — profil de deck, horloge et synchronisation instantanée (même session)
+
+**Demandes** : statistiques, courbe, polygone forces/faiblesses, explications et quand jouer chaque carte ; cartes niveau 16 ; grille compacte de 8 cases sans défilement ; heure en temps réel ; toute modification doit être instantanée partout (APK, ligne, site, direct).
+**Actions**
+- `app.js` : `radarSvg()` (polygone 5 axes), forces/faiblesses, légende et explication de courbe, « Quand jouer chaque carte » avec niveau `/16`, badge de niveau dans chaque case, horloge `#live-clock` mise à jour chaque seconde.
+- `app.css` : grille collante, badges niveau, `.radar-wrap`, `.profile-list`, `.live-clock`.
+- Règles 61 et 62 ajoutées à la MD.
+- Push interrompu par l'utilisateur sur le commit `9a2309a`, repoussé ensuite avec succès.
+
 ### Suite — courbe d'élixir expliquée et optimisée (même session)
 
 **Demande** : expliquer et optimiser la courbe d'élixir lors de la création du deck ; consigner dans la MD.

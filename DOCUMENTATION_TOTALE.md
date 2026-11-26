@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 1.8.2 (build 52).**
+> **Version courante : 1.8.3 (build 53).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 
 ## ⚠️ PETITS DÉTAILS À TOUJOURS RESPECTER (mémoire du projet)
@@ -83,6 +83,10 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 59. **Option d'actualisation pour les membres** : un bouton **🔄** est visible dans l'en-tête pour tous les membres. Au clic, il vérifie immédiatement `/api/version` : si une nouvelle version ou un nouveau `noticeId` existe, il lance la barre de progression et le rechargement automatique ; sinon il rafraîchit la messagerie et la présence en direct et affiche « Tout est à jour ». Le bouton tourne pendant la vérification. Cela complète le contrôle automatique des 60 s et le contrôle au retour sur l'onglet (règle 48/56), pour que l'écran monte toujours en temps réel pendant une mise à jour.
 
 60. **Assistant flottant (petit robot) — utilité et fermeture naturelle** : le bouton 🤖 en bas à droite ouvre un panneau soigné qui explique clairement son utilité (« À propos — ce que je peux faire pour vous ») et propose quatre accès rapides : Analyser, Decks, Tournois, À propos, en plus des commandes texte. Le panneau se ferme en cliquant **n'importe où dans la page** (hors du panneau), sans être obligé de cliquer sur le ✕. Le bouton ✕ reste disponible. Graphisme soigné, cohérent avec la marque.
+
+61. **Mise à jour instantanée partout, à chaque modification** : dès que Youssef demande un changement, l'assistant le répercute dans le **même lot de travail** sur toutes les couches : source, `deploy_ready`, site local, site public Render, page « Travail en direct » et applications APK déjà installées (via incrément de `version` **et** `noticeId`, sans réinstallation). Aucune modification ne doit rester seulement locale. Vérifier immédiatement après le déploiement que `/api/version` local et public renvoient la même version et le même `noticeId`, que le tableau de bord affiche « Tout est synchronisé », et que les APK se rechargent seuls en moins de 60 s. Le bouton 🔄 et le contrôle au retour sur l'onglet offrent une actualisation immédiate supplémentaire.
+
+62. **Tableau de bord de deck et horloge temps réel** : la grille du deck comporte toujours **8 cases carrées compactes** visibles sans défilement (position collante, 4 × 2), chaque carte affichant son numéro, son code, son **niveau jusqu'à 16** et son image entière. Le panneau d'analyse ajoute un **profil en polygone** (Attaque, Défense, Cycle, Anti-air, Synergie), les **forces et faiblesses**, la courbe d'élixir expliquée et optimisée (légères/cœur/lourdes), des conseils sur **quand jouer chaque carte** et les statistiques d'équilibre. Une **horloge en temps réel** est affichée dans l'en-tête du site (`#live-clock`, HH:MM:SS, date au survol), actualisée chaque seconde.
 
 ## SOMMAIRE
 
