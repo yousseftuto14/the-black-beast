@@ -82,6 +82,10 @@ Avant chaque commande ou modification, consulter une source fiable (MDN, documen
 
 Toute action developpeur se propage au millimetre pres vers les APK externes installes via le lien public. Une suppression de message est journalisee puis annoncee a tous les clients ; le message retire ne doit jamais reapparaitre. Verifier la parite local / Render / APK (version, build, noticeId, hash du fichier servi) avant de clore. La production n utilise que des comptes officiels en ligne : aucun compte demo ou fictif par defaut, purge disponible si besoin. L avertissement de mise a jour comporte toujours un element cliquable Telecharger l application vers la page de telechargement en temps reel. Rappel permanent : temps reel fonctionnel, immobilisme, UTF-8 propre, verification web avant syntaxe, vocabulaire Clash Royale, anti-self-kick et antidote poison / medicament.
 
+## Version APK superieure et nommage distinct
+
+A chaque compilation, version, build et versionCode doivent etre strictement superieux au precedent (controle avant Gradle). Le binaire porte version et build dans son nom ; aucun fichier figure n est ecrase sans distinction. /download/app.apk est synchronise avec le dernier APK compile et verifie byte pour byte ; /mobile/install/ affiche la version en direct. Meme paquet et meme signature sont preserves. Un test simule une APK externe avec un ancien noticeId et verifie resynchronisation, suppression effective et lien de telechargement.
+
 ---
 
 Règle permanente — ne jamais la contourner, même pour une petite demande.

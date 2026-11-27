@@ -464,3 +464,47 @@ def test_demo_purge_removes_only_demo_accounts(tmp_path, monkeypatch):
     assert purged.status_code == 200 and purged.get_json()["removed"] == 1
     assert c.post("/api/member/login", json={"nick": "Officiel", "password": "Secret123"}).status_code == 200
     assert c.post("/api/member/login", json={"nick": "Fictif", "password": "Secret123"}).status_code in (401, 404)
+
+
+
+def test_external_apk_old_notice_id_resyncs_deletion_and_download(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    old_notice = "2026-11-27-v2.2.6-b91"
+
+    h = auth_headers(c, "OldApkUser")
+    sent = c.post("/api/online/message", json={
+        "nick": "OldApkUser", "type": "text", "text": "a retirer_old_notice"
+    }, headers=h)
+    assert sent.status_code == 201
+    mid = [m["id"] for m in c.get("/api/online/state?after=0").get_json()["messages"]
+           if m["text"] == "a retirer_old_notice"][-1]
+    removed = c.post("/api/online/admin/delete", json={"id": mid}, headers=headers)
+    assert removed.status_code == 200
+
+    version = c.get("/api/version").get_json()
+    assert version["version"] > "2.2.6"
+    assert version["noticeId"] != old_notice
+
+    state = c.get("/api/online/state?after=0").get_json()
+    assert all(m["id"] != mid for m in state["messages"])
+    assert mid in state["deletedIds"]
+
+    page = c.get("/mobile/install/")
+    assert page.status_code == 200
+    assert b"/download/app.apk" in page.data
+    assert b"/mobile/version.json" in page.data
+    assert c.get("/mobile/version.json").get_json()["version"] == version["version"]
+
+
+def test_apk_build_metadata_stays_behind_current_source(tmp_path, monkeypatch):
+    import json as _json
+    from pathlib import Path as _Path
+    root = _Path(__file__).resolve().parent.parent
+    current = _json.loads((root / "mobile" / "www" / "version.json").read_text(encoding="utf-8"))
+    last_path = root / "data" / "last_apk_build.json"
+    assert last_path.exists()
+    last = _json.loads(last_path.read_text(encoding="utf-8"))
+    assert int(last["build"]) <= int(current["build"])
+    assert str(last["version"]) <= str(current["version"])

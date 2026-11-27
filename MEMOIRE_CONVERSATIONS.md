@@ -893,3 +893,17 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications
 - 55 tests verts ; node --check et py_compile verts.
 - A recompiler : APK 2.2.6, puis verifier parite byte pour byte de /download/app.apk.
+
+---
+
+## 2026-11-27 — Version APK superieure, nommage distinct et parite externe (v2.2.7)
+
+### Actions
+- `scripts/build_apk.ps1` controle avant Gradle que version/build sont strictement superieux a `data/last_apk_build.json`, produit `ClashIntelligence-vX.Y.Z-bN.apk` (nom distinct), enregistre SHA-256/taille/horodatage apres succes.
+- Version publiee **2.2.7 (build 92, versionCode 83)**.
+- Test automatique ajoute : APK externe avec ancien `noticeId` v2.2.6-b91, suppression de message, verrou de la version superieure, du nouveau `noticeId`, de `deletedIds` et du lien de telechargement.
+- Regle 104 dans DOCUMENTATION_TOTALE.md et section dans REGLE_EXECUTION_PERMANENTE.md.
+
+### Verifications
+- 57 tests verts, node --check et py_compile verts avant compilation APK.
+- Immobilisme, anti-self-kick, persistance des parametres, presence temps reel, comptes officiels et arene restent intacts.

@@ -761,5 +761,14 @@
       "Comptes officiels uniquement en production",
       "Telechargement APK en temps reel"
     ]
+  },
+  {
+    "version": "2.2.7",
+    "date": "2026-11-27",
+    "notes": [
+      "Version APK superieure et nommage distinct",
+      "Parite APK externe au millimetre pres",
+      "Test anti-desynchronisation ajoute"
+    ]
   }
 ]

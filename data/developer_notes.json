@@ -1,8 +1,8 @@
 {
-  "title": "Suppressions synchronisees sur tous les appareils",
+  "title": "Version APK superieure et nommage distinct",
   "notes": [
-    "Suppressions synchronisees sur tous les appareils",
-    "Comptes officiels uniquement en production",
-    "Telechargement APK en temps reel"
+    "Version APK superieure et nommage distinct",
+    "Parite APK externe au millimetre pres",
+    "Test anti-desynchronisation ajoute"
   ]
 }

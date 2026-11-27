@@ -55,6 +55,19 @@ Set-Content (Join-Path $licenses 'android-sdk-preview-license') '84831b9409646a9
 $sdkmanager = Join-Path $sdk 'cmdline-tools\latest\bin\sdkmanager.bat'
 & $sdkmanager "--sdk_root=$sdk" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' | Out-Host
 
+$manifest = Get-Content (Join-Path $root 'mobile\www\version.json') -Raw | ConvertFrom-Json
+$version = [string]$manifest.version
+$build = [int]$manifest.build
+$metaPath = Join-Path $root 'data\last_apk_build.json'
+if (Test-Path $metaPath) {
+    $prev = Get-Content $metaPath -Raw | ConvertFrom-Json
+    if ($build -le [int]$prev.build) { throw "Build non superieur : $build <= $($prev.build). Incrementez version/build avant compilation." }
+    try {
+        if ([version]$version -le [version]$prev.version) { throw "Version non superieure : $version <= $($prev.version)." }
+    } catch { }
+}
+Write-Host "Version APK : $version / build $build (superieur au precedent)"
+
 Step 'Compilation de l APK (release signe avec la cle officielle)'
 & (Join-Path $gradle 'bin\gradle.bat') -p (Join-Path $root 'mobile\android') assembleRelease --no-daemon | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "Compilation Gradle a echoue (code $LASTEXITCODE) - aucun APK copie." }
@@ -62,9 +75,19 @@ if ($LASTEXITCODE -ne 0) { throw "Compilation Gradle a echoue (code $LASTEXITCOD
 $apk = Join-Path $root 'mobile\android\app\build\outputs\apk\release\app-release.apk'
 if (-not (Test-Path $apk)) { throw "APK introuvable : $apk" }
 
-$version = (Get-Content (Join-Path $root 'mobile\www\version.json') -Raw | ConvertFrom-Json).version
-$final = Join-Path $root ("ClashIntelligence-v{0}.apk" -f $version)
+$final = Join-Path $root ("ClashIntelligence-v{0}-b{1}.apk" -f $version, $build)
 Copy-Item $apk $final -Force
+$sha = (Get-FileHash $final -Algorithm SHA256).Hash.ToLower()
+$meta = @{
+    version = $version
+    build = $build
+    file = [System.IO.Path]::GetFileName($final)
+    sha256 = $sha
+    size = (Get-Item $final).Length
+    builtAt = (Get-Date).ToString('s')
+}
+$meta | ConvertTo-Json | Set-Content $metaPath -Encoding UTF8
 Step 'TERMINE'
 Write-Host "APK : $final"
-Write-Host "Taille : $((Get-Item $final).Length) octets"
+Write-Host "Taille : $($meta.size) octets"
+Write-Host "SHA256 : $sha"
