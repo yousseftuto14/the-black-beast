@@ -1718,3 +1718,12 @@ Cahier des charges « Esprit Clash Royale, architecture saine » créé à la ra
 Il corrige une divergence importante : **la documentation décrivait FastAPI/WebSocket alors que le code réel est Flask 3 + Gunicorn, front vanilla, SQLite + JSON et polling HTTP 2,5 s**. Il fixe comme cible : source de vérité durable avec repli, contrat d'API typé, bus temps réel introduit sans couper le polling, RBAC côté serveur, ajouts par étapes sans réorganisation (leçon Session 13).
 
 État réel consigné dans le cahier : 8 fichiers de tests / 40 tests collectés (au lieu de 39 annoncés), version `version.json` 2.1.6/build 84 et `build.gradle` versionCode 75 à réconcilier avec la version annoncée 2.1.12/build 94 et les APK présents. Aucune modification de code, aucune montée de version et aucun déploiement n'ont été effectués pour ce document.
+
+---
+
+# REGLE 112 — Contexte Ollama local et second modele OpenCode (27 novembre 2026)
+
+- Le travail local avec `mimo-local:latest` doit utiliser `mimo-local-16k:latest` (fenetre `num_ctx 16384`) pour eviter l'erreur "exceeds the available context size (4096 tokens)". Source reproductible : `scripts/Modelfile.mimo-local-16k`, reconstruit avec `ollama create mimo-local-16k:latest -f scripts/Modelfile.mimo-local-16k`.
+- Si la RAM limite, descendre prudemment a `num_ctx 8192`, reconstruire et mettre a jour `DOCUMENTATION_SUIVI_AGENT.md` et `data/agent_suivi.json`.
+- OpenCode V2 decouvre Ollama automatiquement : ne pas ajouter de `providers.ollama` ou de `model` global dans `~/.config/opencode/opencode.json`. Le modele local reste un second modele choisi via `/models` → Ollama → `ollama/mimo-local-16k:latest`.
+- Toute modification locale est enregistree dans `DOCUMENTATION_SUIVI_AGENT.md`, `data/agent_suivi.json` (append-only), `MEMOIRE_CONVERSATIONS.md` (append-only), `mobile/www/travail_live.json` et miroiree dans `deploy_ready`. Aucun secret ni note membre n'est modifie par ces regles d'outillage.

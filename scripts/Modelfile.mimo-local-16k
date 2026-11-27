@@ -1,0 +1,7 @@
+# Modelfile local reproductible — The Golden Beast / OpenCode
+# But : corriger l'erreur "exceeds the available context size (4096 tokens)".
+# Construction : ollama create mimo-local-16k:latest -f scripts/Modelfile.mimo-local-16k
+# Verification : ollama show mimo-local-16k:latest --modelfile | Select-String num_ctx
+FROM mimo-local:latest
+PARAMETER num_ctx 16384
+PARAMETER temperature 0.6

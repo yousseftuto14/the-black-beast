@@ -1,6 +1,6 @@
 {
-  "tache": "Briques structurelles APK - v2.2.14",
-  "detail": "Termine : interface et icones embarquees ouvertes immediatement dans l APK, cache local des donnees hors ligne, mise a jour integree avec DownloadManager nom distinct et installation via FileProvider sans navigateur. APK ClashIntelligence-v2.2.14-b99.apk compile. 63 tests verts.",
+  "tache": "Configuration locale Ollama 16k - v2.2.14",
+  "detail": "Termine et verifie : Modelfile durable scripts/Modelfile.mimo-local-16k, modele mimo-local-16k:latest reconstruit avec num_ctx 16384, charge et teste (CONTEXT 16384, reponse OK). OpenCode discovere le modele sans erreur 404, aucun secret ni version modifie. Documentation de suivi creee et note structuree enregistree dans data/agent_suivi.json.",
   "statut": "terminé",
   "date": "2026-11-27"
 }

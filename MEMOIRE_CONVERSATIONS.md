@@ -1023,3 +1023,32 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications
 - node --check et 63 tests verts avant compilation APK.
 - Memoire append-only, parametres et autres sections intacts.
+
+---
+
+## 2026-11-27 — Print de reprise et sauvegarde automatique
+
+### Actions
+- Print de reprise complet et copiable fourni a Youssef : source unique, regles permanentes, etat reel v2.2.14/build 99, commit 7cdf3f5, commandes de controle et procedure de sauvegarde unique.
+- Automation active "Sauvegarde miroir The Golden Beast" (id aut_21d2985ee001yec14pz8OeERum), cron 0 23 * * * Asia/Beirut : verification puis une seule sauvegarde /MIR si differences, controle /L, synchronisation deploy_ready, travail_live.json et memoire.
+- Ancienne automation "Gardien The Black Beast" laissée en pause (inactive).
+
+### Verifications
+- Aucune modification de code applicatif ; versions, noticeId, hash APK et parametres inchanges.
+- Memoire append-only, autres sections intactes.
+---
+
+## 2026-11-27 — Contexte Ollama local 16k et suivi agent (v2.2.14, sans montee de version)
+
+### Analyse
+- Erreur observee avec `mimo-local:latest` : "exceeds the available context size (4096 tokens)". Le modele 16k existait deja mais provenait d'un Modelfile volatile du `%TEMP%`, donc non reproductible.
+
+### Actions
+- Modelfile durable cree : `scripts/Modelfile.mimo-local-16k` (`FROM mimo-local:latest`, `num_ctx 16384`, `temperature 0.6`). Modele `mimo-local-16k:latest` reconstruit via `ollama create`.
+- Verification OpenCode : auto-decouverte Ollama, aucune reference 404 dans `~/.config/opencode/opencode.json`, aucun `model` global ajoute ; le modele reste un second modele via `/models`.
+- Documentation durable creee : `DOCUMENTATION_SUIVI_AGENT.md` ; note structuree append-only : `data/agent_suivi.json` ; etat temps reel : `mobile/www/travail_live.json` ; miroir `deploy_ready`.
+- Aucun secret, token, identifiant technique, version/build/noticeId ni note membre modifie.
+
+### Verifications
+- `ollama show` : `PARAMETER num_ctx 16384` ; `ollama create` : success ; test `/api/generate` : `done=true`, reponse OK ; `ollama ps` : `CONTEXT 16384`.
+- `opencode models` : `ollama/mimo-local-16k:latest` present.

@@ -1,0 +1,39 @@
+{
+  "titre": "Suivi configuration locale Ollama / OpenCode",
+  "projet": "The Golden Beast / The Black Beast",
+  "version_projet": "2.2.14",
+  "build": 99,
+  "regle": "entrees append-only - ne jamais reelire ni effacer l'historique",
+  "entrees": [
+    {
+      "date": "2026-11-27",
+      "tache": "Correction contexte Ollama 4096 -> 16384 tokens",
+      "statut": "termine_verifie",
+      "modele": "mimo-local-16k:latest",
+      "modele_parent": "mimo-local:latest",
+      "num_ctx": 16384,
+      "temperature": 0.6,
+      "modelfile": "scripts/Modelfile.mimo-local-16k",
+      "service": "http://127.0.0.1:11434",
+      "opencode_reference": "ollama/mimo-local-16k:latest (auto-decouvert, aucun model global)",
+      "verifications": [
+        "ollama list : modeles locaux presents",
+        "ollama show mimo-local-16k:latest --modelfile : PARAMETER num_ctx 16384",
+        "ollama create mimo-local-16k:latest -f scripts/Modelfile.mimo-local-16k : success",
+        "test /api/generate : done=true, reponse OK, ollama ps CONTEXT 16384",
+        "opencode models : ollama/mimo-local-16k:latest present"
+      ],
+      "fichiers": [
+        "scripts/Modelfile.mimo-local-16k",
+        "DOCUMENTATION_SUIVI_AGENT.md",
+        "data/agent_suivi.json",
+        "mobile/www/travail_live.json",
+        "MEMOIRE_CONVERSATIONS.md",
+        "DOCUMENTATION_TOTALE.md",
+        "deploy_ready (miroir des fichiers concernes)"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun - travail local uniquement"
+    }
+  ]
+}
