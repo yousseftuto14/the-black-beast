@@ -531,3 +531,51 @@ def test_voice_message_delete_removes_file_and_propagates(tmp_path, monkeypatch)
     state = c.get("/api/online/state?after=0").get_json()
     assert all(m["id"] != voice["id"] for m in state["messages"])
     assert voice["id"] in state["deletedIds"]
+
+
+
+def test_members_deduplicated_and_old_ghosts_filtered(tmp_path, monkeypatch):
+    import sqlite3
+    import time as _time
+    c = client(tmp_path, monkeypatch)
+    online_state(c, "DupUser")
+    now = _time.time()
+    conn = sqlite3.connect(tmp_path / "community.db")
+    conn.execute(
+        "INSERT OR REPLACE INTO presence(nick,last_seen,first_seen,ip) VALUES(?,?,?,?)",
+        ("DUPUSER", now, now, "1.2.3.4")
+    )
+    conn.execute(
+        "INSERT INTO presence(nick,last_seen,first_seen,ip) VALUES(?,?,?,?)",
+        ("GhostOld", now - 90000, now - 90000, "")
+    )
+    conn.commit()
+    conn.close()
+    members = c.get("/api/online/state?after=0").get_json()["members"]
+    nicks = [m["nick"] for m in members]
+    assert sum(1 for n in nicks if n.lower() == "dupuser") == 1
+    assert "GhostOld" not in nicks
+
+
+def test_admin_kick_and_delete_member_with_self_protection(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    auth_headers(c, "Victim")
+    online_state(c, "Victim")
+
+    kicked = c.post("/api/member/kick", json={"admin": "Youssef", "nick": "Victim"}, headers=headers)
+    assert kicked.status_code == 200
+    assert all(m["nick"] != "Victim" for m in c.get("/api/online/state?after=0").get_json()["members"])
+    assert c.post("/api/member/login", json={"nick": "Victim", "password": "Secret123"}).status_code == 200
+
+    deleted = c.post("/api/member/delete", json={
+        "admin": "Youssef", "nick": "Victim", "confirm": True
+    }, headers=headers)
+    assert deleted.status_code == 200
+    assert c.post("/api/member/login", json={"nick": "Victim", "password": "Secret123"}).status_code in (401, 404)
+
+    blocked = c.post("/api/member/delete", json={
+        "admin": "Youssef", "nick": "Youssef", "confirm": True
+    }, headers=headers)
+    assert blocked.status_code == 403

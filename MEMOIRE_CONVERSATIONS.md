@@ -960,3 +960,19 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications reelles
 - Clic simulate en navigateur avec session developpeur/admin : bouton present, message absent du DOM, absent de /api/online/state, deletedIds incremente, 0 erreur console.
 - node --check et 58 tests verts avant deploiement.
+
+---
+
+## 2026-11-27 — Membres dedupliees et droits complets (v2.2.11)
+
+### Perimetre
+- Uniquement la gestion des membres, la deduplication, la presence et les actions admin/developpeur. Aucun autre onglet modifie.
+
+### Actions
+- Serveur : /api/online/state filtre les presences actives (TTL 45 s), supprime les entrees > 24 h, deduplique les pseudos (cas insensitive). Ajout de /api/member/kick (sortie : presence + sessions) et /api/member/delete (suppression complete avec confirmation, messages/fichiers/identites inclus et evenements deletedIds). Anti-self-kick conserve sur les deux routes.
+- Client : deduplication locale dans renderMembers et liveJoins, nouveau compteur exact, boutons Faire sortir / Supprimer membre dans le panneau admin et la console admin.
+- Version **2.2.11 (build 96, versionCode 87)** ; regle 108 ajoutee.
+
+### Verifications
+- node --check, py_compile et 60 tests verts (dont dedup, fantomes, kick/delete et anti-self-kick).
+- Memoire append-only, parametres existants intacts.

@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.2.10 (build 95).**
+> **Version courante : 2.2.11 (build 96).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 > 
 > ⚠️ Divergence préalable corrigée : l'état réel du projet (code, version.json, Render, build.gradle) est en 2.1.6/build 84. L'annonce précédente de 2.1.12/build 94 ne correspondait pas à des modifications code effectives — cette divergence a été consignée dans le cahier des charges (CAHIER_DES_CHARGES.md) et corrigée ici pour refléter l'état réel.
@@ -179,6 +179,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 106. **Alignement à droite et enregistrement vocal fiable (v2.2.9)** : tous les messages et lecteurs de notes vocales sont alignés à droite dans `#chat-messages` (`align-self:flex-end`, `margin-left:auto`, `max-width:92%`), sans chevauchement ni débordement, sur PC, mobile et APK. La capture vocale choisit un codec pris en charge (`webm/opus`, `mp4`, `3gpp`, `ogg`), adapte l'extension au MIME réel, demande les permissions avec des messages explicites (refus, absent, occupé), vérifie la session membre avant l'envoi et remplace `arrayBuffer` par `FileReader` sur les WebView anciennes : aucun échec silencieux. La suppression développeur retire aussi le fichier joint (surtout la note vocale) du stockage serveur, en plus de la journalisation `deletedIds`/`purgeAt` propagée au site et aux APK externes.
 
 107. **Bouton « Supprimer » direct dans la messagerie (v2.2.10)** : chaque message affiche, pour l'administrateur/développeur uniquement, un bouton cliquable explicite « 🗑 Supprimer » dans sa bulle, aligné à droite sans casser le cadrage ni le lecteur vocal. Le simple membre ne voit aucun bouton de suppression. Au clic : confirmation, appel immédiat à `/api/online/admin/delete`, retrait local du message, suppression du fichier joint côté serveur, puis propagation par `deletedIds`/`purgeAt` à tous les clients connectés, y compris les APK externes. Le message supprimé ne réapparaît ni au rechargement ni à la synchronisation.
+
+108. **Membres dédupliqués, présence fiable et droits complets (v2.2.11)** : `/api/online/state` ne renvoie que les présences réellement actives (TTL 45 s), supprime les entrées plus anciennes que 24 h et déduplique les pseudos insensibles à la casse : un membre reconnecté ou avec plusieurs sessions n'apparaît qu'une seule fois. Le client applique la même déduplication à la liste et aux connexions en direct ; le compteur « N en ligne » et le point vert reflètent la source serveur, avec IP réservée au développeur/admin. La gestion des membres offre désormais « 🚪 Faire sortir » (`/api/member/kick` : présence et sessions supprimées, compte conservé) et « 🗑 Supprimer membre » (`/api/member/delete` avec confirmation : compte, sessions, identités, messages et fichiers joints supprimés, événements `deletedIds` propagés). Ces deux actions exigent le développeur/admin et refusent toujours de viser la propre session de l'administrateur (anti-self-kick maintenu).
 
 ## SOMMAIRE
 

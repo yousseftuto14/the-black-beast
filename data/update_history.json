@@ -795,5 +795,13 @@
       "Bouton Supprimer direct dans la messagerie",
       "Propagation immediate aux membres et APK"
     ]
+  },
+  {
+    "version": "2.2.11",
+    "date": "2026-11-27",
+    "notes": [
+      "Liste des membres dedupliee et fiable",
+      "Sortie et suppression des membres par le developpeur"
+    ]
   }
 ]

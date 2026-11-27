@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.10', maintenance: false,
+      version: '2.2.11', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -2278,6 +2278,7 @@
           if (window.CRSound) CRSound.memberJoin();
           toast('👥 Connexion : ' + joined.join(', '));
           joined.forEach(n => {
+            if (state.liveJoins.some(j => String(j.nick || '').toLowerCase() === n)) return;
             const m = (data.members || []).find(x => String(x.nick || '').toLowerCase() === n);
             state.liveJoins.unshift({ nick: n, at: Date.now(), ip: m && m.ip ? m.ip : '', demo: !!(m && m.demo) });
           });
@@ -2363,7 +2364,16 @@
   }
   function renderMembers() {
     const el = $('#online-members');
-    const onlineNow = (state.members || []).filter(m => m.online && m.nick);
+    const uniqueMembers = [];
+    const seenMembers = new Set();
+    for (const m of (state.members || [])) {
+      const k = String(m.nick || '').toLowerCase();
+      if (!k || seenMembers.has(k)) continue;
+      seenMembers.add(k);
+      uniqueMembers.push(m);
+    }
+    state.members = uniqueMembers;
+    const onlineNow = uniqueMembers.filter(m => m.online && m.nick);
     const countEl = $('#online-count-text');
     if (countEl) countEl.textContent = onlineNow.length + (onlineNow.length > 1 ? ' en ligne' : ' en ligne');
     const namesEl = $('#presence-names');
@@ -2404,6 +2414,8 @@
         <button class="btn tiny" data-a="mute" data-n="${esc(m.nick)}">Mute 1h</button>
         <button class="btn tiny" data-a="unmute" data-n="${esc(m.nick)}">Unmute</button>
         <button class="btn tiny danger" data-a="ban" data-n="${esc(m.nick)}">Ban</button>
+        <button class="btn tiny outline" data-a="kick" data-n="${esc(m.nick)}">🚪 Faire sortir</button>
+        <button class="btn tiny danger" data-a="delete-member" data-n="${esc(m.nick)}">🗑 Supprimer membre</button>
         ${lv < 4 ? `<button class="btn tiny" data-a="promote" data-n="${esc(m.nick)}">→ ${rankLabel(lv + 1)}</button>` : ''}
         ${lv > 0 ? `<button class="btn tiny outline" data-a="demote" data-n="${esc(m.nick)}">−1 grade</button>` : ''}
       </div>`;
@@ -2413,11 +2425,26 @@
   }
   async function adminAction(action, target) {
     try {
-      const r = await api('/api/online/admin/' + action, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ admin: state.nickname, target, minutes: 60 })
-      });
-      toast(r.error || `${action} : ${target}`);
+      if (action === 'kick') {
+        const r = await api('/api/member/kick', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ admin: state.nickname, nick: target })
+        });
+        toast(r.error || ('Membre fait sortir : ' + target));
+      } else if (action === 'delete-member') {
+        if (!window.confirm('Supprimer définitivement le membre ' + target + ' et ses messages ?')) return;
+        const r = await api('/api/member/delete', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ admin: state.nickname, nick: target, confirm: true })
+        });
+        toast(r.error || ('Membre supprimé : ' + target + ' (' + r.messages + ' message(s))'));
+      } else {
+        const r = await api('/api/online/admin/' + action, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ admin: state.nickname, target, minutes: 60 })
+        });
+        toast(r.error || `${action} : ${target}`);
+      }
       poll();
     } catch (e) { toast(e.message); }
   }

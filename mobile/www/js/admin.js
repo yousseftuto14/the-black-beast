@@ -193,12 +193,17 @@
             <button class="btn small" data-a="unmute" data-n="${esc(m.nick)}">Unmute</button>
             ${isSelf ? '' : `<button class="btn small danger" data-a="ban" data-n="${esc(m.nick)}">Ban</button>`}
             <button class="btn small" data-a="unban" data-n="${esc(m.nick)}">Unban</button>
-            ${isSelf ? '' : `<button class="btn small" data-a="kick" data-n="${esc(m.nick)}">Kick</button>`}
+            ${isSelf ? '' : `<button class="btn small" data-a="kick" data-n="${esc(m.nick)}">🚪 Faire sortir</button>`}
+            ${isSelf ? '' : `<button class="btn small danger" data-a="delete-member" data-n="${esc(m.nick)}">🗑 Supprimer</button>`}
           </td></tr>`).join('') : '<tr><td colspan="4">Aucun membre.</td></tr>';
       $$('#members-body button').forEach(b => b.addEventListener('click', async () => {
         const action = b.dataset.a, nick = b.dataset.n;
         try {
-          if (action === 'kick') await post('/api/admin/kick', { nick });
+          if (action === 'kick') await post('/api/member/kick', { nick });
+          else if (action === 'delete-member') {
+            if (!window.confirm('Supprimer définitivement ' + nick + ' et ses messages ?')) return;
+            await post('/api/member/delete', { nick, confirm: true });
+          }
           else await api('/api/online/admin/' + action, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ admin, target: nick, minutes: 60 })

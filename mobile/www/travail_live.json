@@ -1,6 +1,6 @@
 {
-  "tache": "Bouton Supprimer direct dans la messagerie - v2.2.10",
-  "detail": "Termine : bouton cliquable Supprimer present sur chaque message pour l'administrateur uniquement, retrait local immediat et propagation serveur aux membres et APK via deletedIds. Clic reellement teste en navigateur. 58 tests verts.",
+  "tache": "Membres dedupliees et droits complets - v2.2.11",
+  "detail": "Termine : un seul affichage par membre, fantomes filters, compteur et point vert fideles au serveur, actions Faire sortir et Supprimer membre pour l'admin avec anti-self-kick. 60 tests verts.",
   "statut": "terminé",
   "date": "2026-11-27"
 }

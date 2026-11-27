@@ -1086,7 +1086,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.2.9", "maintenance": False}
+            manifest = {"version": "2.2.11", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1987,6 +1987,66 @@ def create_online_app() -> Any:
         conn.close()
         return jsonify({"ok": True, "removed": len(nicks), "nicks": nicks})
 
+    @app.post("/api/member/kick")
+    def member_kick():
+        """Fait sortir un membre : présence et sessions supprimées, compte conservé."""
+        payload = request.get_json(silent=True) or {}
+        actor = str(payload.get("admin", "") or _member_token_nick()).strip()
+        if not (_token_admin(request) or _role_level(actor) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        nick = str(payload.get("nick", "")).strip()[:40]
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        if _is_self_target(actor, nick):
+            return jsonify({"error": "Vous ne pouvez pas expulser votre propre session."}), 403
+        conn = _db()
+        conn.execute("DELETE FROM member_sessions WHERE lower(nick)=lower(?)", (nick,))
+        cur = conn.execute("DELETE FROM presence WHERE lower(nick)=lower(?)", (nick,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "kicked": nick, "presenceRemoved": bool(cur.rowcount)})
+
+    @app.post("/api/member/delete")
+    def member_delete():
+        """Supprime définitivement un membre, ses sessions et ses messages (antidote : confirmation)."""
+        payload = request.get_json(silent=True) or {}
+        actor = str(payload.get("admin", "") or _member_token_nick()).strip()
+        if not (_token_admin(request) or _role_level(actor) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        nick = str(payload.get("nick", "")).strip()[:40]
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        if _is_self_target(actor, nick):
+            return jsonify({"error": "Vous ne pouvez pas supprimer votre propre compte."}), 403
+        if not bool(payload.get("confirm")):
+            return jsonify({"error": "Confirmation requise."}), 400
+        conn = _db()
+        owned = conn.execute(
+            "SELECT id,file FROM messages WHERE lower(nick)=lower(?)", (nick,)
+        ).fetchall()
+        for row in owned:
+            if row["file"]:
+                try:
+                    (UPLOAD_DIR / Path(str(row["file"])).name).unlink(missing_ok=True)
+                except OSError:
+                    pass
+            conn.execute(
+                "INSERT INTO message_events(kind,message_id,at) VALUES('delete',?,?)",
+                (row["id"], time.time())
+            )
+        conn.execute("DELETE FROM messages WHERE lower(nick)=lower(?)", (nick,))
+        conn.execute("DELETE FROM member_sessions WHERE lower(nick)=lower(?)", (nick,))
+        conn.execute("DELETE FROM member_identities WHERE lower(nick)=lower(?)", (nick,))
+        conn.execute("DELETE FROM presence WHERE lower(nick)=lower(?)", (nick,))
+        conn.execute("DELETE FROM bans WHERE nick=?", (nick.lower(),))
+        conn.execute("DELETE FROM mutes WHERE nick=?", (nick.lower(),))
+        conn.execute("DELETE FROM roles WHERE nick=?", (nick.lower(),))
+        cur = conn.execute("DELETE FROM member_accounts WHERE lower(nick)=lower(?)", (nick,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "deleted": nick, "messages": len(owned),
+                        "accountRemoved": bool(cur.rowcount)})
+
     @app.post("/api/online/leave")
     def online_leave():
         """Déconnexion immédiate à la fermeture de la page (signal de sortie temps réel)."""
@@ -2096,19 +2156,27 @@ def create_online_app() -> Any:
                 (nick, now, first_seen, _client_ip(request)),
             )
             conn.commit()
+        # Nettoyage des présences obsolètes (> 24 h) : plus d'anciens utilisateurs fantômes.
+        conn.execute("DELETE FROM presence WHERE last_seen<?", (now - 24 * 3600,))
+        conn.commit()
         admins = _admins()
         dev_view = _token_admin(request) or _is_admin(nick) or _role_level(nick) >= 4
         exposed_ip = _token_admin(request)
         members = []
+        seen_nicks = set()
         rows = conn.execute(
             "SELECT p.nick,p.last_seen,p.first_seen,p.ip,COALESCE(a.is_demo,0) AS demo "
             "FROM presence p LEFT JOIN member_accounts a ON lower(a.nick)=lower(p.nick) "
-            "ORDER BY p.last_seen DESC LIMIT 50"
+            "WHERE p.last_seen>? ORDER BY p.last_seen DESC LIMIT 50",
+            (now - PRESENCE_TTL,)
         ).fetchall()
         for row in rows:
+            low = row["nick"].lower()
+            if low in seen_nicks:
+                continue
+            seen_nicks.add(low)
             if row["demo"] and not dev_view:
                 continue
-            low = row["nick"].lower()
             is_online = (now - row["last_seen"]) < PRESENCE_TTL
             first = row["first_seen"] or row["last_seen"]
             last_msg = conn.execute(
@@ -2938,7 +3006,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.2.9",
+            "version": "2.2.11",
         })
 
     @app.get("/api/admin/members")
