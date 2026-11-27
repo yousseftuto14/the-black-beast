@@ -484,7 +484,7 @@ def test_external_apk_old_notice_id_resyncs_deletion_and_download(tmp_path, monk
     assert removed.status_code == 200
 
     version = c.get("/api/version").get_json()
-    assert version["version"] > "2.2.6"
+    assert tuple(int(x) for x in version["version"].split(".")) > (2, 2, 6)
     assert version["noticeId"] != old_notice
 
     state = c.get("/api/online/state?after=0").get_json()
@@ -507,7 +507,7 @@ def test_apk_build_metadata_stays_behind_current_source(tmp_path, monkeypatch):
     assert last_path.exists()
     last = _json.loads(last_path.read_text(encoding="utf-8"))
     assert int(last["build"]) <= int(current["build"])
-    assert str(last["version"]) <= str(current["version"])
+    assert tuple(int(x) for x in str(last["version"]).split(".")) <= tuple(int(x) for x in str(current["version"]).split("."))
 
 
 
