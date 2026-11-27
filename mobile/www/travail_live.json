@@ -1,16 +1,16 @@
 {
-  "titre": "Déploiement complet v2.2.15 - build 100",
-  "tache": "Publication version 2.2.15 sur Render et APK",
-  "detail": "Version, build et noticeId incrémentés ; APK compilé et signé ; synchronisation du miroir en cours.",
-  "statut": "en_cours_local",
-  "version": "2.2.15",
-  "build": 100,
+  "titre": "Déploiement complet v2.2.16 - build 101",
+  "tache": "Publication terminée sur Render et APK",
+  "detail": "Version 2.2.16/build 101 en ligne : suivi synchronisé et APK public identique à la compilation signée.",
+  "statut": "termine_local",
+  "version": "2.2.16",
+  "build": 101,
   "steps": [
     "Audit et préparation de la publication — terminé",
     "Incrémentation version, build, noticeId et notes membres — terminé",
-    "Compilation et signature de l'APK v2.2.15-b100 — terminé",
-    "Synchronisation du miroir deploy_ready — en cours",
-    "Push GitHub et déploiement Render — en attente",
-    "Vérification local, Render, APK et sauvegarde finale — en attente"
+    "Compilation et signature de l'APK v2.2.16-b101 — terminé",
+    "Synchronisation du miroir deploy_ready — terminé",
+    "Push GitHub et déploiement Render — terminé",
+    "Vérification local, Render, APK et sauvegarde finale — terminé"
   ]
 }

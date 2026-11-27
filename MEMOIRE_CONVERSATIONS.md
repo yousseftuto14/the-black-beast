@@ -1198,3 +1198,8 @@ Youssef a signale que le libelle « Alignement Clash Royale » restait fige dans
 Le rendu du flux lateral efface desormais titre, detail, horodatage, indicateur d'etat, barre de progression et etapes des que `travail_live.json` n'est plus en cours. Le panneau reste en place et n'est jamais ferme automatiquement : il affiche uniquement « Aucune tâche en cours. » sans ancienne donnee, jusqu'a ce que Youssef le retire lui-meme. La page de suivi `travail.html` vide elle aussi sa carte « Travail en cours » et ses etapes dans le meme cas.
 
 Les verifications locales sont au vert (`node --check`, JSON valide, `npm run check`, `npm run verify`, RESULTAT: SAIN) et le curseur visible a ete deplace via le script Windows disponible. Aucun push, aucun deploiement Render, aucun APK final et aucune publication n'ont ete effectues.
+
+
+## 27 novembre 2026 — Déploiement complet v2.2.16 / build 101
+
+Youssef a explicitement autorisé le déploiement complet. La version 2.2.15/build 100 a été publiée avec les decks conformes, le flux vidé et le confort visuel ; la vérification a montré que le suivi public restait désynchronisé à cause d'un auto-appel bloqué sur Render. La correction a été appliquée dans la source (`live_status()` + test), puis la version 2.2.16/build 101 a été publiée. Deux commits ont été poussés ; Render est à jour, le suivi public affiche « Tout est synchronisé » et l'APK servi est identique à l'APK signé localement. Aucun secret ni donnée de membres n'a été publié.

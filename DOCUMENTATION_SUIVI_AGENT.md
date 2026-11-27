@@ -300,3 +300,12 @@ npm run verify
 - `travail.html` applique la meme logique : la carte `Travail en cours` indique `Aucune tâche en cours` et les etapes sont videes des que le statut n'est plus actif.
 - Verification navigateur : ouverture avec tache active puis bascule vers `termine_local`, le panneau reste ouvert mais son contenu est vide ; la fermeture reste manuelle via le bouton du header, le bouton interne, le fond ou Echap, 0 erreur console sur les deux onglets.
 - Strictement local : aucun push, aucun Render, aucun APK compile/signe, aucune publication ; une seule sauvegarde miroir en fin de lot.
+
+
+## 18. Déploiement complet (27 novembre 2026)
+
+- Version déployée : **2.2.16 / build 101**, `noticeId` `2026-11-27-v2.2.16-b101`.
+- Deux pushes GitHub sur la branche `main` du dépôt privé : `4cd332d` (v2.2.15/build 100) puis `a9c7433` (correctif synchronisation, v2.2.16/build 101). Render redéploie à chaque push.
+- Correction : `live_status()` détecte l'hôte public et compare au manifeste local au lieu d'un auto-appel HTTP bloqué ; test `test_live_status_synced_on_public_host` ajouté.
+- Vérifications : `/api/version` public aligné, `/api/live/status` public `synced: true`, APK public hash identique à `downloads/app.apk`.
+- Le miroir `deploy_ready` est propre après les pushes. Aucun secret ni donnée membre n'a été commité.

@@ -1,8 +1,8 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.2.14",
-  "build": 99,
+  "version_projet": "2.2.16",
+  "build": 101,
   "regle": "entrees append-only - ne jamais reelire ni effacer l'historique",
   "entrees": [
     {
@@ -413,6 +413,40 @@
       ],
       "secrets_modifies": false,
       "deploiement": "aucun - travail strictement local, aucun push git, aucun deploiement Render, aucun APK compile ou signe"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Déploiement complet v2.2.16 build 101 sur Render et APK",
+      "statut": "termine_deploye_verifie",
+      "version": "2.2.16",
+      "build": 101,
+      "notice_id": "2026-11-27-v2.2.16-b101",
+      "actions": [
+        "Publication v2.2.15/build 100 puis correction du suivi public et publication v2.2.16/build 101",
+        "Deux commits poussés sur main dans le dépôt privé 4cd332d puis a9c7433",
+        "Correction de live_status() sur hôte public avec test dédié",
+        "APK signé v2.2.16-b101 copié dans downloads/app.apk et deploy_ready/downloads/app.apk"
+      ],
+      "verifications": [
+        "npm run check : 65 tests verts, build 46 sources 2.2.16/101, 125 règles MD uniques",
+        "Render /api/version : 2.2.16 build 101, noticeId 2026-11-27-v2.2.16-b101",
+        "Render /api/live/status : synced true",
+        "Render /download/app.apk : SHA-256 identique à l'APK local 03c285212274b6791a96d2485cd0af7110a79215c79220b0434fad33173a6ade",
+        "deploy_ready propre après les deux pushes"
+      ],
+      "fichiers": [
+        "DOCUMENTATION_TOTALE.md",
+        "DOCUMENTATION_SUIVI_AGENT.md",
+        "MEMOIRE_CONVERSATIONS.md",
+        "data/agent_suivi.json",
+        "src/online/online_app.py",
+        "tests/test_online.py",
+        "mobile/www/version.json",
+        "mobile/www/travail_live.json",
+        "downloads/app.apk"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "oui - Render et APK publics, autorisation explicite de Youssef"
     }
   ]
 }

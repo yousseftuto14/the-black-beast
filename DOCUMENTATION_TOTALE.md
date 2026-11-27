@@ -1806,3 +1806,14 @@ Il corrige une divergence importante : **la documentation décrivait FastAPI/Web
 - Vérification après correction : `npm run check` code 0 (génération, build, lint, 63 tests, postcheck → verify → RESULTAT: SAIN). Aucun push Git, aucun déploiement Render, aucun APK compilé/signé, aucune publication.
 
 - Précision importante : le plugin `completion-check-command` lit la commande par défaut **au moment de la création de la session** et la garde en mémoire. La correction du fichier sur disque ne suffisait donc pas pour la session déjà ouverte. La commande a été ré-enregistrée pour cette session via `POST /api/session/{sessionID}/command` avec un bloc `bash` contenant `npm run check` ; le plugin exécute désormais la commande corrigée.
+
+---
+
+## Déploiement complet du 27 novembre 2026 — v2.2.16 / build 101
+
+- Après l'approbation explicite de Youssef, la publication a démarré en v2.2.15/build 100 : decks conformes aux règles du jeu, carte jaune synchronisée, flux local vidé entre deux tâches, confort visuel, APK signé b100.
+- La vérification publique a révélé que `/api/live/status` affichait `synced: false` depuis Render parce que l'auto-appel HTTP vers `/api/version` y est bloqué. Correction apportée dans la source de vérité : sur l'hôte public, le manifeste local est utilisé comme référence distante ; test dédié ajouté (`test_live_status_synced_on_public_host`).
+- Une seconde publication v2.2.16/build 101 a then été effectuée. Deux commits ont été poussés sur `main` (`4cd332d`, puis `a9c7433`) ; Render a redéployé automatiquement.
+- Contrôles publics : `/api/version` = 2.2.16 / build 101, `noticeId` `2026-11-27-v2.2.16-b101`, notes professionnelles de version ; `/api/live/status` = `synced: true` ; `/download/app.apk` identique octet pour octet à l'APK signé `03c285212274b6791a96d2485cd0af7110a79215c79220b0434fad33173a6ade`.
+- Sécurité : `.env`, jetons, mots de passe, codes de réinitialisation, téléversements et base de données vivante ont été exclus du miroir `deploy_ready` avant chaque commit. Aucun secret n'a été publié.
+- La sauvegarde miroir unique a été rafraîchie après vérification finale.
