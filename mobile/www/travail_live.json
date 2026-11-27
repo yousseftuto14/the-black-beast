@@ -1,6 +1,6 @@
 {
-  "tache": "Parametres fusionnes, presence authentifiee et maintenance reversible - v2.2.4",
-  "detail": "Termine : fusion atomique des parametres sans perte, maintenance reversible avec message preserve, compte obligatoire et pseudo automatique, bandeau de presence en direct avec compteur et pseudos, commandes developpeur verifiees. 51 tests verts, local et Render en 2.2.4/build 89.",
+  "tache": "Comptes officiels/demo et IP de connexion - v2.2.5",
+  "detail": "Termine : correction automatique de la cible 2.2.3 obsolete vers la version courante, comptes demo separes du circuit reel, IP resolue via reverse-proxy et affichee au developpeur seulement, non-regression des correctifs precedents verifiee. 53 tests verts, local et Render en 2.2.5/build 90.",
   "statut": "terminé",
   "date": "2026-11-27"
 }

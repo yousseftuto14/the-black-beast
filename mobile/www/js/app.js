@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.4', maintenance: false,
+      version: '2.2.5', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -1817,6 +1817,20 @@
       $('#dev-reset-pass').value = '';
     } catch (e) { toast(e.message); }
   });
+  const demoBtn = $('#dev-demo-toggle');
+  if (demoBtn) demoBtn.addEventListener('click', async () => {
+    const nick = ($('#dev-demo-nick') || {}).value.trim();
+    if (!nick) return toast('Indiquez le pseudo du compte.');
+    const demo = window.confirm('Marquer ce compte comme démo ? Annuler pour le rendre officiel.');
+    try {
+      const d = await api('/api/member/demo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin: state.nickname || 'Youssef', nick, demo })
+      });
+      toast(demo ? 'Compte marqué DÉMO : ' + nick : 'Compte officiel : ' + nick);
+      renderDevPresence(); poll();
+    } catch (e) { toast(e.message); }
+  });
 
   /* Actualisation manuelle (règle 59) : vérifie la version et rafraîchit
      la messagerie et la présence, ou lance la mise à jour si nécessaire. */
@@ -2120,7 +2134,9 @@
     if (!box || (state.devRole !== 'owner' && !(state.you && state.you.admin))) return;
     box.innerHTML = state.liveJoins.length ? state.liveJoins.map(j => {
       const self = String(j.nick || '').toLowerCase() === String(state.nickname || '').toLowerCase();
-      return `<div class="admin-row"><div><span class="presence-dot online"></span><b>${esc(j.nick)}</b><br><small>${new Date(j.at).toLocaleTimeString('fr-FR')}</small></div>
+      return `<div class="admin-row"><div><span class="presence-dot online"></span><b>${esc(j.nick)}</b>
+        ${j.demo ? '<span class="badge">DÉMO</span>' : ''}
+        <br><small>${new Date(j.at).toLocaleTimeString('fr-FR')}${j.ip ? ' · IP ' + esc(j.ip) : ''}</small></div>
         ${self ? '<span class="badge green">Votre session — retrait désactivé</span>' : `
         <button class="btn tiny" data-lj="mute" data-n="${esc(j.nick)}">Mute</button>
         <button class="btn tiny" data-lj="kick" data-n="${esc(j.nick)}">Kick</button>
@@ -2157,7 +2173,8 @@
       });
       box.innerHTML = d.count ? d.members.map(m => `
         <span class="dev-presence-item"><span class="presence-dot online"></span>${esc(m.nick)}
-          <small>${esc(m.connected_date || '')} ${esc(m.connected_at || '')}</small></span>`).join('')
+          ${m.demo ? '<b class="dev-demo-flag">DÉMO</b>' : ''}
+          <small>${esc(m.connected_date || '')} ${esc(m.connected_at || '')}${m.ip ? ' · IP ' + esc(m.ip) : ''}</small></span>`).join('')
         : '<small>Aucun membre en ligne.</small>';
     } catch (e) { box.textContent = e.message; }
   }
@@ -2247,7 +2264,10 @@
         if (joined.length && (state.devRole === 'owner' || (state.you && state.you.admin))) {
           if (window.CRSound) CRSound.memberJoin();
           toast('👥 Connexion : ' + joined.join(', '));
-          joined.forEach(n => state.liveJoins.unshift({ nick: n, at: Date.now() }));
+          joined.forEach(n => {
+            const m = (data.members || []).find(x => String(x.nick || '').toLowerCase() === n);
+            state.liveJoins.unshift({ nick: n, at: Date.now(), ip: m && m.ip ? m.ip : '', demo: !!(m && m.demo) });
+          });
           state.liveJoins = state.liveJoins.slice(0, 8);
           renderLiveJoins();
         }

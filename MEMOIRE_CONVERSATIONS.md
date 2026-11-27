@@ -857,3 +857,20 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications
 - 51 tests verts apres ajout des tests ; `node --check` et `py_compile` verts.
 - Immobilisme : aucun element non cible deplace ; seul le bandeau de presence a ete ajoute.
+
+---
+
+## 2026-11-27 — Comptes officiels/demo et IP de connexion (v2.2.5)
+
+### Continuite
+- Verification avant modification : node --check sur 8 JS, compileall Python, 51 tests verts. Tous les correctifs precedents etaient actifs.
+- Le prompt mentionnait la cible 2.2.3 alors que le projet etait en 2.2.4 : correction automatique vers la version courante, puis publication en **2.2.5 (build 90, versionCode 81)**.
+
+### Actions
+- Serveur : `_client_ip()` (X-Forwarded-For, X-Real-IP, repli remote_addr) ; colonne `presence.ip` et `member_accounts.is_demo` avec migrations ; `/api/member/demo` (dev/admin) pour basculer un compte ; inscription avec `demo:true`. `/api/online/state` et `/api/online/admin/presence/refresh` exposent `ip` et `demo` uniquement au developpeur ; les comptes demo sont filtres de la vue membres et des statistiques. `/api/admin/members` affiche demo + IP a l'admin.
+- Client : IP et badge DEMO dans les connexions en direct et le panneau « PRESENCE EN LIGNE » ; bascule demo/officiel dans le mode developpeur ; console admin enrichie.
+- Tests ajoutes : comptes demo invisibles pour les membres et visibles pour le dev, bascule demo/officiel, IP via proxy header sans fuite vers les membres.
+
+### Verifications
+- 53 tests verts, node --check et py_compile verts.
+- Aucun secret ni IP exposee aux membres ; notes membres inchangees.

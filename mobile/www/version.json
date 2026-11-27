@@ -1,13 +1,13 @@
 {
-  "version": "2.2.4",
-  "build": 89,
+  "version": "2.2.5",
+  "build": 90,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Preferences preservees lors des mises a jour",
-    "Presence en direct avec compte obligatoire",
-    "Maintenance et commandes developpeur fiabilisees"
+    "Comptes officiels et comptes demo separes",
+    "Presence en direct avec adresse IP dans la console",
+    "Statistiques fiables sur les comptes reels"
   ]
 }

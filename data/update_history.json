@@ -743,5 +743,14 @@
       "Presence en direct avec compte obligatoire",
       "Maintenance et commandes developpeur fiabilisees"
     ]
+  },
+  {
+    "version": "2.2.5",
+    "date": "2026-11-27",
+    "notes": [
+      "Comptes officiels et comptes demo separes",
+      "Presence en direct avec adresse IP dans la console",
+      "Statistiques fiables sur les comptes reels"
+    ]
   }
 ]

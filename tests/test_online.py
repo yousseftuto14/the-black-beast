@@ -369,3 +369,54 @@ def test_presence_requires_account_and_assigns_default_nick(tmp_path, monkeypatc
     assert body["nick"].startswith("Membre-")
     assert body.get("generatedPassword")
     assert online_state(c, body["nick"]).status_code == 200
+
+
+
+def test_demo_accounts_hidden_from_members_and_visible_to_dev(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    created = c.post("/api/member/register", json={
+        "nick": "DemoUser", "password": "Secret123", "demo": True
+    })
+    assert created.status_code == 201 and created.get_json()["demo"] is True
+    real = auth_headers(c, "RealUser")
+    online_state(c, "DemoUser")
+    online_state(c, "RealUser")
+
+    member_view = c.get("/api/online/state?after=0", headers=real).get_json()["members"]
+    assert all(m["nick"] != "DemoUser" for m in member_view)
+    assert all("ip" not in m for m in member_view)
+
+    dev_view = c.get("/api/online/state?after=0", headers=headers).get_json()["members"]
+    demo = next(m for m in dev_view if m["nick"] == "DemoUser")
+    assert demo["demo"] is True and "ip" in demo
+
+    toggled = c.post("/api/member/demo", json={
+        "admin": "Youssef", "nick": "DemoUser", "demo": False
+    }, headers=headers)
+    assert toggled.status_code == 200
+    after = c.get("/api/online/state?after=0", headers=headers).get_json()["members"]
+    assert next(m for m in after if m["nick"] == "DemoUser")["demo"] is False
+
+
+def test_client_ip_from_proxy_header_and_no_member_leak(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    dev_headers = {"X-Admin-Token": dev["token"], "X-Forwarded-For": "203.0.113.9, 10.0.0.1"}
+    c.post("/api/member/register", json={"nick": "IPUser", "password": "Secret123"})
+    c.get("/api/online/state?nick=IPUser&after=0", headers=dev_headers)
+    c.post("/api/online/ping", json={"nick": "IPUser"}, headers=dev_headers)
+
+    refresh = c.post("/api/online/admin/presence/refresh", json={
+        "admin": "Youssef"
+    }, headers=dev_headers)
+    assert refresh.status_code == 200
+    entry = next(m for m in refresh.get_json()["members"] if m["nick"] == "IPUser")
+    assert entry["ip"] == "203.0.113.9"
+
+    member = auth_headers(c, "PlainUser")
+    online_state(c, "PlainUser")
+    plain = c.get("/api/online/state?after=0", headers=member).get_json()["members"]
+    own = next(m for m in plain if m["nick"] == "PlainUser")
+    assert "ip" not in own

@@ -394,6 +394,17 @@ def _token_admin(req) -> bool:
     return bool(token and _ADMIN_TOKENS.get(token, 0) >= time.time())
 
 
+def _client_ip(req) -> str:
+    """IP réelle derrière un reverse-proxy (Render), sans crash si l'en-tête est absent."""
+    forwarded = str(req.headers.get("X-Forwarded-For", "") or "").split(",")[0].strip()
+    if forwarded:
+        return forwarded[:64]
+    real = str(req.headers.get("X-Real-IP", "") or "").strip()
+    if real:
+        return real[:64]
+    return str(getattr(req, "remote_addr", "") or "")[:64]
+
+
 CHEF_PERMS_PATH = DATA_DIR / "chef_permissions.json"
 CHEF_SCOPES = ("file", "voice", "message")
 
@@ -608,6 +619,8 @@ def _db() -> sqlite3.Connection:
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(presence)").fetchall()}
     if "first_seen" not in columns:
         conn.execute("ALTER TABLE presence ADD COLUMN first_seen REAL NOT NULL DEFAULT 0")
+    if "ip" not in columns:
+        conn.execute("ALTER TABLE presence ADD COLUMN ip TEXT NOT NULL DEFAULT ''")
     # Comptes membres officiels : mot de passe haché (jamais stocké en clair).
     conn.execute(
         """CREATE TABLE IF NOT EXISTS member_accounts (
@@ -631,6 +644,8 @@ def _db() -> sqlite3.Connection:
         conn.execute("ALTER TABLE member_accounts ADD COLUMN email TEXT NOT NULL DEFAULT ''")
     if "email_verified" not in account_columns:
         conn.execute("ALTER TABLE member_accounts ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0")
+    if "is_demo" not in account_columns:
+        conn.execute("ALTER TABLE member_accounts ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0")
     # Identités fédérées : un email vérifié ou un compte Google = un seul membre.
     conn.execute(
         """CREATE TABLE IF NOT EXISTS member_identities (
@@ -1062,7 +1077,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.2.4", "maintenance": False}
+            manifest = {"version": "2.2.5", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1442,10 +1457,11 @@ def create_online_app() -> Any:
         salt = secrets.token_hex(16)
         token = secrets.token_urlsafe(32)
         now = time.time()
+        demo = 1 if bool(payload.get("demo") or payload.get("isDemo")) else 0
         conn.execute(
-            "INSERT INTO member_accounts(nick,salt,pw_hash,created_at,last_login,email,email_verified) "
-            "VALUES(?,?,?,?,?,?,0)",
-            (nick, salt, _password_hash(password, salt), now, now, email),
+            "INSERT INTO member_accounts(nick,salt,pw_hash,created_at,last_login,email,email_verified,is_demo) "
+            "VALUES(?,?,?,?,?,?,0,?)",
+            (nick, salt, _password_hash(password, salt), now, now, email, demo),
         )
         if email:
             conn.execute(
@@ -1458,7 +1474,7 @@ def create_online_app() -> Any:
         )
         conn.commit()
         conn.close()
-        result = {"ok": True, "nick": nick, "token": token, "level": _role_level(nick)}
+        result = {"ok": True, "nick": nick, "token": token, "level": _role_level(nick), "demo": bool(demo)}
         if generated:
             result["generatedPassword"] = password
         if email:
@@ -1898,7 +1914,29 @@ def create_online_app() -> Any:
         nick = _member_token_nick()
         if not nick:
             return jsonify({"error": "Session invalide ou expirée."}), 401
-        return jsonify({"ok": True, "nick": nick, "level": _role_level(nick)})
+        conn = _db()
+        row = conn.execute("SELECT is_demo FROM member_accounts WHERE lower(nick)=lower(?)", (nick,)).fetchone()
+        conn.close()
+        return jsonify({"ok": True, "nick": nick, "level": _role_level(nick),
+                        "demo": bool(row and row["is_demo"])})
+
+    @app.post("/api/member/demo")
+    def member_demo():
+        """Marque/unmarque un compte comme démo/test (développeur uniquement)."""
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        nick = str(payload.get("nick", "")).strip()[:40]
+        demo = 1 if bool(payload.get("demo")) else 0
+        conn = _db()
+        cur = conn.execute(
+            "UPDATE member_accounts SET is_demo=? WHERE lower(nick)=lower(?)", (demo, nick)
+        )
+        conn.commit()
+        conn.close()
+        if not cur.rowcount:
+            return jsonify({"error": "Compte introuvable."}), 404
+        return jsonify({"ok": True, "nick": nick, "demo": bool(demo)})
 
     @app.post("/api/online/leave")
     def online_leave():
@@ -1931,9 +1969,9 @@ def create_online_app() -> Any:
         row = conn.execute("SELECT first_seen FROM presence WHERE nick=?", (nick,)).fetchone()
         first = (row["first_seen"] if row and row["first_seen"] else now)
         conn.execute(
-            "INSERT INTO presence(nick,last_seen,first_seen) VALUES(?,?,?) "
-            "ON CONFLICT(nick) DO UPDATE SET last_seen=excluded.last_seen",
-            (nick, now, first)
+            "INSERT INTO presence(nick,last_seen,first_seen,ip) VALUES(?,?,?,?) "
+            "ON CONFLICT(nick) DO UPDATE SET last_seen=excluded.last_seen, ip=excluded.ip",
+            (nick, now, first, _client_ip(request))
         )
         conn.commit()
         conn.close()
@@ -1948,13 +1986,17 @@ def create_online_app() -> Any:
         now = time.time()
         conn = _db()
         rows = conn.execute(
-            "SELECT nick,last_seen,first_seen FROM presence WHERE last_seen>? ORDER BY last_seen DESC LIMIT 50",
+            "SELECT p.nick,p.last_seen,p.first_seen,p.ip,COALESCE(a.is_demo,0) AS demo "
+            "FROM presence p LEFT JOIN member_accounts a ON lower(a.nick)=lower(p.nick) "
+            "WHERE p.last_seen>? ORDER BY p.last_seen DESC LIMIT 50",
             (now - PRESENCE_TTL,)
         ).fetchall()
         conn.close()
         members = [{
             "nick": r["nick"],
             "online": True,
+            "ip": str(r["ip"] or ""),
+            "demo": bool(r["demo"]),
             "connected_at": time.strftime("%H:%M", time.localtime(r["first_seen"] or r["last_seen"])),
             "connected_date": time.strftime("%d/%m/%Y", time.localtime(r["first_seen"] or r["last_seen"])),
         } for r in rows]
@@ -1999,14 +2041,24 @@ def create_online_app() -> Any:
                 # Nouvelle session après une absence.
                 first_seen = now
             conn.execute(
-                "INSERT INTO presence(nick,last_seen,first_seen) VALUES(?,?,?) "
-                "ON CONFLICT(nick) DO UPDATE SET last_seen=excluded.last_seen, first_seen=excluded.first_seen",
-                (nick, now, first_seen),
+                "INSERT INTO presence(nick,last_seen,first_seen,ip) VALUES(?,?,?,?) "
+                "ON CONFLICT(nick) DO UPDATE SET last_seen=excluded.last_seen, "
+                "first_seen=excluded.first_seen, ip=excluded.ip",
+                (nick, now, first_seen, _client_ip(request)),
             )
             conn.commit()
         admins = _admins()
+        dev_view = _token_admin(request) or _is_admin(nick) or _role_level(nick) >= 4
+        exposed_ip = _token_admin(request)
         members = []
-        for row in conn.execute("SELECT nick,last_seen,first_seen FROM presence ORDER BY last_seen DESC LIMIT 50").fetchall():
+        rows = conn.execute(
+            "SELECT p.nick,p.last_seen,p.first_seen,p.ip,COALESCE(a.is_demo,0) AS demo "
+            "FROM presence p LEFT JOIN member_accounts a ON lower(a.nick)=lower(p.nick) "
+            "ORDER BY p.last_seen DESC LIMIT 50"
+        ).fetchall()
+        for row in rows:
+            if row["demo"] and not dev_view:
+                continue
             low = row["nick"].lower()
             is_online = (now - row["last_seen"]) < PRESENCE_TTL
             first = row["first_seen"] or row["last_seen"]
@@ -2021,9 +2073,10 @@ def create_online_app() -> Any:
                     status = "idle"
                 else:
                     status = "online"
-            members.append({
+            item = {
                 "status": status,
                 "nick": row["nick"],
+                "demo": bool(row["demo"]),
                 "seconds_ago": int(now - row["last_seen"]),
                 "online": is_online,
                 "connected_at": time.strftime("%H:%M", time.localtime(first)),
@@ -2035,7 +2088,10 @@ def create_online_app() -> Any:
                 "chefPerms": _chef_perms().get(low, {}),
                 "muted": bool(conn.execute("SELECT 1 FROM mutes WHERE nick=? AND until>?", (low, now)).fetchone()),
                 "banned": bool(conn.execute("SELECT 1 FROM bans WHERE nick=?", (low,)).fetchone()),
-            })
+            }
+            if exposed_ip:
+                item["ip"] = str(row["ip"] or "")
+            members.append(item)
         channel = str(request.args.get("channel", "")).strip()
         query = "SELECT * FROM messages WHERE id>? AND is_archived=0"
         params: list[Any] = [after]
@@ -2806,8 +2862,13 @@ def create_online_app() -> Any:
         if error:
             return jsonify({"error": error}), 403
         conn = _db()
-        members = conn.execute("SELECT COUNT(*) FROM presence").fetchone()[0]
-        online = conn.execute("SELECT COUNT(*) FROM presence WHERE last_seen>?", (time.time() - PRESENCE_TTL,)).fetchone()[0]
+        members = conn.execute(
+            "SELECT COUNT(*) FROM member_accounts WHERE COALESCE(is_demo,0)=0"
+        ).fetchone()[0]
+        online = conn.execute(
+            "SELECT COUNT(*) FROM presence p LEFT JOIN member_accounts a ON lower(a.nick)=lower(p.nick) "
+            "WHERE p.last_seen>? AND COALESCE(a.is_demo,0)=0", (time.time() - PRESENCE_TTL,)
+        ).fetchone()[0]
         messages = conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
         archived = conn.execute("SELECT COUNT(*) FROM messages WHERE is_archived=1").fetchone()[0]
         tournaments = conn.execute("SELECT COUNT(*) FROM tournaments").fetchone()[0]
@@ -2821,7 +2882,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.2.4",
+            "version": "2.2.5",
         })
 
     @app.get("/api/admin/members")
@@ -2831,12 +2892,17 @@ def create_online_app() -> Any:
             return jsonify({"error": error}), 403
         conn = _db()
         now = time.time()
-        rows = conn.execute("SELECT nick,last_seen FROM presence ORDER BY last_seen DESC LIMIT 100").fetchall()
+        rows = conn.execute(
+            "SELECT p.nick,p.last_seen,p.ip,COALESCE(a.is_demo,0) AS demo "
+            "FROM presence p LEFT JOIN member_accounts a ON lower(a.nick)=lower(p.nick) "
+            "ORDER BY p.last_seen DESC LIMIT 100"
+        ).fetchall()
         result = []
         for row in rows:
             low = row["nick"].lower()
             result.append({
                 "nick": row["nick"], "level": _role_level(row["nick"]),
+                "demo": bool(row["demo"]), "ip": str(row["ip"] or ""),
                 "online": (now - row["last_seen"]) < PRESENCE_TTL,
                 "secondsAgo": int(now - row["last_seen"]),
                 "muted": bool(conn.execute("SELECT 1 FROM mutes WHERE nick=? AND until>?", (low, now)).fetchone()),
