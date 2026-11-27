@@ -304,7 +304,10 @@
           <input id="dev-demo-nick" type="text" placeholder="Pseudo du compte à marquer">
           <button class="btn tiny" id="dev-demo-toggle">Basculer DÉMO / officiel</button>
         </div>
-        <div class="tag-row"><button class="btn tiny danger" id="dev-demo-purge">🧹 Purger les comptes démo/test</button></div>
+        <div class="tag-row">
+          <button class="btn tiny danger" id="dev-demo-purge">🧹 Purger les comptes démo/test</button>
+          <button class="btn tiny outline" id="dev-sessions-reset">♻️ Réinitialiser les sessions</button>
+        </div>
         <small>Production : uniquement des comptes officiels en ligne. Un compte marqué démo n'apparaît ni dans la liste des membres ni dans les statistiques réelles.</small>
       </div>
 
@@ -646,21 +649,17 @@
       <section class="screen" data-screen="online">
         <div class="page-head"><h2>Communauté</h2><p>Membres connectés et messagerie en temps réel.</p></div>
         <div class="card form-card">
-          <label>Votre pseudo</label>
-          <input id="nick-input" type="text" placeholder="Votre pseudo" autocomplete="username">
-          <label>Mot de passe</label>
-          <input id="password-input" type="password" placeholder="Votre mot de passe" autocomplete="current-password">
-          <label>Email (connexion par lien)</label>
-          <input id="email-input" type="email" placeholder="votre@email.com" autocomplete="email">
-          <div class="input-row">
-            <button class="btn primary" id="btn-join">Se connecter</button>
-            <button class="btn tiny outline" id="btn-register">Créer un compte</button>
+          <div id="member-auth-form">
+            <label>Votre pseudo</label>
+            <input id="nick-input" type="text" placeholder="Votre pseudo" autocomplete="username">
+            <label>Mot de passe</label>
+            <input id="password-input" type="password" placeholder="Votre mot de passe" autocomplete="current-password">
+            <div class="input-row">
+              <button class="btn primary" id="btn-join">Se connecter</button>
+              <button class="btn tiny outline" id="btn-register">Créer un compte officiel</button>
+            </div>
+            <div id="auth-hint" class="auth-hint">Connexion par Gmail bientôt disponible — utilisez votre pseudo et votre mot de passe.</div>
           </div>
-          <div class="input-row auth-row">
-            <button class="btn tiny outline hidden" id="btn-email-login">📧 Recevoir un lien par email</button>
-            <button class="btn tiny outline hidden" id="btn-google-login">🔵 Se connecter avec Google</button>
-          </div>
-          <div id="auth-hint" class="auth-hint"></div>
           <div id="member-session" class="member-session hidden"></div>
           <button class="btn tiny outline" id="btn-forgot">🔑 Mot de passe oublié ?</button>
           <div id="forgot-box" class="hidden">

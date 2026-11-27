@@ -624,3 +624,32 @@ def test_members_see_admin_online_and_admin_sees_members(tmp_path, monkeypatch):
     c.post("/api/online/leave", json={"nick": "AmiVisuel"})
     after = c.get("/api/online/state?after=0", headers={"X-Admin-Token": dev["token"]}).get_json()["members"]
     assert all(m["nick"] != "AmiVisuel" for m in after)
+
+
+
+def test_member_approve_and_sessions_reset(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    h = auth_headers(c, "ApprovedUser")
+    online_state(c, "ApprovedUser")
+
+    approved = c.post("/api/member/approve", json={
+        "admin": "Youssef", "nick": "ApprovedUser"
+    }, headers=headers)
+    assert approved.status_code == 200 and approved.get_json()["approved"] is True
+    member = next(m for m in c.get("/api/online/state?after=0", headers=headers).get_json()["members"]
+                  if m["nick"] == "ApprovedUser")
+    assert member["approved"] is True
+
+    blocked = c.post("/api/member/approve", json={
+        "admin": "Youssef", "nick": "Youssef"
+    }, headers=headers)
+    assert blocked.status_code == 403
+
+    reset = c.post("/api/member/sessions/reset", json={"admin": "Youssef"}, headers=headers)
+    assert reset.status_code == 200
+    assert reset.get_json()["sessions"] >= 1
+    assert c.get("/api/member/me", headers=h).status_code == 401
+    assert all(m["nick"] != "ApprovedUser"
+               for m in c.get("/api/online/state?after=0", headers=headers).get_json()["members"])

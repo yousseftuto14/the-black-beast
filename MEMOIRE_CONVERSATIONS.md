@@ -993,3 +993,20 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications
 - node --check, py_compile et 62 tests verts (dont unicite du pseudo, depart/retrait, visibilite member/admin).
 - Memoire append-only, parametres et autres sections intacts.
+
+---
+
+## 2026-11-27 — Identite fixe, sessions saines et connexion simplifiee (v2.2.13)
+
+### Analyse
+- Manques constates : formulaire de connexion persistant pour un membre deja connecte, parcours Gmail encore present, absence de bouton Accepter et de reinitialisation propre des sessions, nom d'APK deja distinct mais a recompilier pour la nouvelle version.
+
+### Actions
+- Serveur : /api/member/sessions/reset (dev, supprime sessions et presences) et /api/member/approve (dev, marque is_approved avec anti-self-kick). Statut approuve expose dans /api/online/state, presence refresh et console admin.
+- Interface : boutons Accepter dans connexions en direct, gestion membres et console admin ; bouton de reinitialisation des sessions ; formulaire #member-auth-form masque quand connecte ; boutons Gmail/email masques avec message "connexion par Gmail bientot disponible".
+- APK **ClashIntelligence-v2.2.13-b98.apk** recompile (version superieure et build superieur), meme paquet et signature.
+- Version **2.2.13 (build 98, versionCode 89)** ; regle 110 ajoutee.
+
+### Verifications
+- node --check, py_compile et 63 tests verts avant deploiement.
+- Memoire append-only, parametres et autres onglets intacts.

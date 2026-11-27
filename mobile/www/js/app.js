@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.11', maintenance: false,
+      version: '2.2.13', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -1514,6 +1514,8 @@
     const box = $('#member-session');
     if (!box) return;
     box.classList.remove('hidden');
+    const form = $('#member-auth-form');
+    if (form) form.classList.toggle('hidden', !!(state.memberToken && state.nickname));
     if (state.memberToken && state.nickname) {
       box.innerHTML = `<span>✅ Connecté sous <b>${esc(state.nickname)}</b></span><button id="btn-logout">Se déconnecter</button>`;
       const b = $('#btn-logout');
@@ -1681,14 +1683,13 @@
       const res = await fetch(serverBase().replace(/\/$/, '') + '/api/auth/config', { cache: 'no-store' });
       if (!res.ok) return;
       const cfg = await res.json();
-      const emailBtn = $('#btn-email-login');
-      const googleBtn = $('#btn-google-login');
-      const forgotEmail = $('#btn-forgot-email');
-      if (emailBtn) emailBtn.classList.toggle('hidden', !cfg.email);
-      if (forgotEmail) forgotEmail.classList.toggle('hidden', !cfg.email);
-      if (googleBtn) googleBtn.classList.toggle('hidden', !cfg.google);
+      // Connexion Gmail/email suspendue pour l'instant : aucun bouton ne s'affiche.
+      ['#btn-email-login', '#btn-google-login', '#btn-forgot-email'].forEach(sel => {
+        const el = $(sel);
+        if (el) el.classList.add('hidden');
+      });
       const hint = $('#auth-hint');
-      if (hint && !cfg.email) hint.textContent = 'La connexion par email sera disponible prochainement.';
+      if (hint) hint.textContent = 'Connexion par Gmail bientôt disponible — utilisez votre pseudo et votre mot de passe.';
     } catch (e) { /* serveur indisponible : on garde l'interface telle quelle */ }
   }
 
@@ -1841,6 +1842,19 @@
         body: JSON.stringify({ admin: state.nickname || 'Youssef' })
       });
       toast(d.removed + ' compte(s) démo supprimé(s) — production 100 % officielle.');
+      renderDevPresence(); poll();
+    } catch (e) { toast(e.message); }
+  });
+
+  const sessionsResetBtn = $('#dev-sessions-reset');
+  if (sessionsResetBtn) sessionsResetBtn.addEventListener('click', async () => {
+    if (!window.confirm('Réinitialiser toutes les sessions et présences ? Tout le monde devra se reconnecter.')) return;
+    try {
+      const d = await api('/api/member/sessions/reset', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin: state.nickname || 'Youssef' })
+      });
+      toast(d.message + ' (' + d.sessions + ' sessions, ' + d.presence + ' présences)');
       renderDevPresence(); poll();
     } catch (e) { toast(e.message); }
   });
@@ -2151,8 +2165,9 @@
         ${j.demo ? '<span class="badge">DÉMO</span>' : ''}
         <br><small>${new Date(j.at).toLocaleTimeString('fr-FR')}${j.ip ? ' · IP ' + esc(j.ip) : ''}</small></div>
         ${self ? '<span class="badge green">Votre session — retrait désactivé</span>' : `
+        <button class="btn tiny" data-lj="approve" data-n="${esc(j.nick)}">✅ Accepter</button>
         <button class="btn tiny" data-lj="mute" data-n="${esc(j.nick)}">Mute</button>
-        <button class="btn tiny" data-lj="kick" data-n="${esc(j.nick)}">Kick</button>
+        <button class="btn tiny" data-lj="kick" data-n="${esc(j.nick)}">🚪 Faire sortir</button>
         <button class="btn tiny danger" data-lj="ban" data-n="${esc(j.nick)}">Ban</button>`}</div>`;
     }).join('')
       : '<small>En attente de connexions…</small>';
@@ -2161,11 +2176,19 @@
         return toast('Vous ne pouvez pas agir sur votre propre session.');
       }
       try {
-        await api('/api/online/admin/' + b.dataset.lj, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ admin: state.nickname, target: b.dataset.n, minutes: 60 })
-        });
-        toast('Action effectuée : ' + b.dataset.lj + ' · ' + b.dataset.n);
+        if (b.dataset.lj === 'approve') {
+          const d = await api('/api/member/approve', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ admin: state.nickname, nick: b.dataset.n })
+          });
+          toast('Membre accepté : ' + (d.nick || b.dataset.n));
+        } else {
+          await api('/api/online/admin/' + b.dataset.lj, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ admin: state.nickname, target: b.dataset.n, minutes: 60 })
+          });
+          toast('Action effectuée : ' + b.dataset.lj + ' · ' + b.dataset.n);
+        }
         renderLiveJoins(); poll();
       } catch (e) { toast(e.message); }
     }));
@@ -2414,6 +2437,7 @@
         <button class="btn tiny" data-a="mute" data-n="${esc(m.nick)}">Mute 1h</button>
         <button class="btn tiny" data-a="unmute" data-n="${esc(m.nick)}">Unmute</button>
         <button class="btn tiny danger" data-a="ban" data-n="${esc(m.nick)}">Ban</button>
+        <button class="btn tiny" data-a="approve" data-n="${esc(m.nick)}">✅ Accepter</button>
         <button class="btn tiny outline" data-a="kick" data-n="${esc(m.nick)}">🚪 Faire sortir</button>
         <button class="btn tiny danger" data-a="delete-member" data-n="${esc(m.nick)}">🗑 Supprimer membre</button>
         ${lv < 4 ? `<button class="btn tiny" data-a="promote" data-n="${esc(m.nick)}">→ ${rankLabel(lv + 1)}</button>` : ''}
@@ -2425,7 +2449,13 @@
   }
   async function adminAction(action, target) {
     try {
-      if (action === 'kick') {
+      if (action === 'approve') {
+        const r = await api('/api/member/approve', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ admin: state.nickname, nick: target })
+        });
+        toast(r.error || ('Membre accepté : ' + target));
+      } else if (action === 'kick') {
         const r = await api('/api/member/kick', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ admin: state.nickname, nick: target })

@@ -811,5 +811,14 @@
       "Identite officielle unique des membres",
       "Presence temps reel sans doublon ni fantome"
     ]
+  },
+  {
+    "version": "2.2.13",
+    "date": "2026-11-27",
+    "notes": [
+      "Identite et presence temps reel fiables",
+      "APK distinct a chaque mise a jour",
+      "Connexion par mot de passe simplifiee"
+    ]
   }
 ]

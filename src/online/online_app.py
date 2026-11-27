@@ -666,6 +666,8 @@ def _db() -> sqlite3.Connection:
         conn.execute("ALTER TABLE member_accounts ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0")
     if "is_demo" not in account_columns:
         conn.execute("ALTER TABLE member_accounts ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0")
+    if "is_approved" not in account_columns:
+        conn.execute("ALTER TABLE member_accounts ADD COLUMN is_approved INTEGER NOT NULL DEFAULT 0")
     # Identités fédérées : un email vérifié ou un compte Google = un seul membre.
     conn.execute(
         """CREATE TABLE IF NOT EXISTS member_identities (
@@ -1097,7 +1099,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.2.12", "maintenance": False}
+            manifest = {"version": "2.2.13", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -2002,6 +2004,40 @@ def create_online_app() -> Any:
         conn.close()
         return jsonify({"ok": True, "removed": len(nicks), "nicks": nicks})
 
+    @app.post("/api/member/sessions/reset")
+    def member_sessions_reset():
+        """Antidote développeur : sessions et présences résiduelles repartent de zéro."""
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        conn = _db()
+        sessions = conn.execute("DELETE FROM member_sessions").rowcount
+        presence = conn.execute("DELETE FROM presence").rowcount
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "message": "Sessions et présences réinitialisées.",
+                        "sessions": sessions, "presence": presence})
+
+    @app.post("/api/member/approve")
+    def member_approve():
+        """Marque un compte comme accepté par l'administrateur/développeur."""
+        payload = request.get_json(silent=True) or {}
+        actor = str(payload.get("admin", "") or _member_token_nick()).strip()
+        if not (_token_admin(request) or _role_level(actor) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        nick = _official_nick(_db(), str(payload.get("nick", "")).strip()[:40])
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        if _is_self_target(actor, nick):
+            return jsonify({"error": "Vous ne pouvez pas vous approuver vous-même."}), 403
+        conn = _db()
+        cur = conn.execute("UPDATE member_accounts SET is_approved=1 WHERE lower(nick)=lower(?)", (nick,))
+        conn.commit()
+        conn.close()
+        if not cur.rowcount:
+            return jsonify({"error": "Compte introuvable."}), 404
+        return jsonify({"ok": True, "approved": True, "nick": nick})
+
     @app.post("/api/member/kick")
     def member_kick():
         """Fait sortir un membre : présence et sessions supprimées, compte conservé."""
@@ -2113,7 +2149,7 @@ def create_online_app() -> Any:
         now = time.time()
         conn = _db()
         rows = conn.execute(
-            "SELECT p.nick,p.last_seen,p.first_seen,p.ip,COALESCE(a.is_demo,0) AS demo "
+            "SELECT p.nick,p.last_seen,p.first_seen,p.ip,COALESCE(a.is_demo,0) AS demo,COALESCE(a.is_approved,0) AS approved "
             "FROM presence p LEFT JOIN member_accounts a ON lower(a.nick)=lower(p.nick) "
             "WHERE p.last_seen>? ORDER BY p.last_seen DESC LIMIT 50",
             (now - PRESENCE_TTL,)
@@ -2185,7 +2221,7 @@ def create_online_app() -> Any:
         members = []
         seen_nicks = set()
         rows = conn.execute(
-            "SELECT p.nick,p.last_seen,p.first_seen,p.ip,COALESCE(a.is_demo,0) AS demo "
+            "SELECT p.nick,p.last_seen,p.first_seen,p.ip,COALESCE(a.is_demo,0) AS demo,COALESCE(a.is_approved,0) AS approved "
             "FROM presence p LEFT JOIN member_accounts a ON lower(a.nick)=lower(p.nick) "
             "WHERE p.last_seen>? ORDER BY p.last_seen DESC LIMIT 50",
             (now - PRESENCE_TTL,)
@@ -2213,7 +2249,7 @@ def create_online_app() -> Any:
             item = {
                 "status": status,
                 "nick": row["nick"],
-                "demo": bool(row["demo"]),
+                "demo": bool(row["demo"]), "approved": bool(row["approved"]),
                 "seconds_ago": int(now - row["last_seen"]),
                 "online": is_online,
                 "connected_at": time.strftime("%H:%M", time.localtime(first)),
@@ -3026,7 +3062,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.2.12",
+            "version": "2.2.13",
         })
 
     @app.get("/api/admin/members")
@@ -3037,7 +3073,7 @@ def create_online_app() -> Any:
         conn = _db()
         now = time.time()
         rows = conn.execute(
-            "SELECT p.nick,p.last_seen,p.ip,COALESCE(a.is_demo,0) AS demo "
+            "SELECT p.nick,p.last_seen,p.ip,COALESCE(a.is_demo,0) AS demo,COALESCE(a.is_approved,0) AS approved "
             "FROM presence p LEFT JOIN member_accounts a ON lower(a.nick)=lower(p.nick) "
             "ORDER BY p.last_seen DESC LIMIT 100"
         ).fetchall()
@@ -3046,7 +3082,7 @@ def create_online_app() -> Any:
             low = row["nick"].lower()
             result.append({
                 "nick": row["nick"], "level": _role_level(row["nick"]),
-                "demo": bool(row["demo"]), "ip": str(row["ip"] or ""),
+                "demo": bool(row["demo"]), "approved": bool(row["approved"]), "ip": str(row["ip"] or ""),
                 "online": (now - row["last_seen"]) < PRESENCE_TTL,
                 "secondsAgo": int(now - row["last_seen"]),
                 "muted": bool(conn.execute("SELECT 1 FROM mutes WHERE nick=? AND until>?", (low, now)).fetchone()),

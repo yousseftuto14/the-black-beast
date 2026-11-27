@@ -1,6 +1,6 @@
 {
-  "tache": "Identite officielle unique et presence partagee - v2.2.12",
-  "detail": "Termine : pseudo officiel unique conserve a la connexion, canonicalisation des entrees/sorties, depart immediat de la liste en ligne, visibilite admin cote membres et membres cote admin. 62 tests verts.",
+  "tache": "Identite fixe, sessions saines et connexion simplifiee - v2.2.13",
+  "detail": "Termine : sessions reinitialisables, bouton Accepter avec anti-self-kick, formulaire masque pour les membres connectes, Gmail suspendu avec message propre, APK ClashIntelligence-v2.2.13-b98.apk recompile. 63 tests verts.",
   "statut": "terminé",
   "date": "2026-11-27"
 }
