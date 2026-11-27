@@ -9,6 +9,7 @@ rechargent l'interface automatiquement.
 """
 import json
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -82,16 +83,13 @@ def main() -> int:
 
     pairs = [
         ("mobile/www/js/app.js", f"version: '{old}', maintenance: false,", f"version: '{version}', maintenance: false,"),
-        ("mobile/www/js/data.js", f'"version":"{old}"', f'"version":"{version}"'),
         ("src/online/online_app.py", f'{{"version": "{old}", "maintenance": False}}', f'{{"version": "{version}", "maintenance": False}}'),
         ("src/online/online_app.py", f'"version": "{old}",', f'"version": "{version}",'),
         ("src/__init__.py", f'__version__ = "{old}"', f'__version__ = "{version}"'),
         ("desktop/clash_intelligence.py", f'VERSION = "{old}"', f'VERSION = "{version}"'),
         ("desktop/clash_intelligence.py", f"v{old}", f"v{version}"),
-        ("scripts/export_mobile_data.py", f'"version":"{old}"', f'"version":"{version}"'),
         ("mobile/android/app/build.gradle", f"versionName '{old}'", f"versionName '{version}'"),
         ("mobile/android/app/build.gradle", f"versionCode {old_code}", f"versionCode {old_code + 1}"),
-        ("mobile/android/app/src/main/java/com/youssef/clashintel/MainActivity.java", f'o.put("version", "{old}")', f'o.put("version", "{version}")'),
         ("DOCUMENTATION_TOTALE.md", f"Version courante : {old} (build {old_build}).", f"Version courante : {version} (build {old_build + 1})."),
     ]
     for relative, before, after in pairs:
@@ -104,6 +102,14 @@ def main() -> int:
         text = sw.read_text(encoding="utf-8")
         text = re.sub(r"const CACHE = 'blackbeast-v[^']+';", f"const CACHE = 'blackbeast-v{version}';", text)
         sw.write_text(text, encoding="utf-8")
+
+    # data.js est un artefact généré : il reprend la version depuis version.json.
+    regenerated = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "export_mobile_data.py")],
+        cwd=str(ROOT), capture_output=True, text=True
+    )
+    if regenerated.returncode != 0:
+        print("Attention : régénération de data.js impossible :", regenerated.stderr.strip()[:200])
 
     print(f"Publié {old} -> {version} | build {old_build + 1} | versionCode {old_code + 1}")
     for note in notes:

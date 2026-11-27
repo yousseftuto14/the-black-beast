@@ -1,0 +1,23 @@
+// TEMPLATE — copier vers lib/main.dart dans un futur projet Flutter réel.
+// Aucun build Dart n'est effectué dans cette phase de planification locale.
+
+// import 'package:flutter/widgets.dart';
+// import 'data/api_client.dart';
+// import 'data/app_database.dart';
+// import 'sync/sync_worker.dart';
+// import 'ui/adaptive_shell.dart';
+//
+// Future<void> main() async {
+//   WidgetsFlutterBinding.ensureInitialized();
+//
+//   final db = AppDatabase.open();
+//   final api = ApiClient.fromBundledVersion(); // serverUrl HTTPS, jamais 127.0.0.1 en dur.
+//   await SyncWorker.initialize(db: db, api: api);
+//
+//   runApp(AdaptiveShell(db: db, api: api));
+// }
+//
+// Points d'attention :
+//  - enregistrer le callback WorkManager avant runApp ;
+//  - initialiser Firebase Messaging uniquement quand les credentials sont fournis ;
+//  - restaurer la session depuis flutter_secure_storage, pas depuis un JSON lisible.

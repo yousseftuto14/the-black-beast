@@ -1,0 +1,38 @@
+// TEMPLATE — schéma Drift/SQLite offline-first. Tout est commenté pour l'instant.
+
+// @DriftDatabase(tables: [CachedMessages, CachedMembers, CachedMeta])
+// class AppDatabase extends _$AppDatabase {
+//   AppDatabase.open() : super.open();
+//
+//   @override
+//   int schemaVersion = 1;
+//
+//   Future<void> upsertMessages(List<CachedMessage> rows) async =>
+//       batch((b) => b.insertAllOnConflictUpdate(cachedMessages, rows));
+//
+//   Future<CachedMeta?> getMeta(String key) =>
+//       (select(cachedMeta)..where((t) => t.key.equals(key))).getSingleOrNull();
+// }
+//
+// class CachedMessages extends Table {
+//   TextColumn get id => text()();
+//   TextColumn get text => text()();
+//   IntColumn get cachedAt => integer()();          // epoch ms
+//   @override Set<Column> get primaryKey => {id};
+// }
+//
+// class CachedMembers extends Table {
+//   TextColumn get nick => text()();
+//   TextColumn get status => text()();
+//   IntColumn get cachedAt => integer()();
+//   @override Set<Column> get primaryKey => {nick};
+// }
+//
+// class CachedMeta extends Table {
+//   TextColumn get key => text()();                  // version, maintenanceState, serverUrl…
+//   TextColumn get value => text()();                // JSON sérialisé
+//   IntColumn get cachedAt => integer()();
+//   @override Set<Column> get primaryKey => {key};
+// }
+//
+// Les cartes et noms français viennent des assets embarqués, pas d'un téléchargement réseau.

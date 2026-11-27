@@ -1,0 +1,38 @@
+# TEMPLATE — copier vers mobile/flutter_app/pubspec.yaml quand Flutter sera installé.
+# Les versions seront épinglées à ce moment-là. Rien ici n'est compilé aujourd'hui.
+name: the_golden_beast
+description: Application native The Golden Beast connectée au backend Python/Flask.
+publish_to: none
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  drift: VERSION_A_PINER
+  drift_flutter: VERSION_A_PINER
+  sqlite3_flutter_libs: VERSION_A_PINER
+  path_provider: VERSION_A_PINER
+  flutter_secure_storage: VERSION_A_PINER
+  web_socket_channel: VERSION_A_PINER
+  connectivity_plus: VERSION_A_PINER
+  workmanager: VERSION_A_PINER
+  firebase_messaging: VERSION_A_PINER
+  provider: VERSION_A_PINER
+  json_annotation: VERSION_A_PINER
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  drift_dev: VERSION_A_PINER
+  build_runner: VERSION_A_PINER
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/cards/
+    - assets/i18n/
+    - assets/version.json

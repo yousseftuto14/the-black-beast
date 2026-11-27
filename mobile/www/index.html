@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#a97605">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
   <title>The Golden Beast — Clash Royale API</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -99,6 +99,7 @@
           <button id="btn-updates" class="updates-bell" title="Nouveautés de la mise à jour">🔔<span id="update-count" class="update-count hidden">0</span></button>
           <button id="btn-update-cta" class="update-cta hidden">● Mise à jour dispo</button>
           <button id="btn-dev" class="dev-button hidden">🔒 Mode développeur</button>
+          <button id="btn-dev-feed-toggle" class="feed-toggle-button hidden" title="Ouvrir ou fermer le flux local en direct" aria-controls="dev-feed" aria-expanded="false">📡 Flux direct</button>
         </div>
       </div>
       <div class="brand">
@@ -108,6 +109,8 @@
       </div>
     </header>
 
+    <div id="rs-pro" class="rs-pro" role="status" title="Repère professionnel fixe — The Golden Beast">RS Professionnel</div>
+
     <div id="sound-panel" class="sound-panel hidden" role="dialog" aria-label="Réglages des sons">
       <div class="sp-head"><b>🎵 Sons et musique</b><button id="sp-close" aria-label="Fermer">✕</button></div>
       <label class="sp-row"><span>Musique d'ambiance</span><input type="checkbox" id="sp-music" checked></label>
@@ -116,14 +119,7 @@
         <span>Volume <b id="sp-vol-val">70 %</b></span>
         <input type="range" id="sp-volume" min="0" max="100" value="70">
       </label>
-      <label class="sp-col">
-        <span>Ambiance musicale</span>
-        <select id="sp-ambiance">
-          <option value="zen">🌿 Zen — très calme</option>
-          <option value="douceur">🌙 Douceur — lente</option>
-          <option value="eveil">✨ Éveil — un peu vive</option>
-        </select>
-      </label>
+      <div class="sp-track"><span>🎶 Musique du projet</span><small>Boucle continue · fichier local</small></div>
       <label class="sp-col">
         <span>Langue de l'application</span>
         <select id="sp-language">
@@ -141,8 +137,8 @@
 
     <div id="update-done-banner" class="update-done-banner hidden">✅ Mise à jour effectuée — <span id="update-done-version"></span></div>
 
-    <div id="update-panel" class="update-panel hidden">
-      <div class="up-head">⬆️ Mise à jour disponible <span id="update-panel-version"></span></div>
+    <div id="update-panel" class="update-panel hidden" role="dialog" aria-modal="true" aria-label="Mise à jour disponible">
+      <div class="up-head">⬆️ Mise à jour disponible <span id="update-panel-version"></span><button id="up-close" class="up-close" aria-label="Fermer le panneau de mise à jour">✕</button></div>
       <p>Une nouvelle version est prête. Votre application reste utilisable pendant la mise à jour.</p>
       <div class="up-track"><i id="up-bar"></i></div>
       <div class="up-count" id="up-count">6 s</div>
@@ -151,9 +147,29 @@
       </div>
       <div class="up-note">Le téléchargement et l'installation se font directement dans l'application, sans navigateur. Le fichier porte la version et le build supérieurs ; le paquet et la signature restent identiques pour une mise à jour en place.</div>
       <div class="up-menu">
+        <button id="up-copy">🔗 Copier le lien de l'APK</button>
         <button id="up-settings">🧹 Gérer / retirer l'ancienne application</button>
       </div>
     </div>
+
+    <div id="dev-feed-backdrop" class="dev-feed-backdrop hidden"></div>
+    <aside id="dev-feed" class="dev-feed hidden" role="status" aria-live="polite" aria-label="Flux local en direct">
+      <div class="df-head"><b>📡 FLUX LOCAL EN DIRECT</b><span class="df-head-actions"><button id="dev-feed-archive-all" class="df-text-btn" aria-label="Archiver toutes les entrées actives" title="Tout archiver">🗄 Tout archiver</button><button id="dev-feed-archive-open" class="df-text-btn" aria-label="Voir les entrées archivées" title="Voir les archives">Archives</button><button id="dev-feed-close" aria-label="Fermer le flux">✕</button></span></div>
+      <div class="df-meta">
+        <span id="dev-feed-status" class="df-status">● CHARGEMENT</span>
+        <time id="dev-feed-time" class="df-time">--:--:--</time>
+      </div>
+      <div class="df-progress" aria-hidden="true"><i id="dev-feed-bar"></i></div>
+      <div id="dev-feed-task" class="df-task">Chargement…</div>
+      <div id="dev-feed-detail" class="df-detail">—</div>
+      <ol id="dev-feed-steps" class="df-steps"></ol>
+      <section id="dev-feed-archive" class="df-archive hidden" aria-label="Archives du flux">
+        <div class="df-archive-head"><b>🗄️ ENTRÉES ARCHIVÉES</b><button id="dev-feed-archive-close" class="df-text-btn" aria-label="Fermer les archives">✕ Fermer</button></div>
+        <ul id="dev-feed-archive-list"></ul>
+        <p class="df-archive-empty">Aucune entrée archivée.</p>
+      </section>
+      <small>Réservé au mode développeur — actualisation toutes les 5 s.</small>
+    </aside>
 
     <div id="update-overlay" class="update-overlay hidden">
       <div class="uo-card">
@@ -191,6 +207,7 @@
             <button class="btn tiny" id="dev-copy-console">🔗 Copier le lien</button>
             <button class="btn tiny" id="dev-open-site">🌐 Site public</button>
             <button class="btn tiny" id="dev-reload">🔄 Recharger</button>
+            <button class="btn tiny" id="btn-dev-feed">📡 Flux local en direct</button>
           </div>
           <small>Accès intégral : sources, messages, grades, tournois, maintenance et réglages du serveur.</small>
         </div>
@@ -212,7 +229,7 @@
           <div class="tag-row">
             <button class="btn tiny" id="dev-clear-notifs">Effacer les notifications</button>
           </div>
-          <label class="dev-check"><input id="dev-auto-maint" type="checkbox"> Maintenance automatique pendant mon travail</label>
+          <label class="dev-check"><input id="dev-auto-maint" type="checkbox"><span class="toggle-state" data-toggle-for="dev-auto-maint">OFF</span><span>Maintenance automatique pendant mon travail</span></label>
           <label>Inactivité avant extinction</label>
           <select id="dev-idle-delay">
             <option value="5" selected>5 minutes</option>
@@ -237,8 +254,8 @@
           <input id="dev-maint-message-text" type="text" value="THE GOLDEN BEAST est en maintenance">
           <div class="cmd-grid">
             <button class="cmd-tile" id="cmd-update-alert" title="Afficher l'alerte de mise à jour disponible"><span class="cmd-icon">🔔</span><b>Avertissement</b><small>Mise à jour disponible</small></button>
-            <button class="cmd-tile" id="dev-maint" title="Activer ou désactiver le bandeau de maintenance"><span class="cmd-icon">⚙️</span><b>Maintenance</b><small>Bandeau, chat ouvert</small></button>
-            <button class="cmd-tile danger" id="dev-full" title="Bloquer la page pour les membres"><span class="cmd-icon">🔒</span><b>Blocage ON</b><small>Page fermée aux membres</small></button>
+            <button class="cmd-tile" id="dev-maint" aria-pressed="false" title="Activer ou désactiver le bandeau de maintenance"><span class="cmd-state">OFF</span><span class="cmd-icon">⚙️</span><b>Maintenance</b><small>Bandeau, chat ouvert</small></button>
+            <button class="cmd-tile danger" id="dev-full" aria-pressed="false" title="Bloquer la page pour les membres"><span class="cmd-state">OFF</span><span class="cmd-icon">🔒</span><b>Blocage ON</b><small>Page fermée aux membres</small></button>
             <button class="cmd-tile" id="cmd-block-off" title="Annuler le blocage majeur"><span class="cmd-icon">🔓</span><b>Blocage OFF</b><small>Rouvrir immédiatement</small></button>
             <button class="cmd-tile" id="cmd-maint-message" title="Appliquer le message de maintenance"><span class="cmd-icon">📝</span><b>Message</b><small>Appliquer le texte saisi</small></button>
             <button class="cmd-tile" id="cmd-version-check" title="Comparer les versions local et public"><span class="cmd-icon">🔄</span><b>Vérifier</b><small>Comparer les versions</small></button>
@@ -255,8 +272,8 @@
 
         <div class="dev-card">
           <div class="section-title">5 — PRÉFÉRENCES D'AFFICHAGE</div>
-          <label class="dev-check"><input id="dev-large-text" type="checkbox"> Texte agrandi pour une lecture confortable</label>
-          <label class="dev-check desktop-only"><input id="dev-new-tab" type="checkbox" checked> Ouvrir la console dans un nouvel onglet</label>
+          <label class="dev-check"><input id="dev-large-text" type="checkbox"><span class="toggle-state" data-toggle-for="dev-large-text">OFF</span><span>Texte agrandi pour une lecture confortable</span></label>
+          <label class="dev-check desktop-only"><input id="dev-new-tab" type="checkbox" checked><span class="toggle-state" data-toggle-for="dev-new-tab">ON</span><span>Ouvrir la console dans un nouvel onglet</span></label>
           <small class="desktop-only">Sur ordinateur : Ctrl + Maj + D ouvre ou ferme ce panneau.</small>
           <small class="mobile-only">Sur téléphone : cinq appuis rapides sur la version en haut à gauche.</small>
         </div>
@@ -338,6 +355,19 @@
           <button class="btn tiny" id="dev-arena-reset">🔓 Déverrouiller les cases</button>
         </div>
         <div id="dev-arena-result" class="tag-row"></div>
+      </div>
+
+      <div class="dev-card">
+        <div class="section-title">11b — AMR LEAGUE (ANTIDOTE)</div>
+        <small>Retrait d'une inscription ou réinitialisation complète du tableau. Confirmation obligatoire, aucune donnée bloquée.</small>
+        <div class="input-row">
+          <input id="dev-amr-nick" type="text" placeholder="Pseudo AMR à retirer">
+        </div>
+        <div class="antidote-row">
+          <button class="btn tiny danger" id="dev-amr-remove">🚪 Retirer ce joueur</button>
+          <button class="btn tiny danger" id="dev-amr-reset">🧹 Réinitialiser la ligue</button>
+        </div>
+        <div id="dev-amr-result" class="tag-row"></div>
       </div>
 
       <div class="dev-card">
@@ -453,9 +483,7 @@
               <p>Choisissez vos cartes : elles sont placées dans les 8 cases et le reste est complété automatiquement.</p></div>
           </div>
           <div class="card form-card">
-            <input id="lock-input" type="text" placeholder="Cartes à garder (facultatif)">
-            <input id="exclude-input" type="text" placeholder="Cartes à éviter (facultatif)">
-            <label class="strategy-label">Stratégie</label>
+            <label class="strategy-label" for="strategy-select">Stratégie</label>
             <select id="strategy-select">
               <option value="">Automatique</option>
               <option value="cycle">Cycle rapide</option>
@@ -465,46 +493,59 @@
               <option value="bridge_spam">Bridge spam</option>
               <option value="miner_chip">Miner chip</option>
             </select>
-            <div class="section-title">SÉLECTION DES CARTES</div>
-            <div class="picker-toolbar">
-              <button class="seg-btn active" data-pick="lock">Garder</button>
-              <button class="seg-btn" data-pick="exclude">Éviter</button>
-              <button class="seg-btn" data-pick="build">Construire</button>
-              <small id="pick-hint">Cliquez sur une carte pour l'ajouter à la sélection</small>
+            <p id="strategy-help" class="strategy-help" data-no-i18n></p>
+            <details class="picker-advanced">
+              <summary>Saisie manuelle (avancé)</summary>
+              <div class="picker-advanced-body">
+                <label for="lock-input">Cartes à conserver</label>
+                <input id="lock-input" type="text" placeholder="Ex. : hog_rider, fireball">
+                <label for="exclude-input">Cartes à écarter</label>
+                <input id="exclude-input" type="text" placeholder="Ex. : golem, lightning">
+              </div>
+            </details>
+            <div class="deck-workspace">
+              <div class="deck-workspace-col deck-workspace-builder">
+                <div class="section-title">MON DECK EN COURS</div>
+                <div id="deck-limits" class="deck-limits"></div>
+                <div class="deck-layout-row"><small>Disposition</small>
+                  <button class="seg-btn active" data-deck-layout="horizontal">4 × 2</button>
+                  <button class="seg-btn" data-deck-layout="vertical">2 × 4</button>
+                  <button class="seg-btn clear-deck" id="deck-clear" title="Vider les 8 cases et effacer les surlignages jaunes">Vider</button>
+                </div>
+                <div id="deck-builder" class="deck-builder"></div>
+              </div>
+              <div class="deck-workspace-col deck-workspace-picker">
+                <div class="section-title">SÉLECTION DES CARTES</div>
+                <div class="picker-toolbar">
+                  <button class="seg-btn active" data-pick="lock" title="Conserver ces cartes dans le deck">Conserver</button>
+                  <button class="seg-btn" data-pick="exclude" title="Écarter ces cartes du deck">Écarter</button>
+                  <button class="seg-btn" data-pick="build" title="Composer le deck carte par carte">Composer</button>
+                  <small id="pick-hint">Cliquez sur une carte pour l'ajouter à la sélection</small>
+                </div>
+                <div class="seg" id="picker-filter">
+                  <button class="seg-btn active" data-filter="all">Toutes les formes</button>
+                  <button class="seg-btn" data-filter="evo">Évolutions</button>
+                  <button class="seg-btn" data-filter="hero">Héros</button>
+                </div>
+                <div class="seg" id="picker-type">
+                  <button class="seg-btn active" data-type="all">Toutes les cartes</button>
+                  <button class="seg-btn" data-type="troop">Troupes</button>
+                  <button class="seg-btn" data-type="spell">Sorts</button>
+                  <button class="seg-btn" data-type="building">Bâtiments</button>
+                </div>
+                <div class="sort-row">
+                  <label for="picker-sort">Trier par</label>
+                  <select id="picker-sort">
+                    <option value="name">Nom (A-Z)</option>
+                    <option value="elixir-asc">Élixir croissant</option>
+                    <option value="elixir-desc">Élixir décroissant</option>
+                    <option value="level-desc">Niveau (plus haut)</option>
+                    <option value="rarity">Rareté</option>
+                  </select>
+                </div>
+                <div id="card-picker" class="card-picker"></div>
+              </div>
             </div>
-            <div class="seg" id="picker-filter">
-              <button class="seg-btn active" data-filter="all">Toutes les formes</button>
-              <button class="seg-btn" data-filter="evo">Évolutions</button>
-              <button class="seg-btn" data-filter="hero">Héros</button>
-            </div>
-            <div class="seg" id="picker-type">
-              <button class="seg-btn active" data-type="all">Toutes les cartes</button>
-              <button class="seg-btn" data-type="troop">Troupes</button>
-              <button class="seg-btn" data-type="spell">Sorts</button>
-              <button class="seg-btn" data-type="building">Bâtiments</button>
-            </div>
-            <div class="sort-row">
-              <label for="picker-sort">Trier par</label>
-              <select id="picker-sort">
-                <option value="name">Nom (A-Z)</option>
-                <option value="elixir-asc">Élixir croissant</option>
-                <option value="elixir-desc">Élixir décroissant</option>
-                <option value="level-desc">Niveau (plus haut)</option>
-                <option value="rarity">Rareté</option>
-              </select>
-            </div>
-            <div id="card-picker" class="card-picker"></div>
-            <div class="section-title">MON DECK EN COURS</div>
-            <div class="deck-layout-compact">
-              <button class="layout-icon active" data-deck-layout="horizontal" title="Format horizontal 4 × 2">▦</button>
-              <button class="layout-icon" data-deck-layout="vertical" title="Format vertical 2 × 4">▤</button>
-            </div>
-            <div id="deck-limits" class="deck-limits"></div>
-            <div class="deck-layout-row"><small>Disposition</small>
-              <button class="seg-btn active" data-deck-layout="horizontal">4 × 2</button>
-              <button class="seg-btn" data-deck-layout="vertical">2 × 4</button>
-            </div>
-            <div id="deck-builder" class="deck-builder"></div>
             <div id="auto-decks" class="auto-decks"></div>
           </div>
         </div>
@@ -514,6 +555,15 @@
             <div><h3>Génération de decks tout simplement</h3>
               <p>Neuf decks complets en un clic, modifiables, avec lien et QR code.</p></div>
           </div>
+          <div class="gen-source-row">
+            <label for="gen-source">Cartes utilisées</label>
+            <select id="gen-source">
+              <option value="owned">Mes cartes (niveau actuel)</option>
+              <option value="all">Toutes les cartes du jeu</option>
+              <option value="level">Selon mon niveau de roi</option>
+            </select>
+          </div>
+          <p class="gen-note">Règles appliquées : 8 cartes, au plus 2 évolutions, 2 héros maximum (dont 1 champion) et 3 cartes spéciales au total. Les formes spéciales ne sont ajoutées que si la carte les possède réellement.</p>
           <button class="btn primary wide" id="btn-generate">Générer 9 decks</button>
           <div id="decks-results" data-no-i18n></div>
         </div>
@@ -815,7 +865,7 @@
     </nav>
   </div>
 
-  <div id="swap-modal" class="swap-modal hidden">
+  <div id="swap-modal" class="swap-modal hidden" role="dialog" aria-modal="true" aria-label="Remplacer une carte">
     <div class="swap-box">
       <div class="swap-head"><b>Remplacer une carte</b><button id="swap-close" title="Fermer">✕</button></div>
       <input id="swap-search" type="text" placeholder="Rechercher une carte en français…">

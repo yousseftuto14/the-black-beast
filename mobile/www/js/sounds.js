@@ -1,33 +1,33 @@
-/* Sons de The Golden Beast : clics doux, son de mise à jour et musique calme.
-   Musique générative illimitée : tonalité et motif changent régulièrement.
-   Tout est créé par Web Audio API : aucun fichier audio, aucun téléchargement. */
+/* Sons de The Golden Beast : musique locale en boucle continue et clics de jeu.
+   La piste audio est un fichier du projet (test local). Les clics sont générés
+   par Web Audio API afin de rester légers, distincts et sans téléchargement. */
 (function () {
   const KEY = 'cr_sound_prefs';
-  let ctx = null, master = null, musicTimer = null, step = 0;
-  let musicOn = true, sfxOn = true, volume = 0.7, ambiance = 'zen';
+  const TRACK = 'audio/golden-beast-ambient.weba';
+  const TRACK_LEVEL = 0.62;          /* la musique reste douce derrière les clics */
+  const RAMP_MS = 180;               /* montée/descente de volume fluide */
+  let ctx = null, master = null;
+  let sfxOn = true, musicOn = true, volume = 0.7;
+  let ambient = null, ambientRaf = 0, musicGen = 0, lastClickAt = 0;
   let prefs = {};
-
-  const AMBIANCES = {
-    zen: { tempos: [410, 430, 455], shift: 0, vol: 0.020 },
-    douceur: { tempos: [500, 530, 560], shift: 2, vol: 0.016 },
-    eveil: { tempos: [340, 360, 380], shift: 4, vol: 0.018 }
-  };
 
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || '{}');
     prefs = p && typeof p === 'object' ? p : {};
     sfxOn = p.sfx !== false;
-    musicOn = p.music !== false; /* musique activée par défaut */
+    musicOn = p.music !== false;
     volume = typeof p.volume === 'number' ? Math.max(0, Math.min(1, p.volume)) : 0.7;
-    ambiance = AMBIANCES[p.ambiance] ? p.ambiance : 'zen';
+    /* Les anciennes ambiances (zen/douceur/eveil) sont ignorées : une seule piste locale. */
   } catch (e) {}
 
   function save() {
     try {
-      const merged = Object.assign({}, prefs, { sfx: sfxOn, music: musicOn, volume, ambiance });
-      localStorage.setItem(KEY, JSON.stringify(merged));
+      localStorage.setItem(KEY, JSON.stringify(Object.assign({}, prefs, {
+        sfx: sfxOn, music: musicOn, volume, ambiance: 'golden'
+      })));
     } catch (e) {}
   }
+
   function ensure() {
     if (!ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -41,42 +41,85 @@
     if (ctx && ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
-  function note(freq, duration, when, type, volume, attack) {
+
+  function note(freq, duration, when, type, vol, attack) {
     const c = ensure();
-    if (!c) return;
+    if (!c || !sfxOn) return;
     const t = when || c.currentTime;
     const osc = c.createOscillator();
     const gain = c.createGain();
     osc.type = type || 'sine';
     osc.frequency.setValueAtTime(freq, t);
-    const a = attack || 0.008;
+    const a = attack || 0.006;
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(volume || 0.05, t + a);
+    gain.gain.exponentialRampToValueAtTime(vol || 0.05, t + a);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    osc.connect(gain); gain.connect(master || c.destination);
-    osc.start(t); osc.stop(t + duration + 0.02);
+    osc.connect(gain);
+    gain.connect(master || c.destination);
+    osc.start(t);
+    osc.stop(t + duration + 0.02);
     osc.onended = () => { try { gain.disconnect(); osc.disconnect(); } catch (e) {} };
   }
-  const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
 
-  /* Petit clic très doux pour la navigation. */
-  function click() {
+  /* Cinq clics distincts, volontairement courts et non chevauchants. */
+  function clickSoft() {                 /* pop doux, navigation courante */
     if (!sfxOn) return;
     const c = ensure(); if (!c) return;
-    note(1046, 0.055, c.currentTime, 'sine', 0.035);
-    note(1568, 0.035, c.currentTime + 0.012, 'sine', 0.014);
+    const t = c.currentTime;
+    note(660, 0.05, t, 'sine', 0.032);
+    note(990, 0.035, t + 0.01, 'sine', 0.012);
+  }
+  function clickTap() {                  /* tap net, éléments de navigation */
+    if (!sfxOn) return;
+    const c = ensure(); if (!c) return;
+    note(1180, 0.028, c.currentTime, 'triangle', 0.045);
+    note(1560, 0.022, c.currentTime + 0.008, 'sine', 0.018);
+  }
+  function clickChime() {                /* carillon subtil, cartes rapides */
+    if (!sfxOn) return;
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime;
+    note(1318, 0.10, t, 'sine', 0.042, 0.004);
+    note(1760, 0.14, t + 0.055, 'sine', 0.034, 0.004);
+    note(2093, 0.18, t + 0.11, 'sine', 0.018, 0.004);
+  }
+  function clickTick() {                 /* tic de sélection très court */
+    if (!sfxOn) return;
+    const c = ensure(); if (!c) return;
+    note(2100, 0.018, c.currentTime, 'square', 0.022, 0.002);
+    note(1500, 0.016, c.currentTime + 0.012, 'triangle', 0.014, 0.002);
+  }
+  function clickToggle() {               /* bascule / action : deux notes montantes */
+    if (!sfxOn) return;
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime;
+    note(784, 0.06, t, 'triangle', 0.036);
+    note(1175, 0.08, t + 0.055, 'triangle', 0.030);
+  }
+
+  /* Répartit les clics selon le type d'élément, avec un garde-fou anti-chevauchement. */
+  function uiClick(el) {
+    if (!sfxOn) return;
+    const now = performance.now ? performance.now() : Date.now();
+    if (now - lastClickAt < 45) return;
+    lastClickAt = now;
+    const id = el && el.id ? String(el.id) : '';
+    const cls = el && typeof el.className === 'string' ? el.className : '';
+    if (/nav-item/.test(cls)) return clickTap();
+    if (/quick-card/.test(cls)) return clickChime();
+    if (/(toggle|dev|feed|archive|sound|music|close|sp-)/i.test(id + ' ' + cls)) return clickToggle();
+    if (/^btn-/.test(id) || /^up-/.test(id) || /seg-btn/.test(cls)) return clickTick();
+    clickSoft();
   }
 
   /* Petit motif de suspense : une mise à jour arrive, on attire l'attention. */
   function suspense() {
-    const c = ensure(); if (!c) return;
+    const c = ensure(); if (!c || !sfxOn) return;
     const t = c.currentTime;
     note(392, 0.22, t, 'triangle', 0.05);
     note(466, 0.22, t + 0.16, 'triangle', 0.05);
     note(554, 0.28, t + 0.32, 'triangle', 0.05);
   }
-
-  /* Son de mise à jour : suspense puis la sonorité de base « ting ». */
   function update() {
     if (!sfxOn) return;
     const c = ensure(); if (!c) return;
@@ -86,9 +129,6 @@
     note(1760, 0.22, t + 0.085, 'sine', 0.085);
     note(2093, 0.30, t + 0.17, 'triangle', 0.03);
   }
-
-  /* Alerte « mise à jour terminée » : 3 signaux avec la même sonorité, sans toucher
-     à la musique d'ambiance, avec vibration si l'appareil la prend en charge. */
   function updateDone() {
     if (!sfxOn) return;
     const c = ensure(); if (!c) return;
@@ -102,10 +142,6 @@
     }
     try { if (navigator.vibrate) navigator.vibrate([200, 120, 200, 120, 320]); } catch (e) {}
   }
-
-  /* Signal privé développeur : quelqu'un vient d'entrer.
-     Timbre volontairement différent (bois/cloche ronde, notes descendantes
-     puis montantes) pour ne jamais se confondre avec les sons de mise à jour. */
   function memberJoin() {
     if (!sfxOn) return;
     const c = ensure(); if (!c) return;
@@ -116,67 +152,54 @@
     note(784, 0.22, t + 0.38, 'sine', 0.07);
   }
 
-  /* Tonalités qui se succèdent : la musique change de couleur sans jamais s'arrêter. */
-  const TONALITES = [
-    { root: 60, deg: [0, 2, 4, 7, 9, 12, 14, 16] },  /* Do majeur */
-    { root: 57, deg: [0, 3, 5, 7, 10, 12, 15, 17] }, /* La mineur */
-    { root: 53, deg: [0, 2, 4, 7, 9, 12, 14, 16] },  /* Fa majeur */
-    { root: 55, deg: [0, 2, 4, 5, 7, 9, 11, 12] },   /* Sol mixolydien */
-    { root: 52, deg: [0, 3, 5, 7, 10, 12, 15, 17] }, /* Mi mineur */
-    { root: 58, deg: [0, 2, 4, 7, 9, 12, 14, 16] },  /* Si bémol majeur */
-    { root: 50, deg: [0, 2, 3, 5, 7, 9, 10, 12] }    /* Ré dorien */
-  ];
-  const PATTERNS = [
-    [0, 2, 4, 2, 5, 4, 2, 1],
-    [4, 2, 0, 2, 4, 5, 4, 2],
-    [0, 3, 5, 3, 6, 5, 3, 2],
-    [2, 4, 6, 4, 7, 6, 4, 2],
-    [0, 2, 5, 7, 5, 2, 4, 0],
-    [7, 5, 4, 2, 0, 2, 4, 5]
-  ];
-  const TEMPOS = [410, 430, 455, 425, 445];
-
-  function playStep() {
-    const c = ensure();
-    if (!c || !musicOn) return;
-    const t = c.currentTime;
-    const phrase = Math.floor(step / 16);
-    const amb = AMBIANCES[ambiance];
-    const ton = TONALITES[(phrase + amb.shift) % TONALITES.length];
-    const motif = PATTERNS[(phrase + Math.floor(step / 8)) % PATTERNS.length];
-    const deg = motif[step % 8] % ton.deg.length;
-    const midi = ton.root + ton.deg[deg];
-
-    note(hz(midi + 12), 0.48, t, 'sine', amb.vol, 0.05);                 /* mélodie */
-    if (step % 4 === 0) note(hz(midi - 12), 0.95, t, 'triangle', amb.vol * 0.6, 0.12); /* basse */
-    if (step % 8 === 0) {
-      [0, 2, 4].forEach(d => note(hz(ton.root + ton.deg[d]), 3.4, t, 'sine', amb.vol * 0.45, 0.4)); /* nappe */
+  /* Piste audio locale, unique et en boucle. */
+  function makeAmbient() {
+    if (!ambient) {
+      const AudioCtor = window.Audio || window.HTMLAudioElement;
+      if (!AudioCtor) return null;
+      ambient = new AudioCtor(TRACK);
+      ambient.loop = true;
+      ambient.preload = 'auto';
+      ambient.volume = musicOn ? volume * TRACK_LEVEL : 0;
+      try { ambient.setAttribute('playsinline', ''); } catch (e) {}
+      ambient.addEventListener('error', () => { /* la piste reste locale : on réessaiera plus tard */ });
     }
-    if (step % 16 === 12) note(hz(ton.root + ton.deg[6] + 24), 0.7, t, 'sine', amb.vol * 0.35, 0.05);
-    step++;
+    return ambient;
   }
-
-  function scheduleNext() {
-    if (!musicOn) return;
-    playStep();
-    musicTimer = setTimeout(scheduleNext, AMBIANCES[ambiance].tempos[step % 3]);
+  function rampAmbient(target, ms) {
+    const a = makeAmbient();
+    if (!a) return;
+    if (ambientRaf) cancelAnimationFrame(ambientRaf);
+    const from = a.volume;
+    const duration = ms === 0 ? 0 : Math.max(1, ms || RAMP_MS);
+    const t0 = performance.now ? performance.now() : Date.now();
+    function step(now) {
+      const p = duration ? Math.min(1, (now - t0) / duration) : 1;
+      a.volume = Math.max(0, Math.min(1, from + (target - from) * p));
+      if (p < 1) ambientRaf = requestAnimationFrame(step);
+      else ambientRaf = 0;
+    }
+    ambientRaf = requestAnimationFrame(step);
+  }
+  function applyAmbientVolume(ms) {
+    rampAmbient(musicOn ? volume * TRACK_LEVEL : 0, ms);
   }
   function startMusic() {
-    if (musicTimer || !musicOn) return;
-    const c = ensure();
-    if (!c) return;
-    if (c.state !== 'running') {
-      /* Le contexte audio n'est réveillé qu'après une interaction : on attend. */
-      try { c.resume().then(() => { if (musicOn && !musicTimer) scheduleNext(); }).catch(() => {}); } catch (e) {}
-      return;
-    }
-    scheduleNext();
+    if (!musicOn) return;
+    const a = makeAmbient();
+    if (!a) return;
+    musicGen++;
+    applyAmbientVolume();
+    try { const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   }
   function stopMusic() {
-    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+    musicGen++;
+    const gen = musicGen;
+    rampAmbient(0, RAMP_MS);
+    setTimeout(() => { if (gen === musicGen && !musicOn && ambient) ambient.pause(); }, RAMP_MS + 40);
   }
 
-  function setSfx(on) { sfxOn = !!on; save(); if (sfxOn) click(); return sfxOn; }
+  function setSfx(on) { sfxOn = !!on; save(); if (sfxOn) clickToggle(); return sfxOn; }
   function setMusic(on) {
     musicOn = !!on; save();
     if (musicOn) startMusic(); else stopMusic();
@@ -184,33 +207,29 @@
   }
   function setVolume(v) {
     volume = Math.max(0, Math.min(1, Number(v) || 0));
-    if (master) master.gain.value = volume;
+    if (master && ctx && master.gain.setTargetAtTime) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.035);
+    else if (master) master.gain.value = volume;
     save();
+    applyAmbientVolume();
     return volume;
   }
-  function setAmbiance(name) {
-    if (!AMBIANCES[name]) return ambiance;
-    ambiance = name; save();
-    /* Application immédiate : on relance la boucle avec le nouveau tempo. */
-    if (musicOn) {
-      stopMusic();
-      step = 0;
-      startMusic();
-      /* Petit aperçu audible pour confirmer le changement. */
-      const t = ensure().currentTime;
-      const amb = AMBIANCES[ambiance];
-      note(523, 0.3, t, 'sine', amb.vol * 1.6, 0.02);
-      note(659, 0.35, t + 0.18, 'sine', amb.vol * 1.6, 0.02);
-    }
-    return ambiance;
-  }
+  /* Anciennes ambiances conservées comme API neutre pour ne rien casser. */
+  function setAmbiance() { save(); return 'golden'; }
   function toggleSfx() { return setSfx(!sfxOn); }
   function toggleMusic() { return setMusic(!musicOn); }
 
   window.CRSound = {
-    init: ensure, click, update, updateDone, memberJoin, toggleSfx, toggleMusic,
+    init: ensure,
+    click: clickSoft, clickSoft, clickTap, clickChime, clickTick, clickToggle, uiClick,
+    update, updateDone, memberJoin, toggleSfx, toggleMusic,
     setSfx, setMusic, setVolume, setAmbiance,
-    isMusicOn: () => musicOn, isSfxOn: () => sfxOn, getVolume: () => volume, getAmbiance: () => ambiance,
+    isMusicOn: () => musicOn, isSfxOn: () => sfxOn, getVolume: () => volume,
+    getAmbiance: () => 'golden', getTrack: () => TRACK,
+    getAudioState: () => {
+      const a = makeAmbient();
+      if (!a) return null;
+      return { paused: a.paused, loop: a.loop, volume: a.volume, currentTime: a.currentTime, src: a.getAttribute('src') || a.src };
+    },
     startMusicIfWanted: () => { if (musicOn) startMusic(); }
   };
 
@@ -223,4 +242,7 @@
   }
   document.addEventListener('pointerdown', unlock);
   document.addEventListener('keydown', unlock);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && musicOn) startMusic();
+  });
 })();

@@ -1,0 +1,28 @@
+// TEMPLATE — synchronisation périodique + reprise réseau. Tout est commenté.
+
+// @pragma('vm:entry-point')
+// void callbackDispatcher() {
+//   Workmanager().executeTask((task, inputData) async {
+//     final db = AppDatabase.open();
+//     final api = ApiClient.fromBundledVersion();
+//     switch (task) {
+//       case 'version':
+//         await db.upsertMeta('version', await api.getVersion());
+//         break;
+//       case 'maintenance':
+//         await db.upsertMeta('maintenanceState', await api.getMaintenance());
+//         break;
+//       case 'online':
+//         await db.upsertMessages((await api.getOnlineState()).messages);
+//         break;
+//     }
+//     return true;
+//   });
+// }
+//
+// Règles reprises de SYNC_CONTRACT.md :
+//  - garde anti-chevauchement : une seule tâche du même type à la fois ;
+//  - pas de réapplication d'un ancien maintenanceState ;
+//  - au retour `connectivity.onAvailable`, relancer version + maintenance immédiatement ;
+//  - file d'actions locales rejouées dans l'ordre après reconnexion ;
+//  - cadence : chat/présence 2,5 s (écran actif), maintenance 10 s, version 60 s.

@@ -1,0 +1,25 @@
+// TEMPLATE — UI adaptative téléphone / tablette. Tout est commenté.
+
+// class AdaptiveShell extends StatelessWidget {
+//   const AdaptiveShell({super.key, required this.db, required this.api});
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     final width = MediaQuery.sizeOf(context).width;
+//     final tablet = width >= 600;
+//     return MaterialApp(
+//       theme: ThemeData(useMaterial3: true, colorSchemeSeed: const Color(0xFFA97605)),
+//       home: Scaffold(
+//         body: Row(children: [
+//           if (tablet) const NavigationRail(destinations: _destinations),
+//           Expanded(child: _pages(context, tablet)),
+//         ]),
+//         bottomNavigationBar: tablet ? null : NavigationBar(destinations: _destinations),
+//       ),
+//     );
+//   }
+// }
+//
+// Téléphone : navigation basse, une colonne, deck builder épinglé sous l'en-tête.
+// Tablette : rail de navigation + panneau secondaire (deck / détail membre).
+// Aucun WebView dans ces écrans ; le repli WebView reste cantonné aux sections non migrées.

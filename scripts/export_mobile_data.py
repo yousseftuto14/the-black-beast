@@ -19,6 +19,13 @@ from src.models.french_names import FRENCH_NAMES
 
 OUT = ROOT / "mobile" / "www" / "js" / "data.js"
 FRENCH_OUT = ROOT / "mobile" / "www" / "js" / "french.js"
+VERSION_FILE = ROOT / "mobile" / "www" / "version.json"
+
+# Le manifeste de version est la source de vérité : aucune copie en dur ici.
+try:
+    VERSION = str(json.loads(VERSION_FILE.read_text(encoding="utf-8")).get("version", "0.0.0"))
+except (OSError, ValueError):
+    VERSION = "0.0.0"
 
 table = []
 for key, meta in KB._cards.items():
@@ -34,7 +41,7 @@ for key, meta in KB._cards.items():
     )
 
 payload = {
-    "version":"2.1.0",
+    "version": VERSION,
     "catalog": sample_data.catalog(),
     "player": sample_data.player(),
     "battles": sample_data.battlelog(),

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ressources tablette — NON COMPILÉES (hors source set Gradle). -->
+<resources>
+    <dimen name="content_padding">24dp</dimen>
+    <dimen name="nav_rail_width">80dp</dimen>
+    <dimen name="detail_pane_min_width">360dp</dimen>
+</resources>

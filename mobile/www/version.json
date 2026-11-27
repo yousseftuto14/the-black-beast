@@ -1,12 +1,15 @@
 {
-  "version": "2.2.14",
-  "build": 99,
+  "version": "2.2.15",
+  "build": 100,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Interface embarquee et cache local dans l APK",
-    "Mise a jour installee depuis l application sans navigateur"
+    "Decks plus conformes au jeu : 8 cartes, Evolutions et Heros mieux repartis.",
+    "Nouveaux decks Meta pour toutes les cartes et selon votre niveau de roi.",
+    "Conseils de strategie en francais et lien direct pour ouvrir chaque deck dans Clash Royale.",
+    "Suivi en direct plus clair : les taches terminees ne restent plus affichees.",
+    "Affichage plus agrable : barre superieure retravaillee et panneaux masques au defilement."
   ]
 }

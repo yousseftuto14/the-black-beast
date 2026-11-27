@@ -1052,3 +1052,149 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications
 - `ollama show` : `PARAMETER num_ctx 16384` ; `ollama create` : success ; test `/api/generate` : `done=true`, reponse OK ; `ollama ps` : `CONTEXT 16384`.
 - `opencode models` : `ollama/mimo-local-16k:latest` present.
+
+
+## 27 novembre 2026 — UI locale et architecture native
+
+Polissage local de `mobile/www` (maintenance, TABLEAU DE BORD, filtres de decks, responsive) et ajout d'un scaffold natif Android hors source sets Gradle sous `mobile/android/architecture`. Aucun build APK, aucune signature, aucun push git ni deploiement Render ; `deploy_ready` reste intentionnellement non synchronise tant que la publication n'est pas autorisee.
+
+---
+
+## 27 novembre 2026 — versionCode natif synchronise depuis version.json
+
+### Analyse
+- Derive constatee : `mobile/android/app/build.gradle` portait `versionCode 90` alors que `mobile/www/version.json` annoncait `build 99`. Le script `publish_release.py` incrementait le code de 1 en 1, sans le aligner sur le build.
+
+### Actions
+- `scripts/build_apk.ps1` : lecture de `version.json` des le demarrage, propagation de `build` dans `versionCode` avant tout Gradle, ecriture sans BOM, nouveau mode `-DryRun` qui s'arrete avant telechargement/compilation/signature.
+- Le controle « build superieur au precedent » est conserve pour une vraie compilation et ignore uniquement en `-DryRun`.
+- `versionCode` porte maintenant **99**, egal au build courant (2.2.14). Aucun APK n'a ete compile ni signe ; aucun secret ni fichier de release modifie.
+- Notes mises a jour : regle 114, `DOCUMENTATION_SUIVI_AGENT.md`, `data/agent_suivi.json`, `mobile/www/travail_live.json`, scaffold Android.
+
+### Verifications
+- Parser PowerShell OK ; `powershell -ExecutionPolicy Bypass -File scripts\build_apk.ps1 -DryRun` : EXIT=0, `versionCode 99`, aucun outil telecharge, aucun APK compile/signe.
+- Aucun `git push`, aucun deploiement Render, aucune publication ; `deploy_ready` laisse intact en mode strictement local.
+
+---
+
+## 27 novembre 2026 — maintenance et synchronisation d'etat durcies
+
+### Analyse
+- `data/maintenance.json` est la source de verite, mais `/api/version` ne renvoyait qu'un booléen et `/api/online/state` seulement un booléen : le client devait faire une seconde requete et pouvait reafficher un ancien etat.
+- Le service worker mettait en cache toutes les reponses 200, y compris les endpoints d'etat ; aucune route ne portait `Cache-Control`.
+- `/health` ne donnait ni version, ni build, ni etat de maintenance ; `boot_check.py` ne comparait pas le `noticeId` et confondait serveur local arrete et divergence.
+- `data.js` portait encore `"version":"2.1.0"` parce que le generateur la codait en dur et que `publish_release.py` tentait de corriger un literal qui n'existait plus.
+
+### Actions
+- Backend : helper `_maintenance_payload()` unique, `maintenanceState` complet dans `/api/version` et `/api/online/state`, message par defaut pris dans `_admin_settings()`, `/health` enrichi et `Cache-Control: no-store` sur les routes d'etat.
+- Client : requetes de version et de maintenance unifiees et proteges contre les chevauchements, resynchronisation sur `focus`/`visibilitychange`/`online`, `poll()` applique directement `maintenanceState`, verrouillage plein ecran idempotent, messages personnalises preserves.
+- `sw.js` ignore desormais `/api/` et `/health` ; `boot_check.py` compare le `noticeId` ; `export_mobile_data.py` lit `version.json` ; `publish_release.py` regenere `data.js` et ne patche plus d'artefacts generes.
+- Contrat ecrit dans `mobile/android/architecture/SYNC_CONTRACT.md` ; regle 115 et note `data/agent_suivi.json` mis a jour.
+
+### Verifications
+- `node --check` sur `app.js` et `sw.js` : OK ; `python -m pytest -q` : 63 tests verts.
+- `npm run check` et `npm run verify` : code 0, `RESULTAT: SAIN`, version local/Render 2.2.14/99, `noticeId` identique, `deploy_ready` propre, sauvegarde OK.
+- Navigateur local : aucune erreur console, badge v2.2.14, etat du bandeau coherent avec `/api/maintenance`.
+- Aucun `git push`, aucun deploiement Render, aucun APK compile/signe, aucun `publish_release.py` execute.
+
+
+
+---
+
+## 27 novembre 2026 — Visuel local, deck epingle et direction Flutter
+
+### Analyse
+- Le deck constructeur etait `position: sticky` mais place apres le catalogue de cartes : il ne restait visible qu'un court instant et son decalage (168 px) chevauchait le bandeau de maintenance.
+- `pyautogui`, `pynput` et `uiautomation` sont absents de la machine. Le curseur systeme `System.Windows.Forms.Cursor` est disponible ; les clics visibles passent par le navigateur integre.
+
+### Actions
+- Deplacement dans `index.html` du bloc « MON DECK EN COURS » (disposition, limites, constructeur) avant « SELECTION DES CARTES » ; decalage sticky 128 px / 184 px avec maintenance ; hauteur 240 px conservee.
+- Audit visuel des sept ecrans et de `travail.html` : 0 erreur console, aucun debordement horizontal.
+- Plan Flutter local cree dans `mobile/flutter_plan/` (README, API_CONTRACT, pubspec et templates Drift/ApiClient/SyncWorker/UI adaptative), hors build, sans SDK installe.
+- Regle 116 et section 7 de `DOCUMENTATION_SUIVI_AGENT.md` ajoutees.
+
+### Verifications
+- `node --check`, `py_compile`, pytest, `npm run check` et `npm run verify` locaux.
+- Navigateurs locaux rafraichis ; deck epingle a y=184 sous le bandeau (fond 173).
+- Aucun push Git, aucun deploiement Render, aucun APK compile/signe, aucune publication. `deploy_ready` non resynchronise.
+
+
+### 27 novembre 2026 — Correction de la commande de vérification automatique
+
+Le plugin completion-check-command exécutait le contenu de `.opencode/.completion-check-command` directement dans PowerShell. Le fichier, copié du kit OneDrive `opencode-sync`, contenait des fences Markdown (` ```bash ` ... ` ``` `) autour de `npm run check`, d'où l'erreur `'```bash' n'est pas reconnu en tant que commande interne`.
+
+Action : retirer les fences dans le kit source puis dans le projet, vérifier l'identité des hashes, relancer `npm run check` (code 0, RESULTAT: SAIN). Aucune autre modification fonctionnelle, aucun déploiement.
+
+
+Note complémentaire : le plugin garde la commande en mémoire depuis `session.created`. Le fichier corrigé sur disque n'était donc pas relu dans la session ouverte ; la commande a été ré-enregistrée via `POST /api/session/{sessionID}/command` avec le bloc ` ```bash ` / ` ``` ` correct. La vérification finale est ainsi relancée avec `npm run check`.
+
+
+### 27 novembre 2026 — Refonte locale des panneaux, deck et presence
+
+Audit complet du site, du backend et des regles : les regles 112 a 116 ont ete ajoutees apres la regle 111 dans `DOCUMENTATION_TOTALE.md`. Les surfaces ouvrables (`#update-panel`, `#swap-modal`, `#chat-admin-menu`) ont maintenant toutes une fermeture propre, y compris Escape et clic hors cadre quand c'est pertinent. Le constructeur de deck passe en deux colonnes sur grand ecran. La presence affiche un compte correct, respecte les masquages et propose un libelle de repli. Les bascules de maintenance lisent `maintPayload` sans recharger la page et preservent les autres reglages. Le bouton de mise a jour ouvre desormais un panneau avec actions reelles ; le lien APK est copiable. Le bug `post()` indefini sur l'archivage d'un message est corrige.
+
+Flutter/Dart ne sont pas installes : aucun build natif tente. Verifications locales au vert (`npm run check`, `npm run verify`, RESULTAT: SAIN). Aucun push, aucun deploiement, aucune publication, aucun changement chez les membres.
+
+- Correction finale : .deck-workspace utilise lign-items: stretch pour que la colonne du deck garde la hauteur du sélecteur et que le collage à 184 px fonctionne sous le bandeau (vérifié en largeur desktop simulée).
+
+
+### 27 novembre 2026 — Flux developpeur lateral et curseur visible
+
+Trois regles ont ete ajoutees : curseur visible quand un outil local le permet, flux d'activite lateral reserve au developpeur avec fermeture fiable, et execution interne en anglais avec rapport final clair en francais. Le fichier `travail_live.json` alimente desormais correctement la page de suivi (`tache`, `detail`, `statut`) et un panneau lateral affiche les etapes en temps reel cote developpeur. Le curseur a ete deplace visiblement via le script PowerShell local disponible. Aucune action en ligne : ni push, ni Render, ni APK final, ni publication.
+
+
+### 27 novembre 2026 — Bascule directe du flux developpeur
+
+Une regle 120 a ete ajoutee apres la regle 119 : entree et sortie garanties a tous les niveaux, avec un bouton de bascule du flux developpeur place juste a cote de « Mode developpeur » dans l'en-tete. Le bouton est reserve au developpeur/proprietaire, ouvre le flux au premier clic et le ferme au second. Le panneau reste un overlay fixe : la topbar ne bouge pas. L'etat `aria-expanded` suit toujours l'etat reel du panneau. Les fermetures par bouton, backdrop et Escape restent disponibles.
+
+Verification locale au vert, curseur automatique visible via `System.Windows.Forms.Cursor`. Aucun push, aucun deploiement, aucun APK, aucune publication.
+
+
+### 27 novembre 2026 — Flux live renforce et developpeur terminal
+
+La regle 121 a ete ajoutee apres la regle 120. Le flux lateral developpeur affiche desormais un statut, un horodatage, une barre de progression et des etapes numerotees lisibles. Le panneau developpeur est compacte en cadre terminal avec des interrupteurs ON/OFF visuels et des tuiles `aria-pressed`, sans modifier les gestionnaires ni les cles de stockage. Un verrou de fichier temporaire dans `_merge_json()` et l'isolation des chemins de test ont supprime une erreur `PermissionError` rencontree pendant les verification s concurrentes.
+
+Toutes les verifications locales sont au vert (`npm run check`, `npm run verify`). Aucun push, aucun deploiement Render, aucun APK final et aucune publication n'ont ete effectues.
+
+
+### 27 novembre 2026 — Actions Supprimer et Archiver sur le flux live
+
+La regle 122 a ete ajoutee apres la regle 121. Chaque entree du flux lateral developpeur affiche desormais les actions cliquables `Supprimer` et `Archiver`. La suppression est confirmee en ligne par un second clique, puis l'entree disparaît immediatement et son identifiant est persiste localement. L'archivage conserve une copie horodatee dans un historique consultable, avec entree et sortie propres (bouton, fond, Echap). Les entrees issues des mises a jour successives de `travail_live.json` recoivent un identifiant stable et restent actionnables des leur apparition.
+
+Les verifications locales sont au vert (`npm run check`, `npm run verify`, RESULTAT: SAIN) et la sauvegarde miroir a ete refaite. Aucun push, aucun deploiement Render, aucun APK final et aucune publication n'ont ete effectues.
+
+
+### 27 novembre 2026 — Musique locale en boucle et clics de jeu
+
+La regle 123 a ete ajoutee apres la regle 122. La musique generative aux trois ambiances (zen, douceur, eveil) a ete remplacee par la piste locale fournie par Youssef, lue en boucle continue apres la premiere interaction. Les preferences `cr_sound_prefs` sont conservees et les anciens choix d'ambiance sont simplement ignores. Le curseur de volume a ete redessine pour un remplissage exact a 100 % sans espace a droite, avec une descente progressive mesurable. Cinq sons de clic distincts ont ete ajoutes et repartis sur les icones et interactions.
+
+La verification navigateur a confirme la lecture en boucle, l'absence de vide a droite, la rampe de volume et l'absence d'erreur console. Les controles locaux sont au vert (`npm run check`, `npm run verify`, RESULTAT: SAIN) et la sauvegarde miroir a ete refaite. Aucun push, deploiement Render, APK final ou publication n'a ete effectue.
+
+
+### 27 novembre 2026 — Archivage complet et flux instantané
+
+La règle 124 a été ajoutée après la règle 123. L'action « Tout archiver » déplace désormais toutes les entrées actives dans l'archive sans qu'aucune ne reste bloquée. Dans l'archive, chaque élément propose `Garder` pour revenir proprement dans le flux actif et `Supprimer` pour un retrait définitif après confirmation en ligne. Les identifiants stables évitent de réveiller les éléments archivés ou supprimés lors des resynchronisations de `travail_live.json`.
+
+Le flux latéral et la page de suivi utilisent une interrogation courte de 1,5 s et des déclencheurs immédiats (`cr-feed-update`, focus, retour d'onglet). Chaque étape affiche en bas une barre compacte avec son pourcentage de 0 % à 100 %. Les tests navigateur ont validé l'archivage intégral, les deux actions sur les archives, le basculement immédiat vers une nouvelle commande et les barres de progression, sans erreur console.
+
+Les contrôles locaux sont au vert (`npm run check`, `npm run verify`, RESULTAT: SAIN) et la sauvegarde miroir a été refaite. Aucun push, déploiement Render, APK final ou publication n'a été effectué.
+
+
+### 27 novembre 2026 — Conformite Clash Royale et antidote developpeur
+
+La regle 125 a ete ajoutee apres la regle 124. La recherche en ligne n'a donne qu'une confirmation partielle (page officielle Supercell accessible, regles detaillees non extraites) : la regle est donc prudente et s'appuie sur les contraintes fournies par Youssef, sans inventer de fait.
+
+La generation de decks respecte desormais 8 cartes, 2 evolutions maximum, 2 heros maximum dont 1 champion, et 3 cartes speciales au total. Les formes speciales ne sont appliquees que si la carte les possede ; une copie propre de chaque deck evite les contaminations entre suggestions. Le retrait d'une carte du tableau 8 cartes nettoie immediatement son surlignage jaune dans le catalogue, y compris lors d'un remplacement ou d'un vidage. Les neuf decks sont alignes, le troisieme comme les autres, avec un lien direct vers Clash Royale et des conseils de strategie en francais.
+
+Un outil developpeur `Poison & Antidote` a ete ajoute pour la AMR League : retrait d'un joueur et reset general, proteges par le jeton developpeur et une confirmation, puis rafraichissement immediat du classement. Le flux lateral ne deborde plus horizontalement ; la barre superieure droite est bleue marine, `RS Professionnel` reste fixe et le panneau musique ainsi que le cadre 8 cartes se masquent automatiquement au scroll descendant.
+
+Les controles locaux sont au vert (`node --check`, `py_compile`, 64 pytest verts, `npm run check`, `npm run verify`, RESULTAT: SAIN). Le curseur a ete deplace visiblement via le script Windows local disponible. Aucun push, aucun deploiement Render, aucun APK final et aucune publication n'ont ete effectues.
+
+
+### 27 novembre 2026 — Flux local en direct vide entre deux commandes
+
+Youssef a signale que le libelle « Alignement Clash Royale » restait fige dans le flux local en direct alors que la tache etait terminee. La regle 126 a ete ajoutee apres la regle 125 pour imposer une boite vide entre deux commandes actives.
+
+Le rendu du flux lateral efface desormais titre, detail, horodatage, indicateur d'etat, barre de progression et etapes des que `travail_live.json` n'est plus en cours. Le panneau reste en place et n'est jamais ferme automatiquement : il affiche uniquement « Aucune tâche en cours. » sans ancienne donnee, jusqu'a ce que Youssef le retire lui-meme. La page de suivi `travail.html` vide elle aussi sa carte « Travail en cours » et ses etapes dans le meme cas.
+
+Les verifications locales sont au vert (`node --check`, JSON valide, `npm run check`, `npm run verify`, RESULTAT: SAIN) et le curseur visible a ete deplace via le script Windows disponible. Aucun push, aucun deploiement Render, aucun APK final et aucune publication n'ont ete effectues.

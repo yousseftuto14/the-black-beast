@@ -1,6 +1,6 @@
 /* Service worker de The Golden Beast : installation iPhone/Android et mode hors ligne. */
 importScripts('./sw-icons.js');
-const CACHE = 'blackbeast-v2.2.14';
+const CACHE = 'blackbeast-v2.2.15';
 const SHELL = [
   '/mobile/',
   '/mobile/index.html',
@@ -36,6 +36,9 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Les états serveur (maintenance, version, santé) ne doivent jamais être
+  // servis depuis le cache : ils changent sans changement d'asset.
+  if (url.pathname.startsWith('/api/') || url.pathname === '/health') return;
   // Images de cartes : cache d'abord (économie de forfait 4G). Une fois
   // téléchargées, elles sont intégrées à l'application et ne se rechargent plus.
   if (url.pathname.startsWith('/mobile/assets/cards/')) {

@@ -21,6 +21,12 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "SHARE_REQUESTS_PATH", tmp_path / "share_requests.json")
     monkeypatch.setattr(mod, "RATINGS_PATH", tmp_path / "ratings.json")
     monkeypatch.setattr(mod, "AMR_PATH", tmp_path / "amr_league.json")
+    for name in (
+        "NOTICE_ID_PATH", "UPDATES_PATH", "DEVELOPER_NOTES_PATH", "TOURNAMENT_SEED_PATH",
+        "DEV_ACCESS_PATH", "ADMIN_SETTINGS_PATH", "PUBLIC_URL_PATH", "ADMIN_PASSWORD_PATH",
+        "ADMIN_TOKENS_PATH", "DEV_DEVICES_PATH", "CHEF_PERMS_PATH",
+    ):
+        monkeypatch.setattr(mod, name, tmp_path / (name.lower().replace("_path", "") + ".json"))
     app = create_online_app()
     app.config["TESTING"] = True
     return app.test_client()
@@ -43,8 +49,19 @@ def auth_headers(c, nick, password="Secret123"):
 
 def test_health_and_version(tmp_path, monkeypatch):
     c = client(tmp_path, monkeypatch)
-    assert c.get("/health").get_json()["ok"] is True
-    assert "version" in c.get("/api/version").get_json()
+    health_response = c.get("/health")
+    health = health_response.get_json()
+    assert health["ok"] is True
+    assert health["version"] and health["dbOk"] is True
+    assert "build" in health and "noticeId" in health
+    assert "no-store" in health_response.headers["Cache-Control"]
+
+    version_response = c.get("/api/version")
+    version = version_response.get_json()
+    assert "version" in version
+    assert version["maintenance"] is False
+    assert version["maintenanceState"]["maintenance"] is False
+    assert "no-store" in version_response.headers["Cache-Control"]
 
 
 def test_presence_and_text_message(tmp_path, monkeypatch):
@@ -108,6 +125,8 @@ def test_maintenance_toggle(tmp_path, monkeypatch):
     assert c.get("/api/maintenance").get_json()["maintenance"] is False
     c.post("/api/maintenance", json={"admin": "Youssef", "maintenance": True, "message": "Patch en cours"})
     assert c.get("/api/maintenance").get_json()["maintenance"] is True
+    assert c.get("/api/version").get_json()["maintenanceState"]["message"] == "Patch en cours"
+    assert online_state(c, "Youssef").get_json()["maintenanceState"]["maintenance"] is True
     res = c.post("/api/maintenance", json={"admin": "Intrus", "maintenance": False})
     assert res.status_code == 403
 
@@ -653,3 +672,32 @@ def test_member_approve_and_sessions_reset(tmp_path, monkeypatch):
     assert c.get("/api/member/me", headers=h).status_code == 401
     assert all(m["nick"] != "ApprovedUser"
                for m in c.get("/api/online/state?after=0", headers=headers).get_json()["members"])
+
+
+def test_amr_admin_remove_and_reset(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    for nick in ("Alice", "Bob", "Carole"):
+        assert c.post("/api/amr/join", json={"nick": nick, "tag": "#ABC"}).status_code == 201
+
+    # Accès réservé au développeur (ni token ni admin).
+    assert c.post("/api/amr/admin/remove", json={"nick": "Bob"}).status_code == 403
+    assert c.post("/api/amr/admin/reset", json={}).status_code == 403
+
+    # Pseudo vide -> 400, joueur inconnu -> 404.
+    assert c.post("/api/amr/admin/remove", json={"admin": "Youssef", "nick": "   "}).status_code == 400
+    assert c.post("/api/amr/admin/remove", json={"admin": "Youssef", "nick": "Personne"}).status_code == 404
+
+    # Suppression insensible à la casse, matches reconstruits et état persisté.
+    removed = c.post("/api/amr/admin/remove", json={"admin": "Youssef", "nick": "bOb"})
+    assert removed.status_code == 200
+    state = removed.get_json()
+    assert [p["nick"] for p in state["players"]] == ["Alice", "Carole"]
+    assert any(m.get("id") == "b1" for m in state["matches"])
+    assert [p["nick"] for p in c.get("/api/amr/state").get_json()["players"]] == ["Alice", "Carole"]
+
+    # Reset intégral : la totalité des joueurs disparaît (nick ignoré).
+    reset = c.post("/api/amr/admin/reset", json={"admin": "Youssef", "nick": "Alice"})
+    assert reset.status_code == 200
+    state = reset.get_json()
+    assert state["players"] == []
+    assert c.get("/api/amr/state").get_json() == state

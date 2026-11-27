@@ -1,0 +1,348 @@
+{
+  "CR_DATA": {
+    "version": "str",
+    "catalog": [
+      {
+        "name": "str",
+        "id": "int",
+        "maxLevel": "int",
+        "maxEvolutionLevel": "int",
+        "elixirCost": "int",
+        "iconUrls": {
+          "medium": "str",
+          "heroMedium": "str",
+          "evolutionMedium": "str"
+        },
+        "rarity": "str"
+      }
+    ],
+    "player": {
+      "tag": "str",
+      "name": "str",
+      "collectionLevel": "int",
+      "kingTowerLevel": "int",
+      "expLevel": "int",
+      "trophies": "int",
+      "bestTrophies": "int",
+      "wins": "int",
+      "losses": "int",
+      "battleCount": "int",
+      "threeCrownWins": "int",
+      "challengeCardsWon": "int",
+      "challengeMaxWins": "int",
+      "tournamentCardsWon": "int",
+      "tournamentBattleCount": "int",
+      "currentWinLoseStreak": "int",
+      "role": "str",
+      "donations": "int",
+      "donationsReceived": "int",
+      "totalDonations": "int",
+      "warDayWins": "int",
+      "clanCardsCollected": "int",
+      "clan": {
+        "tag": "str",
+        "name": "str",
+        "badgeId": "int"
+      },
+      "arena": {
+        "id": "int",
+        "name": "str",
+        "rawName": "str"
+      },
+      "leagueStatistics": {
+        "currentSeason": {
+          "trophies": "int"
+        },
+        "previousSeason": {
+          "id": "str",
+          "trophies": "int",
+          "bestTrophies": "int"
+        },
+        "bestSeason": {
+          "id": "str",
+          "trophies": "int"
+        }
+      },
+      "badges": [
+        {
+          "name": "str",
+          "level": "int",
+          "maxLevel": "int",
+          "progress": "int",
+          "target": "int",
+          "iconUrls": {
+            "large": "str"
+          }
+        }
+      ],
+      "achievements": [
+        {
+          "name": "str",
+          "stars": "int",
+          "value": "int",
+          "target": "int",
+          "info": "str",
+          "completionInfo": "NoneType"
+        }
+      ],
+      "cards": [
+        {
+          "name": "str",
+          "id": "int",
+          "level": "int",
+          "starLevel": "int",
+          "evolutionLevel": "int",
+          "maxLevel": "int",
+          "maxEvolutionLevel": "int",
+          "rarity": "str",
+          "count": "int",
+          "elixirCost": "int",
+          "iconUrls": {
+            "medium": "str",
+            "heroMedium": "str"
+          }
+        }
+      ],
+      "supportCards": [
+        {
+          "name": "str",
+          "id": "int",
+          "level": "int",
+          "maxLevel": "int",
+          "rarity": "str",
+          "count": "int",
+          "iconUrls": {
+            "medium": "str"
+          }
+        }
+      ],
+      "currentDeck": [
+        {
+          "name": "str",
+          "id": "int",
+          "level": "int",
+          "evolutionLevel": "int",
+          "maxLevel": "int",
+          "maxEvolutionLevel": "int",
+          "rarity": "str",
+          "count": "int",
+          "elixirCost": "int",
+          "iconUrls": {
+            "medium": "str",
+            "evolutionMedium": "str"
+          }
+        }
+      ],
+      "currentDeckSupportCards": [
+        {
+          "name": "str",
+          "id": "int",
+          "level": "int",
+          "maxLevel": "int",
+          "rarity": "str",
+          "count": "int",
+          "iconUrls": {
+            "medium": "str"
+          }
+        }
+      ],
+      "currentFavouriteCard": {
+        "name": "str",
+        "id": "int",
+        "maxLevel": "int",
+        "maxEvolutionLevel": "int",
+        "elixirCost": "int",
+        "iconUrls": {
+          "medium": "str",
+          "heroMedium": "str",
+          "evolutionMedium": "str"
+        },
+        "rarity": "str"
+      },
+      "starPoints": "int",
+      "expPoints": "int",
+      "legacyTrophyRoadHighScore": "int",
+      "currentPathOfLegendSeasonResult": {
+        "leagueNumber": "int",
+        "trophies": "int",
+        "rank": "NoneType"
+      },
+      "lastPathOfLegendSeasonResult": {
+        "leagueNumber": "int",
+        "trophies": "int",
+        "rank": "NoneType"
+      },
+      "bestPathOfLegendSeasonResult": {
+        "leagueNumber": "int",
+        "trophies": "int",
+        "rank": "NoneType"
+      },
+      "progress": {
+        "": {
+          "arena": {
+            "id": "int",
+            "name": "str",
+            "rawName": "str"
+          },
+          "trophies": "int",
+          "bestTrophies": "int"
+        },
+        "AutoChess_2026_Season_11": {
+          "arena": {
+            "id": "int",
+            "name": "str",
+            "rawName": "str"
+          },
+          "trophies": "int",
+          "bestTrophies": "int"
+        },
+        "seasonal-trophy-road-202611": {
+          "arena": {
+            "id": "int",
+            "name": "str",
+            "rawName": "str"
+          },
+          "trophies": "int",
+          "bestTrophies": "int"
+        }
+      },
+      "totalExpPoints": "int"
+    },
+    "battles": [
+      {
+        "type": "str",
+        "battleTime": "str",
+        "isLadderTournament": "bool",
+        "arena": {
+          "id": "int",
+          "name": "str",
+          "rawName": "str"
+        },
+        "gameMode": {
+          "id": "int",
+          "name": "str"
+        },
+        "deckSelection": "str",
+        "team": [
+          {
+            "tag": "str",
+            "name": "str",
+            "trophyChange": "int",
+            "crowns": "int",
+            "kingTowerHitPoints": "int",
+            "princessTowersHitPoints": [
+              "int"
+            ],
+            "clan": {
+              "tag": "str",
+              "name": "str",
+              "badgeId": "int"
+            },
+            "cards": [
+              {
+                "name": "str",
+                "id": "int",
+                "level": "int",
+                "starLevel": "int",
+                "evolutionLevel": "int",
+                "maxLevel": "int",
+                "maxEvolutionLevel": "int",
+                "rarity": "str",
+                "elixirCost": "int",
+                "iconUrls": {
+                  "medium": "str",
+                  "heroMedium": "str",
+                  "evolutionMedium": "str"
+                }
+              }
+            ],
+            "supportCards": [
+              {
+                "name": "str",
+                "id": "int",
+                "level": "int",
+                "maxLevel": "int",
+                "rarity": "str",
+                "iconUrls": {
+                  "medium": "str"
+                }
+              }
+            ],
+            "globalRank": "NoneType",
+            "elixirLeaked": "float"
+          }
+        ],
+        "opponent": [
+          {
+            "tag": "str",
+            "name": "str",
+            "crowns": "int",
+            "kingTowerHitPoints": "int",
+            "princessTowersHitPoints": [
+              "int"
+            ],
+            "clan": {
+              "tag": "str",
+              "name": "str",
+              "badgeId": "int"
+            },
+            "cards": [
+              {
+                "name": "str",
+                "id": "int",
+                "level": "int",
+                "starLevel": "int",
+                "evolutionLevel": "int",
+                "maxLevel": "int",
+                "maxEvolutionLevel": "int",
+                "rarity": "str",
+                "elixirCost": "int",
+                "iconUrls": {
+                  "medium": "str",
+                  "evolutionMedium": "str"
+                }
+              }
+            ],
+            "supportCards": [
+              {
+                "name": "str",
+                "id": "int",
+                "level": "int",
+                "maxLevel": "int",
+                "rarity": "str",
+                "iconUrls": {
+                  "medium": "str"
+                }
+              }
+            ],
+            "globalRank": "NoneType",
+            "elixirLeaked": "float"
+          }
+        ],
+        "isHostedMatch": "bool",
+        "leagueNumber": "int"
+      }
+    ],
+    "rules": [
+      {
+        "k": "str",
+        "e": "int",
+        "r": [
+          "str"
+        ],
+        "a": [
+          "str"
+        ],
+        "s": [
+          "str"
+        ],
+        "w": [
+          "str"
+        ]
+      }
+    ]
+  },
+  "CR_FR": {
+    "archer_queen": "str"
+  }
+}

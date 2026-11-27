@@ -34,6 +34,385 @@
       ],
       "secrets_modifies": false,
       "deploiement": "aucun - travail local uniquement"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Polissage UI locale mobile/www et scaffold natif Android",
+      "statut": "termine_local_non_deploye",
+      "details": [
+        "Animation du bandeau de maintenance corrigee (keyframes maintFade distincts) et pill ETA aligne",
+        "Typographie et soulignement de TABLEAU DE BORD alignes, cartes de stats stabilisees",
+        "Filtres decks simplifies : saisie manuelle repliable + explication par strategie",
+        "Boite centrale de selection ancree avec hauteur reservee, responsive phone/tablette/desktop",
+        "Scaffold natif hors Gradle cree sous mobile/android/architecture (aucun build ni signature)"
+      ],
+      "fichiers": [
+        "mobile/www/css/app.css",
+        "mobile/www/index.html",
+        "mobile/www/js/app.js",
+        "mobile/android/architecture/README.md",
+        "mobile/android/architecture/MIGRATION_PHASES.md",
+        "DOCUMENTATION_TOTALE.md",
+        "data/agent_suivi.json",
+        "mobile/www/travail_live.json"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun - travail local, aucun push git ni deploiement Render"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Propagation automatique du build version.json vers versionCode Gradle",
+      "statut": "termine_local_verifie",
+      "details": [
+        "scripts/build_apk.ps1 lit mobile/www/version.json et ecrit build dans versionCode de mobile/android/app/build.gradle avant tout Gradle",
+        "Ajout du mode -DryRun : verifie la synchronisation puis s'arrete sans telechargement, compilation ni signature",
+        "Le controle build superieur au precedent reste actif pour une vraie compilation, ignore uniquement en DryRun",
+        "Derive 90/99 corrigee : versionCode 99 = build 99, aucun APK compile ou signe"
+      ],
+      "fichiers": [
+        "scripts/build_apk.ps1",
+        "mobile/android/app/build.gradle",
+        "mobile/android/architecture/README.md",
+        "mobile/android/architecture/MIGRATION_PHASES.md",
+        "DOCUMENTATION_SUIVI_AGENT.md",
+        "DOCUMENTATION_TOTALE.md",
+        "data/agent_suivi.json",
+        "mobile/www/travail_live.json",
+        "MEMOIRE_CONVERSATIONS.md"
+      ],
+      "verifications": [
+        "Parser PowerShell : OK",
+        "build_apk.ps1 -DryRun : EXIT=0, versionCode Gradle = 99, aucun outil telecharge ni APK compile/signe",
+        "npm run check / npm run verify : a executer apres les notes",
+        "robocopy /MIR puis /L vers la sauvegarde : a executer en fin de lot"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun - travail strictement local, aucun push git ni deploiement Render"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Durcissement local de la maintenance et de la synchronisation d'etat/version",
+      "statut": "termine_local_verifie",
+      "details": [
+        "Audit complet : backend Flask, client mobile/www et scaffold Android (aucune modification native compilee)",
+        "Backend : payload maintenance unique via _maintenance_payload(), cache no-store sur /api/*, /health et /mobile/version.json, /health enrichi (version/build/noticeId/maintenance/dbOk)",
+        "Client : checks version/maintenance unifies, anti-chevauchement, resync sur focus/visibilitychange/online, application directe de maintenanceState et verrouillage idempotent",
+        "Generation : data.js reprend sa version depuis version.json ; publish_release.py ne patch plus de littéraux generes et regenere data.js",
+        "Contrat natif documente dans mobile/android/architecture/SYNC_CONTRACT.md"
+      ],
+      "fichiers": [
+        "src/online/online_app.py",
+        "mobile/www/js/app.js",
+        "mobile/www/sw.js",
+        "scripts/boot_check.py",
+        "scripts/export_mobile_data.py",
+        "scripts/publish_release.py",
+        "tests/test_online.py",
+        "mobile/android/architecture/SYNC_CONTRACT.md",
+        "mobile/android/architecture/README.md",
+        "DOCUMENTATION_TOTALE.md",
+        "DOCUMENTATION_SUIVI_AGENT.md",
+        "data/agent_suivi.json",
+        "MEMOIRE_CONVERSATIONS.md",
+        "mobile/www/travail_live.json"
+      ],
+      "verifications": [
+        "node --check app.js et sw.js : OK",
+        "python -m pytest -q : 63 tests verts",
+        "npm run check : code 0, generate/build/lint/test + postcheck verify RESULTAT: SAIN",
+        "npm run verify : code 0, version local/Render 2.2.14/99, noticeId identique, deploy_ready propre, sauvegarde OK",
+        "Navigateur local : 0 erreur console, badge v2.2.14, bandeau maintenance coherent avec /api/maintenance"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun - travail strictement local, aucun push git, aucun deploiement Render, aucun APK compile ou signe"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Visuel local, deck epingle et plan Flutter",
+      "statut": "termine_local_verifie",
+      "details": [
+        "Constructeur de deck deplace avant le catalogue et epingle a 128px / 184px avec maintenance",
+        "Audit visuel des sept ecrans et de travail.html : 0 erreur console, aucun debordement",
+        "Curseur natif Windows utilise ; pyautogui/pynput/uiautomation absents",
+        "Plan et templates Flutter hors build crees dans mobile/flutter_plan/"
+      ],
+      "fichiers": [
+        "mobile/www/index.html",
+        "mobile/www/css/app.css",
+        "mobile/flutter_plan/README.md",
+        "mobile/flutter_plan/API_CONTRACT.md",
+        "mobile/flutter_plan/pubspec.yaml.tmpl",
+        "mobile/android/architecture/README.md",
+        "mobile/android/architecture/MIGRATION_PHASES.md",
+        "DOCUMENTATION_TOTALE.md",
+        "DOCUMENTATION_SUIVI_AGENT.md",
+        "data/agent_suivi.json",
+        "MEMOIRE_CONVERSATIONS.md",
+        "mobile/www/travail_live.json"
+      ],
+      "verifications": [
+        "node --check app.js et sw.js : OK",
+        "python -m py_compile : OK",
+        "python -m pytest -q : tests verts",
+        "npm run check : code 0",
+        "npm run verify : RESULTAT: SAIN",
+        "Navigateur local : deck epingle a y=184 sous le bandeau, 0 erreur console"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun - strictement local, aucun push git, aucun deploiement Render, aucun APK compile ou signe"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Correction commande completion-check (fences Markdown)",
+      "statut": "termine_local_verifie",
+      "details": [
+        "Source de verite : C:\\Users\\youssef\\OneDrive\\opencode-sync\\completion-check-command",
+        "Fichier projet : .opencode\\.completion-check-command",
+        "Contenu : uniquement 'npm run check', sans fences ```bash / ```",
+        "Hashes SHA-256 identiques entre le kit et le projet",
+        "Cache du plugin : la commande lue a la creation de la session restait en memoire ; re-enregistrement via POST /api/session/{sessionID}/command avec le bloc bash corrige"
+      ],
+      "verifications": [
+        "npm run check : code 0 (63 tests, postcheck verify RESULTAT: SAIN)",
+        "/health local : version 2.2.14, build 99, maintenance true, dbOk true",
+        "grep ```bash : uniquement documentation Markdown, aucune commande active"
+      ],
+      "fichiers": [
+        "C:\\Users\\youssef\\OneDrive\\opencode-sync\\completion-check-command",
+        ".opencode\\.completion-check-command",
+        "DOCUMENTATION_TOTALE.md",
+        "DOCUMENTATION_SUIVI_AGENT.md",
+        "data\\agent_suivi.json",
+        "MEMOIRE_CONVERSATIONS.md",
+        "mobile\\www\\travail_live.json"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun - travail strictement local"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Refonte locale panneaux/deck/presence et regles 112-116",
+      "statut": "termine_local_verifie",
+      "details": [
+        "Regles 112-116 ajoutees dans DOCUMENTATION_TOTALE.md",
+        "Fermeture propre de update-panel, swap-modal, chat-admin-menu et Escape unique",
+        "Deck en deux colonnes sur grand ecran, selection des cartes plus grande",
+        "Presence: compte pluralise, masquages respectes, fallback et +N",
+        "Maintenance lue depuis maintPayload sans reload; archive par api()",
+        "Flutter/Dart absents: aucun build natif",
+        "npm run check et npm run verify au vert, RESULTAT: SAIN",
+        "Aucun push, aucun Render, aucun APK, aucun changement chez les membres"
+      ],
+      "verifications": [
+        "node --check",
+        "py_compile",
+        "npm run check",
+        "npm run verify"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Flux developpeur lateral, suivi live et curseur visible",
+      "statut": "termine_local_verifie",
+      "details": [
+        "Regles 117-119 ajoutees apres la regle 116",
+        "travail_live.json compatible avec travail.html (tache, detail, statut)",
+        "Panneau dev-feed lateral avec fermeture bouton/backdrop/Escape",
+        "Sonde locale 5 s reservee au developpeur",
+        "Curseur visible via oc_live_cursor.ps1",
+        "Aucun push, Render, APK ou publication"
+      ],
+      "verifications": [
+        "node --check",
+        "py_compile",
+        "npm run check",
+        "npm run verify"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Bascule directe du flux developpeur - regle 120",
+      "statut": "termine_local_verifie",
+      "details": [
+        "Regle 120 ajoutee apres la regle 119",
+        "Bouton #btn-dev-feed-toggle a cote de #btn-dev, reserve au developpeur",
+        "Ouverture au premier clic, fermeture au second, aria-expanded synchronise",
+        "Fermetures close/backdrop/Echap conservees",
+        "Topbar immobile : x=0 y=0 w=780 h=117 avant et apres bascule",
+        "Aucun push, Render, APK ou publication"
+      ],
+      "verifications": [
+        "node --check",
+        "py_compile",
+        "npm run check",
+        "navigateur local 0 erreur"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Flux live renforce et mode developpeur terminal",
+      "statut": "termine_local_verifie",
+      "details": [
+        "Regle 121 ajoutee dans DOCUMENTATION_TOTALE.md",
+        "Flux lateral: statut, horodatage, barre de progression et etapes numerotees",
+        "Panneau developpeur compact en terminal avec toggles ON/OFF et aria-pressed",
+        "Geometrie, gestionnaires, securite et cles localStorage inchanges",
+        "_merge_json atomicite et isolation des chemins de test corrigees",
+        "npm run check et npm run verify au vert, RESULTAT: SAIN",
+        "Aucun push, Render, APK ou publication"
+      ],
+      "verifications": [
+        "node --check",
+        "py_compile",
+        "pytest",
+        "npm run check",
+        "npm run verify"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Actions Supprimer et Archiver sur le flux live",
+      "statut": "termine_local_verifie",
+      "details": [
+        "Regle 122 ajoutee dans DOCUMENTATION_TOTALE.md",
+        "Boutons Supprimer et Archiver sur chaque entree du flux developpeur",
+        "Suppression confirmee en ligne et persistance dans cr_feed_deleted",
+        "Archivage conserve avec horodatage dans cr_feed_archive et vue dediee",
+        "Identifiants stables pour les entrees des mises a jour successives",
+        "Geometrie fixe inchangee et sorties garanties (bouton, fond, Echap)",
+        "npm run check et npm run verify au vert, RESULTAT: SAIN",
+        "Aucun push, Render, APK ou publication"
+      ],
+      "verifications": [
+        "node --check",
+        "py_compile",
+        "pytest",
+        "npm run check",
+        "npm run verify"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Musique locale en boucle et clics de jeu",
+      "statut": "termine_local_verifie",
+      "details": [
+        "Regle 123 ajoutee dans DOCUMENTATION_TOTALE.md",
+        "Piste locale golden-beast-ambient.weba en boucle continue",
+        "Trois anciennes ambiances generatives retirees",
+        "Preferences cr_sound_prefs preservees",
+        "Curseur --vol plein a 100 % sans espace a droite et rampe de 180 ms",
+        "Cinq clics distincts avec anti-chevauchement",
+        "npm run check et npm run verify au vert, RESULTAT: SAIN",
+        "Aucun push, Render, APK ou publication"
+      ],
+      "verifications": [
+        "node --check",
+        "py_compile",
+        "pytest",
+        "npm run check",
+        "npm run verify"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Archivage complet et flux instantane avec progression par etape",
+      "statut": "termine_local_verifie",
+      "details": [
+        "Regle 124 ajoutee dans DOCUMENTATION_TOTALE.md",
+        "Tout archiver: zero entree bloquee dans le flux actif",
+        "Archive: Garder restaure, Supprimer retire definitivement apres confirmation",
+        "Identifiants stables: pas de resurrection apres resynchronisation",
+        "Rafraichissement 1,5 s plus declencheurs cr-feed-update, focus et visibilitychange",
+        "Barre de pourcentage en bas de chaque etape dans le flux et travail.html",
+        "npm run check et npm run verify au vert, RESULTAT: SAIN",
+        "Aucun push, Render, APK ou publication"
+      ],
+      "verifications": [
+        "node --check",
+        "py_compile",
+        "pytest",
+        "npm run check",
+        "npm run verify"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Conformite Clash Royale, Decks alignes et antidote developpeur",
+      "statut": "termine_local_verifie",
+      "details": [
+        "Regle 125 ajoutee dans DOCUMENTATION_TOTALE.md",
+        "Recherche en ligne partiellement possible, regle formulee prudemment sans fait invente",
+        "Generation 8 cartes, 2 evolutions max, 2 heros max dont 1 champion, 3 speciales max, formes reelles et objets clones",
+        "Synchronisation carte jaune corrigee sur tous les chemins de retrait",
+        "Deck 3 aligne, liens directs Clash Royale et conseils de strategie en francais",
+        "Poison & Antidote AMR : retrait joueur et reset general cote developpeur",
+        "Flux sans debordement horizontal, barre marine, RS Professionnel fixe, masquage au scroll descendant"
+      ],
+      "fichiers": [
+        "DOCUMENTATION_TOTALE.md",
+        "DOCUMENTATION_SUIVI_AGENT.md",
+        "MEMOIRE_CONVERSATIONS.md",
+        "data/agent_suivi.json",
+        "mobile/www/index.html",
+        "mobile/www/css/app.css",
+        "mobile/www/js/app.js",
+        "mobile/www/travail_live.json",
+        "src/online/online_app.py",
+        "tests/test_online.py"
+      ],
+      "verifications": [
+        "node --check app.js",
+        "python -m py_compile online_app.py et test_online.py",
+        "python -m pytest -q : 64 tests verts",
+        "npm run check : code 0, generate/build/lint/test + postcheck verify RESULTAT: SAIN",
+        "npm run verify : RESULTAT: SAIN, version local/Render 2.2.14/99, noticeId identique, deploy_ready propre",
+        "Navigateur local : 0 erreur console, 9 decks conformes, flux sans debordement, scroll-hide actif, AMR 403 sans jeton et 404 joueur inexistant avec jeton"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun - travail strictement local, aucun push git, aucun deploiement Render, aucun APK compile ou signe"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Vidage du flux local en direct apres la fin d'une tache",
+      "statut": "termine_local_verifie",
+      "regle": 126,
+      "actions": [
+        "Le contenu du flux lateral se vide quand le statut n'est plus en cours, sans fermeture automatique du panneau",
+        "Le panneau ouvert manuellement en periode inactive affiche uniquement Aucune tache en cours",
+        "La page travail.html vide aussi la carte Travail en cours et les etapes"
+      ],
+      "fichiers": [
+        "DOCUMENTATION_TOTALE.md",
+        "DOCUMENTATION_SUIVI_AGENT.md",
+        "MEMOIRE_CONVERSATIONS.md",
+        "data/agent_suivi.json",
+        "mobile/www/js/app.js",
+        "mobile/www/css/app.css",
+        "mobile/www/travail.html",
+        "mobile/www/travail_live.json"
+      ],
+      "verifications": [
+        "node --check mobile/www/js/app.js : OK",
+        "JSON travail_live.json et agent_suivi.json : valides",
+        "Navigateur local : flux actif puis termine vide mais toujours present, fermeture manuelle uniquement, 0 erreur console",
+        "npm run check et npm run verify : RESULTAT: SAIN"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun - travail strictement local, aucun push git, aucun deploiement Render, aucun APK compile ou signe"
     }
   ]
 }

@@ -17,6 +17,7 @@ import re
 import secrets
 import socket
 import sqlite3
+import tempfile
 import time
 import uuid
 import urllib.parse
@@ -235,11 +236,33 @@ def _merge_json(path: Path, updates: dict[str, Any]) -> dict[str, Any]:
     except (OSError, ValueError):
         data = {}
     data.update(updates)
-    DATA_DIR.mkdir(exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(path)
-    return data
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+    last_error: OSError | None = None
+    # Un fichier temporaire unique par ecrivain evite les collisions entre le
+    # serveur, les tests et les scripts qui tournent en parallele sur Windows.
+    for attempt in range(5):
+        fd, tmp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
+        tmp = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(payload)
+            os.replace(tmp, path)
+            return data
+        except PermissionError as error:
+            last_error = error
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            time.sleep(0.02 * (attempt + 1))
+        except Exception:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
+    raise last_error or OSError("ecriture atomique impossible: " + str(path))
 
 
 def _auth_token_hash(raw: str) -> str:
@@ -783,6 +806,23 @@ def _maintenance() -> dict[str, Any]:
             "started_at": 0, "estimate_minutes": 0, "tasks": [], "updated_at": 0}
 
 
+def _maintenance_payload() -> dict[str, Any]:
+    """Une seule forme de réponse maintenance, avec ETA calculée à la volée."""
+    state = _maintenance()
+    started = float(state.get("started_at") or 0)
+    estimate = float(state.get("estimate_minutes") or 0)
+    state["eta_seconds"] = max(0, int(started + estimate * 60 - time.time())) if state.get("maintenance") and started else 0
+    return state
+
+
+def _version_manifest() -> dict[str, Any]:
+    """Une seule lecture du manifeste de version, utilisée par toutes les routes."""
+    try:
+        return json.loads(VERSION_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"version": "2.2.15", "build": 0}
+
+
 def _require_admin(conn: sqlite3.Connection, admin: str) -> str | None:
     if not _is_admin(admin):
         return "Droits administrateur requis."
@@ -828,11 +868,31 @@ def create_online_app() -> Any:
         response.headers["Access-Control-Allow-Origin"] = "*"
         response.headers["Access-Control-Allow-Headers"] = "Content-Type"
         response.headers["Access-Control-Allow-Methods"] = "GET,POST,DELETE,OPTIONS"
+        if request.path.startswith("/api/") or request.path in ("/health", "/mobile/version.json"):
+            response.headers["Cache-Control"] = "no-store, max-age=0"
         return response
 
     @app.get("/health")
     def health():
-        return jsonify({"ok": True, "service": "community"})
+        manifest: dict[str, Any] = {}
+        try:
+            manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+        db_ok = False
+        try:
+            conn = _db()
+            conn.execute("SELECT 1").fetchone()
+            conn.close()
+            db_ok = True
+        except Exception:
+            pass
+        return jsonify({
+            "ok": True, "service": "community",
+            "version": manifest.get("version", ""), "build": manifest.get("build"),
+            "noticeId": _notice_id(), "maintenance": _maintenance()["maintenance"],
+            "dbOk": db_ok,
+        })
 
     @app.get("/api/debug/token")
     def debug_token():
@@ -914,6 +974,32 @@ def create_online_app() -> Any:
                 target[nxt[1]] = winner
         _save_amr_state(data)
         return jsonify(data)
+
+    @app.post("/api/amr/admin/remove")
+    def amr_admin_remove():
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        nick = str(payload.get("nick", "")).strip()
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        data = _amr_state()
+        low = nick.lower()
+        remaining = [p for p in data["players"] if str(p.get("nick", "")).lower() != low]
+        if len(remaining) == len(data["players"]):
+            return jsonify({"error": "Joueur introuvable."}), 404
+        state = _amr_reset([p["nick"] for p in remaining])
+        _save_amr_state(state)
+        return jsonify(state)
+
+    @app.post("/api/amr/admin/reset")
+    def amr_admin_reset():
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        state = _amr_reset([])
+        _save_amr_state(state)
+        return jsonify(state)
 
     @app.post("/api/share/request")
     def share_request():
@@ -1096,11 +1182,10 @@ def create_online_app() -> Any:
 
     @app.get("/api/version")
     def version():
-        try:
-            manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            manifest = {"version": "2.2.13", "maintenance": False}
-        manifest["maintenance"] = _maintenance()["maintenance"]
+        manifest = _version_manifest()
+        maintenance_state = _maintenance_payload()
+        manifest["maintenance"] = maintenance_state["maintenance"]
+        manifest["maintenanceState"] = maintenance_state
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
         history = _update_history()
@@ -1163,11 +1248,7 @@ def create_online_app() -> Any:
 
     @app.get("/api/maintenance")
     def get_maintenance():
-        state = _maintenance()
-        started = float(state.get("started_at") or 0)
-        estimate = float(state.get("estimate_minutes") or 0)
-        state["eta_seconds"] = max(0, int(started + estimate * 60 - time.time())) if state.get("maintenance") and started else 0
-        return jsonify(state)
+        return jsonify(_maintenance_payload())
 
     @app.post("/api/maintenance")
     def set_maintenance():
@@ -1195,7 +1276,8 @@ def create_online_app() -> Any:
             "maintenance": enabled,
             "full": bool(payload["full"]) if "full" in payload else bool(old.get("full", False)),
             "message": str(payload["message"])[:200] if "message" in payload and str(payload["message"]).strip()
-                       else str(old.get("message") or "THE GOLDEN BEAST est en maintenance"),
+                       else str(old.get("message") or _admin_settings().get(
+                           "maintenanceMessage", DEFAULT_ADMIN_SETTINGS["maintenanceMessage"])),
             "started_at": started,
             "estimate_minutes": round(estimate, 1),
             "tasks": tasks[-20:],
@@ -1203,9 +1285,8 @@ def create_online_app() -> Any:
         }
         if not enabled:
             updates["full"] = False
-        state = _merge_json(MAINTENANCE_PATH, updates)
-        state["eta_seconds"] = max(0, int(started + estimate * 60 - time.time())) if enabled and started else 0
-        return jsonify(state)
+        _merge_json(MAINTENANCE_PATH, updates)
+        return jsonify(_maintenance_payload())
 
     # --------------- déverrouillage par code puis accès automatique par appareil
     @app.post("/api/dev/unlock")
@@ -2302,7 +2383,8 @@ def create_online_app() -> Any:
         conn.close()
         return jsonify({
             "members": members, "messages": messages, "you": you,
-            "admins": admins, "maintenance": _maintenance()["maintenance"],
+            "admins": admins, "maintenanceState": _maintenance_payload(),
+            "maintenance": _maintenance()["maintenance"],
             "devRequests": pending, "serverTime": now,
             "deletedIds": deleted_ids, "purgeAt": purge_at,
         })
@@ -3062,7 +3144,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.2.13",
+            "version": _version_manifest().get("version", ""),
         })
 
     @app.get("/api/admin/members")

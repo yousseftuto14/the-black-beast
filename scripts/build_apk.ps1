@@ -1,7 +1,13 @@
 <#
   Compile l'APK Clash Intelligence depuis les outils Android téléchargés.
   Usage : powershell -ExecutionPolicy Bypass -File scripts\build_apk.ps1
+  Verif sans compilation : ... -File scripts\build_apk.ps1 -DryRun
+  Le build de mobile/www/version.json est propage dans versionCode avant Gradle.
 #>
+param(
+  [switch]$DryRun
+)
+
 $ErrorActionPreference = 'Stop'
 
 $tools = 'C:\Users\youssef\AppData\Local\Temp\opencode\android'
@@ -9,6 +15,43 @@ $root  = Split-Path -Parent $PSScriptRoot
 $sdk   = Join-Path $tools 'sdk'
 
 function Step($msg) { Write-Host "`n>>> $msg" -ForegroundColor Cyan }
+
+Step 'Synchronisation de la version native (source : version.json)'
+$manifestPath = Join-Path $root 'mobile\www\version.json'
+$manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
+$version = [string]$manifest.version
+$build = [int]$manifest.build
+$metaPath = Join-Path $root 'data\last_apk_build.json'
+if (-not $DryRun -and (Test-Path $metaPath)) {
+    $prev = Get-Content $metaPath -Raw | ConvertFrom-Json
+    if ($build -le [int]$prev.build) { throw "Build non superieur : $build <= $($prev.build). Incrementez version/build avant compilation." }
+    try {
+        if ([version]$version -le [version]$prev.version) { throw "Version non superieure : $version <= $($prev.version)." }
+    } catch { }
+}
+if ($DryRun) {
+  Write-Host "Version APK : $version / build $build (progression non controlee en dry-run)"
+} else {
+  Write-Host "Version APK : $version / build $build (superieur au precedent)"
+}
+
+$gradlePath = Join-Path $root 'mobile\android\app\build.gradle'
+if (-not (Test-Path $gradlePath)) { throw "Gradle introuvable : $gradlePath" }
+$gradleContent = [System.IO.File]::ReadAllText($gradlePath)
+if ($gradleContent -notmatch '(?m)^[ \t]*versionCode[ \t]+\d+') {
+  throw "versionCode introuvable dans $gradlePath"
+}
+$replacement = '${1}' + $build
+$updatedContent = [regex]::Replace($gradleContent, '(?m)^([ \t]*versionCode[ \t]+)\d+', $replacement)
+if ($updatedContent -ne $gradleContent) {
+  [System.IO.File]::WriteAllText($gradlePath, $updatedContent, (New-Object System.Text.UTF8Encoding $false))
+}
+Write-Host "  versionCode Gradle = $build (synchronise depuis version.json)"
+
+if ($DryRun) {
+  Step 'DRY-RUN TERMINE - aucun outil telecharge, aucun APK compile ou signe'
+  return
+}
 
 Step 'Vérification des archives'
 foreach ($f in @('jdk17.zip','cmdline-tools.zip','gradle.zip')) {
@@ -54,19 +97,6 @@ Set-Content (Join-Path $licenses 'android-sdk-preview-license') '84831b9409646a9
 
 $sdkmanager = Join-Path $sdk 'cmdline-tools\latest\bin\sdkmanager.bat'
 & $sdkmanager "--sdk_root=$sdk" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' | Out-Host
-
-$manifest = Get-Content (Join-Path $root 'mobile\www\version.json') -Raw | ConvertFrom-Json
-$version = [string]$manifest.version
-$build = [int]$manifest.build
-$metaPath = Join-Path $root 'data\last_apk_build.json'
-if (Test-Path $metaPath) {
-    $prev = Get-Content $metaPath -Raw | ConvertFrom-Json
-    if ($build -le [int]$prev.build) { throw "Build non superieur : $build <= $($prev.build). Incrementez version/build avant compilation." }
-    try {
-        if ([version]$version -le [version]$prev.version) { throw "Version non superieure : $version <= $($prev.version)." }
-    } catch { }
-}
-Write-Host "Version APK : $version / build $build (superieur au precedent)"
 
 Step 'Compilation de l APK (release signe avec la cle officielle)'
 & (Join-Path $gradle 'bin\gradle.bat') -p (Join-Path $root 'mobile\android') assembleRelease --no-daemon | Out-Host

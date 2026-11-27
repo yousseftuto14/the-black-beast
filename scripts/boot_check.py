@@ -54,11 +54,20 @@ def main():
     report["checks"].append({"name": "Tests pytest", "ok": code == 0, "detail": out.splitlines()[-1] if out else ""})
 
     local, remote = fetch_json(LOCAL), fetch_json(RENDER)
-    ok = bool(local) and local.get("version") == remote.get("version") and local.get("build") == remote.get("build")
+    ok = bool(local) and bool(remote) and (
+        local.get("version") == remote.get("version")
+        and local.get("build") == remote.get("build")
+        and local.get("noticeId") == remote.get("noticeId")
+    )
+    detail = (f"{local.get('version', '—')}/{local.get('build', '—')} "
+              f"· {remote.get('version', '—')}/{remote.get('build', '—')} "
+              f"· notice {local.get('noticeId', '—')}/{remote.get('noticeId', '—')}")
+    if not local:
+        detail = "serveur local indisponible — " + detail
     report["checks"].append({
         "name": "Version local / Render",
         "ok": ok,
-        "detail": f"{local.get('version', '—')}/{local.get('build', '—')} · {remote.get('version', '—')}/{remote.get('build', '—')}",
+        "detail": detail,
     })
 
     code, out = run(["git", "-C", str(ROOT / "deploy_ready"), "status", "--short"])

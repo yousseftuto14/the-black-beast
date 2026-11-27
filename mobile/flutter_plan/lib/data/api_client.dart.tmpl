@@ -1,0 +1,36 @@
+// TEMPLATE — client HTTP Flutter. Tout est commenté : aucun build dans cette phase.
+
+// class ApiClient {
+//   ApiClient({required this.baseUrl, required this.http, required this.secureStorage});
+//
+//   final Uri baseUrl;               // lue depuis /api/version -> serverUrl (HTTPS)
+//   final http.Client http;
+//   final FlutterSecureStorage secureStorage;
+//
+//   Future<VersionManifest> getVersion() async {
+//     final r = await http.get(baseUrl.resolve('/api/version'));
+//     if (r.statusCode != 200) throw ApiException(r.statusCode);
+//     return VersionManifest.fromJson(jsonDecode(r.body));
+//   }
+//
+//   Future<MaintenanceState> getMaintenance() async {
+//     final r = await http.get(baseUrl.resolve('/api/maintenance'));
+//     if (r.statusCode != 200) throw ApiException(r.statusCode);
+//     return MaintenanceState.fromJson(jsonDecode(r.body));
+//   }
+//
+//   Future<OnlineState> getOnlineState() async {
+//     final r = await http.get(baseUrl.resolve('/api/online/state'), headers: await _headers());
+//     if (r.statusCode != 200) throw ApiException(r.statusCode);
+//     final body = jsonDecode(r.body) as Map<String, dynamic>;
+//     // maintenanceState prime ; le booléen maintenance reste un signal de repli.
+//     return OnlineState.fromJson(body);
+//   }
+//
+//   Future<Map<String, String>> _headers() async {
+//     final token = await secureStorage.read(key: 'cr_member_token');
+//     return token == null ? {} : {'X-Member-Token': token};
+//   }
+// }
+//
+// Règles : aucune URL localhost, aucun token dans les logs, aucune écriture de cache ici.

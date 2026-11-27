@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.14', maintenance: false,
+      version: '2.2.15', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -44,9 +44,40 @@
     messages: [],
     lastMessageId: 0,
     polling: null,
+    pollingInFlight: false,
+    maintCheckInFlight: null,
+    versionCheckInFlight: null,
+    lastMaintSync: 0,
+    offlineNotified: false,
+    devFeedOpen: false,
+    devFeedDismissed: false,
+    devFeedSeenTask: '',
+    devFeedPoll: null,
     recorder: null,
     chunks: []
   };
+
+  // Étiquettes ON/OFF des réglages et tuiles commande : purement visuel,
+  // aucun localStorage ni handler n'est modifié ici (règle 121).
+  function paintToggle(id, on) {
+    const el = $(id);
+    if (!el) return;
+    el.classList.toggle('on', !!on);
+    const badge = document.querySelector('[data-toggle-for="' + id.replace('#', '') + '"]');
+    if (badge) badge.textContent = on ? 'ON' : 'OFF';
+  }
+  function paintCmdToggle(id, on) {
+    const el = $(id);
+    if (!el) return;
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const badge = el.querySelector('.cmd-state');
+    if (badge) badge.textContent = on ? 'ON' : 'OFF';
+  }
+  function paintMaintenanceTiles() {
+    const m = state.maintPayload || {};
+    paintCmdToggle('#dev-maint', !!m.maintenance);
+    paintCmdToggle('#dev-full', !!(m.maintenance && m.full));
+  }
 
   /* ---------- Utilitaires ---------- */
   function toast(msg) {
@@ -130,34 +161,8 @@
 
     setProgress(42, 'Vérification du serveur…');
     applyMaintenance(state.config);
-    try {
-      const remote = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
-      if (remote.ok) {
-        const manifest = await remote.json();
-        if (manifest.serverUrl) {
-          state.config.serverUrl = manifest.serverUrl;
-          localStorage.setItem('cr_server', manifest.serverUrl);
-          $('#server-input').value = manifest.serverUrl;
-        }
-        const live0 = String(manifest.version || '');
-        const seen0 = localStorage.getItem('cr_seen_version') || '';
-        const notice0 = String(manifest.noticeId || '');
-        const seenNotice0 = localStorage.getItem('cr_seen_notice') || '';
-        const changed = !seen0 || !seenNotice0 ||
-          (live0 && seen0 && live0 !== seen0) ||
-          (notice0 && seenNotice0 && seenNotice0 !== notice0);
-        localStorage.setItem('cr_seen_version', live0);
-        localStorage.setItem('cr_seen_notice', notice0);
-        showUpdateNotice(manifest, changed);
-        const nativeCfg = native('getConfig');
-        if (nativeCfg && nativeCfg.version && isGreaterVersion(manifest.version, nativeCfg.version)) {
-          showUpdateCta();
-          const panel = $('#update-panel');
-          if (panel) panel.classList.remove('hidden');
-        }
-        if (changed) { showUpdateCta(); startUpdateRefresh(); }
-      }
-    } catch (e) { /* on garde l'URL connue */ }
+    // Source unique pour la version : le manifeste distant vérifié par checkVersion().
+    await checkVersion('boot');
 
     setProgress(72, 'Initialisation du moteur IA…');
     await new Promise(r => setTimeout(r, 350));
@@ -208,12 +213,15 @@
     state.excluded = new Set(splitList($('#exclude-input').value));
     renderPicker();
     renderDeckBuilder();
+    updateStrategyHelp();
     renderStrategyGuide();
     startPolling();
     presencePing();
     setInterval(presencePing, 10000);
     checkMaintenance();
     setInterval(checkMaintenance, 10000);
+    updateDevButton();
+    startDevFeed();
     const tickClock = () => {
       const el = $('#live-clock');
       if (!el) return;
@@ -276,50 +284,27 @@
     };
     if (deviceBadge) deviceBadge.addEventListener('click', detectDevice);
     detectDevice();
-    // Mise à jour automatique de l'APK : si une nouvelle version est publiée,
-    // l'application se recharge toute seule sans réinstallation.
-    setInterval(async () => {
-      try {
-        const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
-        if (!res.ok) return;
-        const manifest = await res.json();
-        const live = String(manifest.version || '');
-        const seen = localStorage.getItem('cr_seen_version') || '';
-        const noticeId = String(manifest.noticeId || '');
-        const seenNotice = localStorage.getItem('cr_seen_notice') || '';
-        if ((live && seen && live !== seen) || (noticeId && seenNotice !== noticeId)) {
-          localStorage.setItem('cr_seen_version', live);
-          localStorage.setItem('cr_seen_notice', noticeId);
-          showUpdateNotice(manifest, true);
-          showUpdateCta();
-          startUpdateRefresh();
-        }
-      } catch (e) { /* hors ligne : on garde la version courante */ }
-    }, 60000);
+    // Mise à jour automatique de l'APK : une seule fonction de vérification
+    // (version + maintenance) est utilisée par tous les déclencheurs.
+    setInterval(() => checkVersion('periodic'), 60000);
 
-    // Contrôle immédiat au retour sur l'onglet : un membre déjà connecté
-    // doit voir la mise à jour dès qu'il revient, sans attendre le prochain tour.
-    const checkOnFocus = async () => {
+    // Retour sur l'onglet / reconnexion : resynchronisation immédiate mais
+    // sans doublon grâce aux gardes dans checkVersion() et checkMaintenance().
+    const resyncOnVisible = () => {
       if (document.hidden) return;
-      try {
-        const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
-        if (!res.ok) return;
-        const manifest = await res.json();
-        const live = String(manifest.version || '');
-        const seen = localStorage.getItem('cr_seen_version') || '';
-        const notice = String(manifest.noticeId || '');
-        const seenNotice = localStorage.getItem('cr_seen_notice') || '';
-        if ((live && seen && live !== seen) || (notice && seenNotice !== notice)) {
-          localStorage.setItem('cr_seen_version', live);
-          localStorage.setItem('cr_seen_notice', notice);
-          showUpdateNotice(manifest, true);
-          showUpdateCta();
-          startUpdateRefresh();
-        }
-      } catch (e) { /* hors ligne : le prochain contrôle réessaiera */ }
+      checkVersion('focus');
+      scheduleMaintenanceSync();
+      if (state.nickname || document.querySelector('.screen.active[data-screen="online"]')) poll();
     };
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkOnFocus(); });
-    window.addEventListener('focus', checkOnFocus);
+    document.addEventListener('visibilitychange', resyncOnVisible);
+    window.addEventListener('focus', resyncOnVisible);
+    window.addEventListener('online', () => {
+      updateNet();
+      checkVersion('reconnect');
+      checkMaintenance();
+      if (state.nickname || document.querySelector('.screen.active[data-screen="online"]')) poll();
+    });
+    window.addEventListener('offline', updateNet);
     window.addEventListener('pagehide', () => {
       if (!state.nickname) return;
       try {
@@ -426,13 +411,15 @@
       !!(state.you && state.you.admin);
   }
   function applyMaintenance(payload) {
+    const wasLocked = document.body.classList.contains('maintenance-lock');
     state.maintPayload = payload;
     const active = !!(payload && payload.maintenance);
     $('#maint-banner').classList.toggle('hidden', !active);
     const locked = !!(active && payload.full && !isOwner());
     $('#maintenance-full').classList.toggle('hidden', !locked);
     document.body.classList.toggle('maintenance-lock', locked);
-    if (locked) {
+    document.body.classList.toggle('maint-visible', active);
+    if (locked && !wasLocked) {
       // Les membres restent sur la messagerie pendant la maintenance.
       setTimeout(() => {
         go('online');
@@ -443,25 +430,103 @@
     updateMaintEta(payload);
     if (active) {
       const message = payload.message || 'THE GOLDEN BEAST est en maintenance';
-      const name = 'THE GOLDEN BEAST';
-      if (message.toUpperCase().startsWith(name)) {
-        const display = name.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
-        setHTML($('#maint-text'), `<span class="maint-brand">${display}</span> <span class="maint-live">est en maintenance</span>`);
+      const normalized = message.trim().toLowerCase();
+      const isDefaultMessage = normalized === 'the golden beast est en maintenance' ||
+        normalized === 'the golden beast is in maintenance';
+      if (isDefaultMessage) {
+        setHTML($('#maint-text'), '<span class="maint-brand">The Golden Beast</span> <span class="maint-live">est en maintenance</span>');
       } else if ($('#maint-text').textContent !== message) {
-        $('#maint-text').textContent = message;
+        // Un message personnalisé doit rester visible tel quel.
+        setHTML($('#maint-text'), esc(message));
       }
+    } else {
+      state.maintPayload = { maintenance: false, full: false };
     }
+    paintMaintenanceTiles();
   }
   async function checkMaintenance() {
-    try {
-      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/maintenance', { cache: 'no-store' });
-      if (res.ok) applyMaintenance(await res.json());
-    } catch (e) { /* serveur indisponible : on garde l'état courant */ }
+    if (state.maintCheckInFlight) return state.maintCheckInFlight;
+    state.lastMaintSync = Date.now();
+    state.maintCheckInFlight = (async () => {
+      try {
+        const res = await fetch(serverBase().replace(/\/$/, '') + '/api/maintenance', { cache: 'no-store' });
+        if (res.ok) applyMaintenance(await res.json());
+      } catch (e) {
+        /* serveur indisponible : on garde le dernier état connu */
+      } finally {
+        state.maintCheckInFlight = null;
+      }
+    })();
+    return state.maintCheckInFlight;
+  }
+  // Le booléen renvoyé par /api/online/state est un indicateur rapide :
+  // on ne réapplique jamais l'ancien payload, on demande la source de vérité.
+  function scheduleMaintenanceSync() {
+    if (state.maintCheckInFlight || Date.now() - state.lastMaintSync < 3000) return;
+    checkMaintenance();
+  }
+  async function fetchVersionManifest() {
+    const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
+    if (!res.ok) return null;
+    return await res.json();
+  }
+  // Une seule vérification de version, avec garde anti-chevauchement.
+  // reasons : boot | periodic | focus | reconnect | manual | reset
+  async function checkVersion(reason, opts) {
+    const options = opts || {};
+    if (state.versionCheckInFlight) return state.versionCheckInFlight;
+    state.versionCheckInFlight = (async () => {
+      try {
+        const manifest = await fetchVersionManifest();
+        if (!manifest) return null;
+        const live = String(manifest.version || '');
+        const notice = String(manifest.noticeId || '');
+        const seenVersion = localStorage.getItem('cr_seen_version') || '';
+        const seenNotice = localStorage.getItem('cr_seen_notice') || '';
+        const changed = !!options.force || !seenVersion || !seenNotice ||
+          (!!live && live !== seenVersion) || (!!notice && notice !== seenNotice);
+        if (reason === 'boot' && manifest.serverUrl) {
+          state.config.serverUrl = manifest.serverUrl;
+          localStorage.setItem('cr_server', manifest.serverUrl);
+          const input = $('#server-input');
+          if (input) input.value = manifest.serverUrl;
+        }
+        showUpdateNotice(manifest, changed);
+        localStorage.setItem('cr_seen_version', live);
+        localStorage.setItem('cr_seen_notice', notice);
+        if (reason === 'boot') {
+          const nativeCfg = native('getConfig');
+          if (nativeCfg && nativeCfg.version && isGreaterVersion(manifest.version, nativeCfg.version)) {
+            showUpdateCta();
+            const panel = $('#update-panel');
+            if (panel) panel.classList.remove('hidden');
+          }
+        }
+        if (changed) {
+          if (options.showCta !== false) showUpdateCta();
+          if (options.autoRefresh !== false) startUpdateRefresh();
+        }
+        return { manifest, changed };
+      } catch (e) {
+        /* hors ligne : le prochain contrôle réessaiera */
+        return null;
+      } finally {
+        state.versionCheckInFlight = null;
+      }
+    })();
+    return state.versionCheckInFlight;
   }
   function retry() { location.reload(); }
 
-  // Mise à jour visuelle : barre de progression 60 s puis rechargement.
+  // Mise à jour visuelle : barre de progression 6 s puis rechargement.
   let updateTimer = null;
+  function closeUpdatePanel() {
+    const panel = $('#update-panel');
+    if (panel) panel.classList.add('hidden');
+    const box = $('#update-progress');
+    if (box) box.classList.add('hidden');
+    if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
+  }
   function showUpdateCta() {
     const cta = $('#btn-update-cta'), left = $('#btn-update-left');
     const pv = $('#update-panel-version');
@@ -479,7 +544,9 @@
   });
   async function startNativeUpdate() {
     if (!window.AndroidBridge) {
-      toast('La mise à jour s’effectue depuis l’application installée.');
+      const panel = $('#update-panel');
+      if (panel) panel.classList.remove('hidden');
+      toast('Sur ce navigateur, utilisez « Copier le lien de l’APK » puis installez depuis l’appareil.');
       return false;
     }
     try {
@@ -517,26 +584,19 @@
       return false;
     }
   }
-  const upDownload = $('#up-download');
-  if (upDownload) upDownload.addEventListener('click', () => { startNativeUpdate(); });
+  const upClose = $('#up-close');
+  if (upClose) upClose.addEventListener('click', closeUpdatePanel);
 
   const upNow = $('#up-now');
   if (upNow) upNow.addEventListener('click', async () => {
     const ok = await startNativeUpdate();
-    if (!ok) { showUpdateCta(); startUpdateRefresh(); }
+    if (!ok && window.AndroidBridge) { showUpdateCta(); startUpdateRefresh(); }
   });
   const upCopy = $('#up-copy');
   if (upCopy) upCopy.addEventListener('click', async () => {
     const url = location.origin + '/download/app.apk';
     try { await navigator.clipboard.writeText(url); toast('Lien de l’APK copié.'); }
     catch (e) { window.prompt('Copiez le lien :', url); }
-  });
-  const upBackground = $('#up-background');
-  if (upBackground) upBackground.addEventListener('click', () => {
-    const url = location.origin + '/download/app.apk';
-    const r = native('downloadUpdate', { url });
-    if (r && r.ok) toast('Téléchargement lancé en arrière-plan. Une notification vous préviendra.');
-    else toast('Téléchargement indisponible : utilisez le lien ci-dessus.');
   });
   const upSettings = $('#up-settings');
   if (upSettings) upSettings.addEventListener('click', () => {
@@ -546,8 +606,10 @@
   });
   const updateCta = $('#btn-update-cta');
   if (updateCta) updateCta.addEventListener('click', () => {
-    startUpdateRefresh();
-    toast('Mise à jour en cours…');
+    const panel = $('#update-panel');
+    if (panel) panel.classList.remove('hidden');
+    showUpdateCta();
+    toast('Mise à jour disponible — téléchargez-la depuis le panneau.');
   });
   function startUpdateRefresh() {
     const box = $('#update-progress'), bar = $('#update-bar'), label = $('#update-countdown');
@@ -628,11 +690,13 @@
       ]);
       const remote = await remoteRes.json();
       const file = await fileRes.json();
-      const ok = String(remote.version) === String(file.version);
+      const ok = String(remote.version) === String(file.version) &&
+        String(remote.build || '') === String(file.build || '');
       setHTML(el,
         '<b>Site en ligne :</b> v' + esc(remote.version) + ' (build ' + esc(remote.build || '—') + ')<br>' +
         '<b>Fichier de version :</b> v' + esc(file.version) + ' (build ' + esc(file.build || '—') + ')<br>' +
         '<b>Dernier changement :</b> ' + esc((file.releaseNotes || [])[0] || '—') + '<br>' +
+        '<b>Maintenance :</b> ' + (remote.maintenance ? 'active' : 'inactive') + '<br>' +
         '<b>État :</b> ' + (ok ? '✅ synchronisé' : '⚠️ écart détecté'));
     } catch (e) { el.textContent = 'Vérification impossible : ' + e.message; }
   }
@@ -860,18 +924,26 @@
      avec analyse complète, slots spéciaux et respect des règles (règle 69). */
   function wizardSpecialForms(keys) {
     const icons = window.CR_ICONS || [];
-    const forms = [];
+    const evoForms = [], heroForms = [];
     keys.forEach(k => {
       const ic = icons.find(x => x.key === k);
-      if (ic && ic.evo) forms.push({ base: k, key: k + '_evo', form: 'Évolution' });
-      if (ic && ic.hero) forms.push({ base: k, key: k + '_hero', form: 'Héros' });
+      if (ic && ic.evo) evoForms.push({ base: k, key: k + '_evo', form: 'Évolution' });
+      if (ic && ic.hero) {
+        const cat = (D.catalog || []).find(c => E.key(c.name) === k) || {};
+        heroForms.push({ base: k, key: k + '_hero', form: 'Héros', champion: cat.rarity === 'champion' });
+      }
     });
-    let evo = 0, hero = 0, total = 0;
+    heroForms.sort((a, b) => (a.champion ? 1 : 0) - (b.champion ? 1 : 0));
+    let evo = 0, hero = 0, champion = 0;
     const chosen = [];
-    forms.forEach(f => {
-      if (total >= 3) return;
-      if (f.form === 'Évolution' && evo < 2) { chosen.push(f); evo++; total++; }
-      else if (f.form === 'Héros' && hero < 2) { chosen.push(f); hero++; total++; }
+    evoForms.forEach(f => {
+      if (evo < 2 && evo + hero < 3) { chosen.push(f); evo++; }
+    });
+    heroForms.forEach(f => {
+      if (hero >= 2 || evo + hero >= 3) return;
+      if (f.champion && champion >= 1) return;
+      chosen.push(f); hero++;
+      if (f.champion) champion++;
     });
     return chosen;
   }
@@ -1027,9 +1099,14 @@
       if (action === 'prev') state.wizardIndex = (state.wizardIndex - 1 + state.wizard.length) % state.wizard.length;
       else if (action === 'next') state.wizardIndex = (state.wizardIndex + 1) % state.wizard.length;
       else if (action === 'use') {
-        state.deckBuild = finalKeys.slice(0, 8);
+        state.deckBuild.slice().forEach(removeFromDeck);
+        finalKeys.slice(0, 8).forEach(k => {
+          state.deckBuild.push(k);
+          state.locked.add(k);
+        });
         refreshDeckSuggestions();
-        toast('Deck chargé dans votre création.');
+        syncPicks();
+        toast('Deck chargé dans votre création — cases et surlignages synchronisés.');
       }
       renderWizard();
     }));
@@ -1074,6 +1151,14 @@
     }
     state.deckBuild.push(k);
     return true;
+  }
+  /* Retirer une carte du tableau doit effacer immédiatement son surlignement jaune
+     dans la grille : on nettoie deckBuild, locked et excluded puis on redessine tout. */
+  function removeFromDeck(k) {
+    const at = state.deckBuild.indexOf(k);
+    if (at >= 0) state.deckBuild.splice(at, 1);
+    state.locked.delete(k);
+    state.excluded.delete(k);
   }
 
   function renderDeckBuilder() {
@@ -1231,9 +1316,11 @@
         <small class="pick-meta">${t.meta.elixir} el · niv ${t.meta.level}</small>
       </div>`;
     }).join('');
-    $('#pick-hint').textContent = state.pickMode === 'lock'
-      ? `${state.locked.size} verrouillée(s) · cliquez pour verrouiller`
-      : `${state.excluded.size} exclue(s) · cliquez pour exclure`;
+    $('#pick-hint').textContent = state.pickMode === 'build'
+      ? `Composer · ${state.deckBuild.length}/8 cartes — cliquez pour ajouter ou retirer`
+      : state.pickMode === 'lock'
+        ? `Conserver · ${state.locked.size} carte(s) choisie(s) — cliquez pour ajouter ou retirer`
+        : `Écarter · ${state.excluded.size} carte(s) écartée(s) — cliquez pour ajouter ou retirer`;
   }
   function syncPicks() {
     $('#lock-input').value = Array.from(state.locked).join(', ');
@@ -1261,34 +1348,45 @@
     if (state.pickMode === 'build') {
       const at = state.deckBuild.indexOf(k);
       if (at >= 0) {
-        state.deckBuild.splice(at, 1);
+        removeFromDeck(k);
         refreshDeckSuggestions();
+        syncPicks();
+        return;
+      }
+      if (state.deckBuild.length >= 8) {
+        const replaced = state.deckBuild[state.deckBuild.length - 1];
+        removeFromDeck(replaced);
+        addToDeck(k);
+        refreshDeckSuggestions();
+        syncPicks();
+        toast('Remplacement : ' + deckCardInfo(replaced).label + ' → ' + deckCardInfo(k).label);
         return;
       }
       if (addToDeck(k)) refreshDeckSuggestions();
+      syncPicks();
       return;
     }
     if (state.pickMode === 'lock') {
       state.excluded.delete(k);
       if (state.locked.has(k)) {
-        state.locked.delete(k);
-        const at = state.deckBuild.indexOf(k);
-        if (at >= 0) state.deckBuild.splice(at, 1);
+        /* Retirer verrouille aussi la case : plus aucun jaune persistant. */
+        removeFromDeck(k);
       } else {
         state.locked.add(k);
         addToDeck(k);
       }
       refreshDeckSuggestions();
+      syncPicks();
       return;
     } else {
-      state.locked.delete(k);
-      state.excluded.has(k) ? state.excluded.delete(k) : state.excluded.add(k);
-      const at = state.deckBuild.indexOf(k);
-      if (at >= 0) state.deckBuild.splice(at, 1);
-      renderPicker();
+      const wasExcluded = state.excluded.has(k);
+      removeFromDeck(k);
+      if (wasExcluded) state.excluded.delete(k);
+      else state.excluded.add(k);
       refreshDeckSuggestions();
+      syncPicks();
+      return;
     }
-    syncPicks();
   });
   $$('.seg-btn[data-pick]').forEach(btn => btn.addEventListener('click', () => {
     state.pickMode = btn.dataset.pick;
@@ -1312,23 +1410,48 @@
   $('#deck-builder').addEventListener('click', e => {
     const slot = e.target.closest('.deck-cell[data-k]');
     if (!slot) return;
-    const at = state.deckBuild.indexOf(slot.dataset.k);
-    if (at >= 0) state.deckBuild.splice(at, 1);
-    renderDeckBuilder();
+    removeFromDeck(slot.dataset.k);
+    refreshDeckSuggestions();
+    syncPicks();
+    toast('Carte retirée du deck — surlignage effacé.');
   });
-  $('#lock-input').addEventListener('change', () => {
-    state.locked = new Set(splitList($('#lock-input').value));
-    renderPicker();
-  });
-  $('#exclude-input').addEventListener('change', () => {
-    state.excluded = new Set(splitList($('#exclude-input').value));
-    renderPicker();
+  /* Synchronisation manuelle : dès qu'une carte n'est plus conservée ou est écartée,
+     elle quitte le tableau et perd immédiatement son surlignement jaune. */
+  const syncManualSelection = () => {
+    const locks = new Set(splitList($('#lock-input').value));
+    const excludes = new Set(splitList($('#exclude-input').value));
+    state.deckBuild.slice().forEach(k => {
+      if (!locks.has(k) || excludes.has(k)) removeFromDeck(k);
+    });
+    state.locked = locks;
+    state.excluded = excludes;
+    refreshDeckSuggestions();
+    syncPicks();
+  };
+  $('#lock-input').addEventListener('change', syncManualSelection);
+  $('#exclude-input').addEventListener('change', syncManualSelection);
+  const deckClear = $('#deck-clear');
+  if (deckClear) deckClear.addEventListener('click', () => {
+    if (!state.deckBuild.length) { toast('Le deck est déjà vide.'); return; }
+    state.deckBuild.slice().forEach(removeFromDeck);
+    refreshDeckSuggestions();
+    syncPicks();
+    toast('Deck vidé : aucun surlignage jaune conservé.');
   });
 
   function linkForKeys(keys) {
     const ids = keys.map(k => (D.catalog || []).find(x => E.baseKey(E.key(x.name)) === E.baseKey(k)))
       .filter(Boolean).map(x => x.id);
     return 'https://link.clashroyale.com/deck/fr?deck=' + ids.join(';');
+  }
+  function updateStrategyHelp() {
+    const el = $('#strategy-help');
+    if (!el) return;
+    const key = $('#strategy-select') ? $('#strategy-select').value : '';
+    const guide = (window.STRATEGY_GUIDE || {})[key];
+    el.innerHTML = guide
+      ? `<b>${esc(guide.label)}</b>${esc(guide.principle)}`
+      : `<b>Automatique</b>Le moteur choisit l'archétype le plus adapté à vos cartes et à vos contraintes.`;
   }
   function renderStrategyGuide() {
     const el = $('#strategy-guide');
@@ -1372,7 +1495,10 @@
         </div>
       </details>`).join('');
   }
-  $('#strategy-select').addEventListener('change', renderStrategyGuide);
+  $('#strategy-select').addEventListener('change', () => {
+    updateStrategyHelp();
+    renderStrategyGuide();
+  });
   const stratGuide = $('#strategy-guide');
   if (stratGuide) stratGuide.addEventListener('click', async e => {
     const b = e.target.closest('[data-copy-strat]');
@@ -1382,9 +1508,9 @@
   });
 
   function iconFor(c) {
-    const info = (window.CR_ICONS || []).find(x => x.key === c.key) || {};
-    if (state.locked.has(c.key + '_hero') && info.hero) return `${c.key}_hero.png`;
-    if (c.evo && info.evo) return `${c.key}_evo.png`;
+    if (c.variant) return `${c.key}${c.variant}.png`;
+    if (c.evo) return `${c.key}_evo.png`;
+    if (c.hero) return `${c.key}_hero.png`;
     return `${c.key}.png`;
   }
   const frName = k => {
@@ -1395,6 +1521,7 @@
     if (/_hero$/.test(k)) return name + ' Héros';
     return name;
   };
+  const cardLabel = c => frName((c.key || '') + (c.variant || ''));
   function deckLinkFor(cards) {
     const ids = cards.map(c => (D.catalog || []).find(x => E.baseKey(E.key(x.name)) === E.baseKey(c.key)))
       .filter(Boolean).map(x => x.id);
@@ -1411,6 +1538,7 @@
       const avg = d.cards.reduce((s, c) => s + E.elixir(c.key), 0) / d.cards.length;
       const curve = [1, 2, 3, 4, 5, 6, 7, 8].map(n =>
         `<span style="height:${Math.max(5, sorted.filter(x => E.elixir(x.key) === n).length * 20)}px"></span>`).join('');
+      const guide = (window.STRATEGY_GUIDE || {})[d.arch] || {};
       return `<div class="deck-card pro">
         <div class="deck-hero">
           <div class="deck-rank">${i + 1}</div>
@@ -1419,12 +1547,14 @@
           <button class="btn tiny danger" data-del-deck="${i}" title="Supprimer ce deck">✕</button>
         </div>
         <div class="deck-cards-grid">${sorted.map(c => `
-          <div class="dc" data-swap="${i}|${d.cards.indexOf(c)}" title="Cliquer pour remplacer ${esc(frName(c.key))}">
-            <img src="assets/cards/${iconFor(c)}" alt="${esc(frName(c.key))}" onerror="this.src='assets/cards/${c.key}.png';this.onerror=null">
-            <span>${E.elixir(c.key)}</span><b>${esc(frName(c.key))}</b></div>`).join('')}</div>
-        <div class="deck-curve">${curve}</div>
+          <div class="dc" data-swap="${i}|${d.cards.indexOf(c)}" title="Cliquer pour remplacer ${esc(cardLabel(c))}">
+            <img src="assets/cards/${iconFor(c)}" alt="${esc(cardLabel(c))}" onerror="this.src='assets/cards/${c.key}.png';this.onerror=null">
+            <span>${E.elixir(c.key)}</span><b>${esc(cardLabel(c))}</b></div>`).join('')}</div>
+        <div class="deck-curve mini">${curve}</div>
         <p class="deck-plan">${esc(d.plan)}</p>
         <details class="deck-details"><summary>📋 Détails, synergies et conseils</summary>
+          <div class="deck-section">COMMENT JOUER CETTE STRATÉGIE</div>
+          <p class="deck-plan">${esc(guide.principle || d.skillNote || 'Défendez efficacement, conservez vos sorts pour les réponses adverses et concluez avec votre win condition.')}</p>
           <div class="deck-section">SYNERGIES</div>
           ${(d.synergies || []).map(s => `<div class="advice"><i class="pill green">+</i>${esc(s)}</div>`).join('')}
           <div class="deck-section">FAIBLESSES</div>
@@ -1473,8 +1603,17 @@
     }).join('') || '<div class="empty">Aucune carte trouvée.</div>';
     modal.classList.remove('hidden');
   }
+  function closeSwap() {
+    const modal = $('#swap-modal');
+    if (modal) modal.classList.add('hidden');
+    state.swapTarget = null;
+    const search = $('#swap-search');
+    if (search) search.value = '';
+  }
   const swapClose = $('#swap-close');
-  if (swapClose) swapClose.addEventListener('click', () => $('#swap-modal').classList.add('hidden'));
+  if (swapClose) swapClose.addEventListener('click', closeSwap);
+  const swapModal = $('#swap-modal');
+  if (swapModal) swapModal.addEventListener('click', e => { if (e.target === swapModal) closeSwap(); });
   const swapSearch = $('#swap-search');
   if (swapSearch) swapSearch.addEventListener('input', () => {
     if (state.swapTarget) openSwap(state.swapTarget.di, state.swapTarget.ci);
@@ -1492,22 +1631,91 @@
         evo: false, hero: false
       };
     }
-    $('#swap-modal').classList.add('hidden');
+    closeSwap();
     renderGenerated();
     toast('Carte remplacée : ' + frName(k));
   });
+
+  /* Source des cartes pour la génération : collection réelle, catalogue complet
+     ou cartes accessibles au niveau de tour du roi du joueur. */
+  function officialDeckPool() {
+    const source = ($('#gen-source') || {}).value || 'owned';
+    const owned = (D.player && D.player.cards) || [];
+    const catalog = D.catalog || [];
+    if (source === 'all') {
+      return catalog.map(c => ({
+        name: c.name, id: c.id, level: c.maxLevel || 16,
+        maxLevel: c.maxLevel || 16, evolutionLevel: c.maxEvolutionLevel || 0
+      }));
+    }
+    if (source === 'level') {
+      const king = Number((D.player || {}).kingTowerLevel || 0);
+      if (king > 0) {
+        const reachable = owned.filter(c =>
+          Number(c.level || 1) <= Math.min(Number(c.maxLevel || 16), king + 1));
+        if (reachable.length >= 8) return reachable;
+      }
+    }
+    return owned;
+  }
+
+  /* Ajoute les formes Évolution/Héros uniquement quand la carte les possède
+     dans les données du jeu, en respectant 2 EVO / 2 HÉROS / 1 champion / 3 spéciaux. */
+  function applyOfficialForms(decks) {
+    const icons = window.CR_ICONS || [];
+    const iconByKey = {};
+    icons.forEach(i => { iconByKey[i.key] = i; });
+    const rarityOf = k => ((D.catalog || []).find(c => E.key(c.name) === k) || {}).rarity || '';
+    (decks || []).forEach(d => {
+      const list = (d.cards || []).slice(0, 8).map(c => ({ ...c }));
+      list.forEach(c => {
+        const base = E.baseKey(c.key || '');
+        c.key = base;
+        c.variant = '';
+        c.evo = false;
+        c.hero = false;
+        c.champion = false;
+        c.name = (window.CR_FR || {})[base] || c.name || base;
+      });
+      let evo = 0;
+      list.forEach(c => {
+        if (evo < 2 && iconByKey[c.key] && iconByKey[c.key].evo) {
+          c.variant = '_evo';
+          evo++;
+        }
+      });
+      const heroes = list.filter(c => iconByKey[c.key] && iconByKey[c.key].hero && !c.variant);
+      heroes.sort((a, b) => (rarityOf(a.key) === 'champion' ? 1 : 0) - (rarityOf(b.key) === 'champion' ? 1 : 0));
+      let hero = 0, champion = 0;
+      heroes.forEach(c => {
+        if (hero >= 2 || evo + hero >= 3) return;
+        const isChampion = rarityOf(c.key) === 'champion';
+        if (isChampion && champion >= 1) return;
+        c.variant = '_hero';
+        hero++;
+        if (isChampion) champion++;
+      });
+      d.cards = list;
+    });
+    return decks;
+  }
 
   function doGenerate() {
     const box = $('#decks-results');
     box.innerHTML = '<div class="card"><span class="spinner"></span> Génération des decks…</div>';
     try {
-      const owned = (D.player && D.player.cards) || [];
-      const decks = E.generateDecks(owned, {
+      const source = ($('#gen-source') || {}).value || 'owned';
+      const decks = applyOfficialForms(E.generateDecks(officialDeckPool(), {
         lock: splitList($('#lock-input').value),
         exclude: splitList($('#exclude-input').value),
         strategy: $('#strategy-select').value,
         count: 9
-      });
+      }));
+      if (source === 'level') {
+        const king = Number((D.player || {}).kingTowerLevel || 0);
+        const note = $('#gen-note');
+        if (note) note.textContent = `Génération adaptée au niveau de tour ${king} : seules les cartes atteignables sont utilisées. 8 cartes, 2 évolutions maximum, 2 héros maximum (dont 1 champion) et 3 cartes spéciales maximum.`;
+      }
       state.generated = decks;
       renderGenerated();
     } catch (e) {
@@ -1515,6 +1723,15 @@
     }
   }
   $('#btn-generate').addEventListener('click', doGenerate);
+  const genSource = $('#gen-source');
+  if (genSource) genSource.addEventListener('change', () => {
+    const labels = {
+      owned: 'Mes cartes (niveau actuel)',
+      all: 'Toutes les cartes du jeu',
+      level: 'Selon mon niveau de roi'
+    };
+    toast('Source de génération : ' + (labels[genSource.value] || genSource.value));
+  });
 
   /* ---------- Communauté ---------- */
   function serverBase() {
@@ -1679,6 +1896,39 @@
     const id = Number($('#dev-arena-id').value);
     if (!id) return toast('Indiquez le numéro de l’arène.');
     devArenaAction('/api/brackets/' + id + '/reset', {});
+  });
+
+  /* ---------- Antidote développeur : AMR League ---------- */
+  async function devAmrAction(path, body, message) {
+    const out = $('#dev-amr-result');
+    try {
+      const r = await fetch(serverBase().replace(/\/$/, '') + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Token': localStorage.getItem('cr_dev_token') || '' },
+        body: JSON.stringify(body)
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Action impossible');
+      if (out) out.innerHTML = `<span class="pill green">${esc(message)}</span>`;
+      toast(message);
+      if (typeof renderAmrLeague === 'function') renderAmrLeague();
+      if (typeof loadArenas === 'function') loadArenas();
+    } catch (e) {
+      if (out) out.innerHTML = `<span class="pill">${esc(e.message)}</span>`;
+      toast(e.message);
+    }
+  }
+  const devAmrRemove = $('#dev-amr-remove');
+  if (devAmrRemove) devAmrRemove.addEventListener('click', () => {
+    const nick = ($('#dev-amr-nick') || {}).value.trim();
+    if (!nick) return toast('Indiquez le pseudo AMR à retirer.');
+    if (!window.confirm('Retirer définitivement ' + nick + ' de l’AMR League ?')) return;
+    devAmrAction('/api/amr/admin/remove', { nick }, 'Joueur AMR retiré et tableau reconstruit.');
+  });
+  const devAmrReset = $('#dev-amr-reset');
+  if (devAmrReset) devAmrReset.addEventListener('click', () => {
+    if (!window.confirm('Réinitialiser toute l’AMR League (inscriptions, scores et combats) ?')) return;
+    devAmrAction('/api/amr/admin/reset', {}, 'AMR League réinitialisée.');
   });
 
   /* ---------- Connexion par email (lien magique) et Google (prêt à l'emploi) ---------- */
@@ -1893,18 +2143,10 @@
     const btn = $('#btn-refresh');
     if (btn) btn.classList.add('spin');
     try {
-      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
-      if (!res.ok) throw new Error('Serveur indisponible');
-      const manifest = await res.json();
-      const live = String(manifest.version || '');
-      const seen = localStorage.getItem('cr_seen_version') || '';
-      const notice = String(manifest.noticeId || '');
-      const seenNotice = localStorage.getItem('cr_seen_notice') || '';
-      if ((live && seen && live !== seen) || (notice && seenNotice !== notice)) {
-        localStorage.setItem('cr_seen_version', live);
-        localStorage.setItem('cr_seen_notice', notice);
-        showUpdateNotice(manifest, true);
-        showUpdateCta();
+      const result = await checkVersion('manual', { autoRefresh: false });
+      if (!result) throw new Error('Serveur indisponible');
+      checkMaintenance();
+      if (result.changed) {
         startUpdateRefresh();
         toast('Mise à jour en cours…');
       } else {
@@ -2060,7 +2302,7 @@
       "Partager l'application": "Share the app", "Nouveautés": "What's new",
       "Fermer": "Close", "Mode développeur": "Developer mode", "Sons et musique": "Sounds and music",
       "Musique d'ambiance": "Background music", "Sons des touches": "Touch sounds",
-      "Volume": "Volume", "Langue de l'application": "App language", "Ambiance musicale": "Music mood",
+      "Volume": "Volume", "Langue de l'application": "App language", "Musique du projet": "Project music", "Boucle continue · fichier local": "Continuous loop · local file",
       "TABLEAU DES DUELS": "DUEL BRACKET", "Barrages": "Play-offs", "Quarts de finale": "Quarter finals",
       "Demi-finales": "Semi finals", "Finale 👑": "Final 👑", "Je participe": "I'm joining",
       "Dernier changement": "Latest change", "Travail en cours": "Current work",
@@ -2314,6 +2556,9 @@
   async function poll() {
     const viewingOnline = !!document.querySelector('.screen.active[data-screen="online"]');
     if (!state.nickname && !viewingOnline) return;
+    // Une poll lente ne doit jamais se superposer à la suivante.
+    if (state.pollingInFlight) return;
+    state.pollingInFlight = true;
     try {
       const channel = encodeURIComponent($('#chat-channel').value || 'général');
       const nickParam = state.nickname ? '&nick=' + encodeURIComponent(state.nickname) : '';
@@ -2370,7 +2615,14 @@
       state.level = state.you.level || 0;
       state.devRole = state.you.devRole || 'none';
       localStorage.setItem('cr_owner', state.devRole === 'owner' ? '1' : '0');
-      if (state.maintPayload && state.maintPayload.maintenance) applyMaintenance(state.maintPayload);
+      // /api/online/state embarque désormais la payload maintenance complète :
+      // on l'applique directement. Le booléen seul reste un signal de repli.
+      const cachedMaint = !!(state.maintPayload && state.maintPayload.maintenance);
+      if (data.maintenanceState && typeof data.maintenanceState === 'object') {
+        applyMaintenance(data.maintenanceState);
+      } else if ((data.maintenance === true) !== cachedMaint) {
+        scheduleMaintenanceSync();
+      }
       updateDevButton();
       $('#dev-owner-tools').classList.toggle('hidden', state.devRole !== 'owner');
       $('#dev-guest-tools').classList.toggle('hidden', state.devRole !== 'guest');
@@ -2405,11 +2657,15 @@
       if (voiceBtn) voiceBtn.classList.toggle('hidden', !(isOwner || perms.voice));
       try {
         localStorage.setItem('cr_cached_state', JSON.stringify({
-          members: state.members, messages: state.messages.slice(-60), at: Date.now()
+          members: state.members, messages: state.messages.slice(-60),
+          maintenance: cachedMaint, version: state.config.version,
+          serverTime: data.serverTime || Date.now() / 1000, at: Date.now()
         }));
       } catch (err) {}
       state.offlineNotified = false;
       $('#net-dot').className = 'dot online';
+      const offlineBanner = $('#offline-banner');
+      if (offlineBanner) offlineBanner.classList.add('hidden');
     } catch (e) {
       try {
         const cached = JSON.parse(localStorage.getItem('cr_cached_state') || 'null');
@@ -2425,10 +2681,13 @@
         }
       } catch (err) {}
       $('#net-dot').className = 'dot offline';
+      updateNet();
+    } finally {
+      state.pollingInFlight = false;
     }
   }
   function startPolling() {
-    if (state.polling) clearInterval(state.polling);
+    if (state.polling) { poll(); return; }
     state.polling = setInterval(poll, 2500);
     poll();
   }
@@ -2443,12 +2702,20 @@
       uniqueMembers.push(m);
     }
     state.members = uniqueMembers;
-    const onlineNow = uniqueMembers.filter(m => m.online && m.nick);
+    const hiddenNicks = new Set((state.hidden || []).filter(h => h.indexOf('member:') === 0)
+      .map(h => h.slice(7).toLowerCase()));
+    const onlineNow = uniqueMembers.filter(m => m.online && m.nick &&
+      !hiddenNicks.has(String(m.nick).toLowerCase()));
     const countEl = $('#online-count-text');
-    if (countEl) countEl.textContent = onlineNow.length + (onlineNow.length > 1 ? ' en ligne' : ' en ligne');
+    if (countEl) countEl.textContent = onlineNow.length === 1
+      ? '1 membre en ligne' : onlineNow.length + ' membres en ligne';
     const namesEl = $('#presence-names');
-    if (namesEl) namesEl.innerHTML = onlineNow.slice(0, 8).map(m =>
-      `<span class="presence-chip"><i class="presence-dot online"></i>${esc(m.nick)}</span>`).join('');
+    if (namesEl) {
+      const chips = onlineNow.slice(0, 8).map(m =>
+        `<span class="presence-chip"><i class="presence-dot online"></i>${esc(m.nick || 'Membre')}</span>`);
+      if (onlineNow.length > 8) chips.push(`<span class="presence-chip more">+${onlineNow.length - 8}</span>`);
+      namesEl.innerHTML = chips.join('') || '<span class="presence-chip">Aucun membre connecté</span>';
+    }
     if (!state.members.length) { setHTML(el, '<div class="empty">Aucun membre connecté pour le moment.</div>'); return; }
     const dev = !!(state.you && state.you.admin) || state.devRole === 'owner';
     const list = state.members.filter(m => state.showHidden || state.hidden.indexOf('member:' + m.nick) < 0);
@@ -2732,9 +2999,9 @@
   }
   function voiceErrorLabel(err) {
     const n = String((err && err.name) || '');
-    if (n === 'NotAllowedError' || n === 'PermissionDeniedError') return 'Micro refus? : autorisez le micro dans les r?glages Android.';
-    if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'Aucun micro d?tect? sur cet appareil.';
-    if (n === 'NotReadableError') return 'Micro occup? par une autre application.';
+    if (n === 'NotAllowedError' || n === 'PermissionDeniedError') return 'Micro refusé : autorisez le micro dans les réglages Android.';
+    if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'Aucun micro détecté sur cet appareil.';
+    if (n === 'NotReadableError') return 'Micro occupé par une autre application.';
     return 'Micro indisponible : ' + ((err && err.message) || 'erreur inconnue');
   }
   function voiceExtension(mime) {
@@ -2751,7 +3018,7 @@
     }
     const hint = $('#voice-hint');
     try {
-      if (!state.memberToken) return toast('Connectez-vous avant d?envoyer une note vocale.');
+      if (!state.memberToken) return toast('Connectez-vous avant d’envoyer une note vocale.');
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('Micro indisponible sur cet appareil.');
       if (!window.MediaRecorder) return toast('Enregistrement audio non pris en charge par ce navigateur.');
       const selected = voiceMimeType();
@@ -2772,7 +3039,7 @@
         stream.getTracks().forEach(t => t.stop());
         $('#voice-overlay').classList.add('hidden');
         if (hint) hint.classList.add('hidden');
-        if (!state.chunks.length) return toast('Aucun son captur?. R?essayez.');
+        if (!state.chunks.length) return toast('Aucun son capturé. Réessayez.');
         try {
           const blob = new Blob(state.chunks, { type: finalMime });
           let base64 = '';
@@ -2785,12 +3052,12 @@
             base64 = await readAsDataURL(blob);
           }
           const ok = await send({ type: 'voice', data: base64, mime: finalMime, name: 'voice' + ext });
-          if (ok) toast('Note vocale envoy?e !');
+          if (ok) toast('Note vocale envoyée !');
         } catch (e) { toast('Envoi de la note vocale impossible : ' + e.message); }
       };
       state.recorder.start(250);
       $('#voice-overlay').classList.remove('hidden');
-      if (hint) { hint.textContent = 'Enregistrement? appuyez sur Arr?ter et envoyer'; hint.classList.remove('hidden'); }
+      if (hint) { hint.textContent = 'Enregistrement : appuyez sur Arrêter et envoyer'; hint.classList.remove('hidden'); }
     } catch (e) {
       toast(voiceErrorLabel(e));
       $('#voice-overlay').classList.add('hidden');
@@ -2868,7 +3135,7 @@
               method: 'POST', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ nick })
             });
-            toast(label + (r.fighting ? ' ? combat en direct !' : ''));
+            toast(label + (r.fighting ? ' — combat en direct !' : ''));
             loadArenas();
           } catch (e) { toast(e.message); }
         }));
@@ -3194,7 +3461,7 @@
   /* Sons : clic doux à la navigation, musique calme activable (règle 55). */
   document.addEventListener('click', (e) => {
     const el = e.target && e.target.closest ? e.target.closest('button, a, .quick-card, .nav-item') : null;
-    if (el && window.CRSound) CRSound.click();
+    if (el && window.CRSound) CRSound.uiClick(el);
   });
   const soundBtn = $('#btn-sound');
   const soundPanel = $('#sound-panel');
@@ -3206,11 +3473,10 @@
     };
     const fill = () => {
       const v = Math.round(CRSound.getVolume() * 100);
-      const music = $('#sp-music'), clicks = $('#sp-clicks'), vol = $('#sp-volume'), amb = $('#sp-ambiance');
+      const music = $('#sp-music'), clicks = $('#sp-clicks'), vol = $('#sp-volume');
       if (music) music.checked = CRSound.isMusicOn();
       if (clicks) clicks.checked = CRSound.isSfxOn();
-      if (vol) vol.value = v;
-      if (amb) amb.value = CRSound.getAmbiance();
+      if (vol) { vol.value = v; vol.style.setProperty('--vol', v + '%'); }
       const label = $('#sp-vol-val');
       if (label) label.textContent = v + ' %';
     };
@@ -3228,13 +3494,9 @@
     const vol = $('#sp-volume');
     if (vol) vol.addEventListener('input', () => {
       CRSound.setVolume(vol.value / 100);
+      vol.style.setProperty('--vol', vol.value + '%');
       const label = $('#sp-vol-val');
       if (label) label.textContent = vol.value + ' %';
-    });
-    const amb = $('#sp-ambiance');
-    if (amb) amb.addEventListener('change', () => {
-      CRSound.setAmbiance(amb.value);
-      toast('🎵 Ambiance : ' + amb.options[amb.selectedIndex].textContent);
     });
     const langSel = $('#sp-language');
     if (langSel) {
@@ -3267,13 +3529,177 @@
     }).join(''));
   }
 
+  function isDevSurface() {
+    return !!(localStorage.getItem('cr_dev_token') || isOwner());
+  }
+  function syncFeedToggle() {
+    const btn = $('#btn-dev-feed-toggle');
+    if (btn) btn.setAttribute('aria-expanded', String(state.devFeedOpen));
+  }
+  function openDevFeed() {
+    if (!isDevSurface()) return;
+    state.devFeedOpen = true;
+    const feed = $('#dev-feed'), back = $('#dev-feed-backdrop');
+    if (feed) feed.classList.remove('hidden');
+    if (back) back.classList.remove('hidden');
+    syncFeedToggle();
+  }
+  let devFeedLatestData = null, devFeedPolling = false;
+  const FEED_DELETED_KEY = 'cr_feed_deleted';
+  const FEED_ARCHIVE_KEY = 'cr_feed_archive';
+  function feedList(key) {
+    try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function feedSave(key, list) {
+    try { localStorage.setItem(key, JSON.stringify(list.slice(-100))); } catch (e) {}
+  }
+  function feedId(data, text, index) {
+    const raw = String(data.tache || data.titre || '') + '#' + String(text) + '#' + index;
+    let h = 5381;
+    for (let i = 0; i < raw.length; i++) h = ((h << 5) + h + raw.charCodeAt(i)) | 0;
+    return 'df' + (h >>> 0).toString(36);
+  }
+  function feedVisibleSteps(data) {
+    const deleted = new Set(feedList(FEED_DELETED_KEY));
+    return (Array.isArray(data.steps) ? data.steps : [])
+      .map((text, i) => ({ id: feedId(data, text, i), text: String(text) }))
+      .filter(x => !deleted.has(x.id));
+  }
+  function feedPercent(text, running) {
+    const s = String(text);
+    const explicit = s.match(/(\d{1,3})\s*%/);
+    if (explicit) return Math.max(0, Math.min(100, Number(explicit[1])));
+    if (/termin[eé]|done|✓/i.test(s)) return 100;
+    if (/en cours|running|active/i.test(s)) return 50;
+    if (/en attente|pending|à faire/i.test(s)) return 0;
+    return running ? 50 : 100;
+  }
+  function feedArchiveItem(entry, task) {
+    const archived = feedList(FEED_ARCHIVE_KEY);
+    if (!archived.some(x => x.id === entry.id)) {
+      archived.push({ id: entry.id, task: String(task || ''), text: entry.text, at: new Date().toLocaleTimeString('fr-FR', { hour12: false }) });
+      feedSave(FEED_ARCHIVE_KEY, archived);
+    }
+    const deleted = feedList(FEED_DELETED_KEY);
+    if (!deleted.includes(entry.id)) { deleted.push(entry.id); feedSave(FEED_DELETED_KEY, deleted); }
+  }
+  function feedArchiveAll() {
+    if (!devFeedLatestData) return;
+    const items = feedVisibleSteps(devFeedLatestData);
+    const task = devFeedLatestData.tache || devFeedLatestData.titre || '';
+    items.forEach(x => feedArchiveItem(x, task));
+    renderDevFeed(devFeedLatestData);
+    toast(items.length ? `${items.length} entrée(s) archivée(s), aucune restée active.` : 'Aucune entrée active à archiver.');
+  }
+  function renderFeedArchive() {
+    const list = $('#dev-feed-archive-list'), empty = $('.df-archive-empty');
+    const items = feedList(FEED_ARCHIVE_KEY);
+    if (list) list.innerHTML = items.slice().reverse().map(x =>
+      `<li data-archive-id="${esc(x.id)}"><b>${esc(x.task || '')} · ${esc(x.at || '')}</b>${esc(x.text || '')}` +
+      `<span class="df-archive-actions"><button type="button" class="df-action" data-archive-action="keep" aria-label="Garder et remettre dans le flux">Garder</button>` +
+      `<button type="button" class="df-action" data-archive-action="delete" aria-label="Supprimer définitivement de l'archive">Supprimer</button></span></li>`).join('');
+    if (empty) empty.classList.toggle('hidden', items.length > 0);
+  }
+  function openFeedArchive() {
+    const box = $('#dev-feed-archive');
+    if (!box) return;
+    box.classList.remove('hidden');
+    const steps = $('#dev-feed-steps');
+    if (steps) steps.classList.add('hidden');
+    renderFeedArchive();
+  }
+  function closeFeedArchive() {
+    const box = $('#dev-feed-archive');
+    if (!box) return;
+    box.classList.add('hidden');
+    const steps = $('#dev-feed-steps');
+    if (steps) steps.classList.remove('hidden');
+  }
+  function closeDevFeed() {
+    state.devFeedOpen = false;
+    state.devFeedDismissed = true;
+    closeFeedArchive();
+    const feed = $('#dev-feed'), back = $('#dev-feed-backdrop');
+    if (feed) feed.classList.add('hidden');
+    if (back) back.classList.add('hidden');
+    syncFeedToggle();
+  }
+  function toggleDevFeed() {
+    if (!isDevSurface()) return;
+    if (state.devFeedOpen) closeDevFeed();
+    else { state.devFeedDismissed = false; openDevFeed(); pollDevFeed(); }
+  }
+  function renderDevFeed(data) {
+    if (!data) return;
+    devFeedLatestData = data;
+    const feed = $('#dev-feed');
+    const task = $('#dev-feed-task'), detail = $('#dev-feed-detail'), steps = $('#dev-feed-steps');
+    const status = $('#dev-feed-status'), time = $('#dev-feed-time'), bar = $('#dev-feed-bar');
+    const running = /en_cours|en cours/i.test(String(data.statut || ''));
+    if (feed) feed.classList.toggle('idle', !running);
+    if (status) {
+      status.textContent = running ? '● EN COURS' : '';
+      status.classList.toggle('done', !running);
+    }
+    if (time) time.textContent = running ? 'MAJ ' + new Date().toLocaleTimeString('fr-FR', { hour12: false }) : '';
+    if (task) task.textContent = running ? (data.tache || data.titre || '') : '';
+    if (detail) detail.textContent = running ? (data.detail || (Array.isArray(data.details) ? data.details[0] : '') || '') : '';
+    if (steps) {
+      const items = running ? feedVisibleSteps(data) : [];
+      const isDone = s => /termin[eé]|done|✓/i.test(String(s));
+      const doneCount = items.filter(x => isDone(x.text)).length;
+      let activePlaced = false;
+      setHTML(steps, running ? (items.map(x => {
+        const done = isDone(x.text);
+        const active = !done && !activePlaced && (running || doneCount === items.length - 1);
+        if (active) activePlaced = true;
+        const pct = feedPercent(x.text, running);
+        return `<li class="${done ? 'done' : active ? 'active' : ''}" data-feed-id="${x.id}">` +
+          `<span class="df-step-text">${esc(x.text)}</span>` +
+          `<span class="df-actions"><button type="button" class="df-action" data-feed-action="archive" aria-label="Archiver cette entrée">Archiver</button>` +
+          `<button type="button" class="df-action" data-feed-action="delete" aria-label="Supprimer cette entrée">Supprimer</button></span>` +
+          `<span class="df-step-bar"><span class="track"><i style="width:${pct}%"></i></span><b>${pct}%</b></span></li>`;
+      }).join('') || '<li class="df-empty">Aucune étape active dans le flux.</li>') : '<li class="df-empty">Aucune tâche en cours.</li>');
+      if (bar) bar.style.width = (running && items.length ? Math.round(doneCount / items.length * 100) : 0) + '%';
+    }
+    renderFeedArchive();
+    const key = String(data.tache || data.titre || '') + '|' + String(data.detail || '') + '|' + String(data.statut || '');
+    if (key !== state.devFeedSeenTask) {
+      state.devFeedSeenTask = key;
+      state.devFeedDismissed = false;
+    }
+    if (running && isDevSurface() && !state.devFeedDismissed) openDevFeed();
+  }
+  async function pollDevFeed() {
+    if (!isDevSurface()) { closeDevFeed(); return; }
+    if (devFeedPolling) return;
+    devFeedPolling = true;
+    try {
+      const res = await fetch('travail_live.json', { cache: 'no-store' });
+      if (!res.ok) return;
+      renderDevFeed(await res.json());
+    } catch (e) { /* le prochain cycle réessaiera */ }
+    finally { devFeedPolling = false; }
+  }
+  function startDevFeed() {
+    if (state.devFeedPoll) return;
+    pollDevFeed();
+    state.devFeedPoll = setInterval(pollDevFeed, 1500);
+    window.addEventListener('cr-feed-update', () => pollDevFeed());
+    window.addEventListener('focus', () => pollDevFeed());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pollDevFeed(); });
+  }
   function updateDevButton() {
     const btn = $('#btn-dev');
     if (!btn) return;
     const on = !!localStorage.getItem('cr_dev_token');
     btn.classList.toggle('hidden', !on);
     btn.textContent = on ? '🛠️ Mode développeur' : '🔒 Mode développeur';
+    const feedToggle = $('#btn-dev-feed-toggle');
+    if (feedToggle) feedToggle.classList.toggle('hidden', !on);
     document.body.classList.toggle('dev-visible', on);
+    if (!on) closeDevFeed();
   }
   function setDevSession(res) {
     localStorage.setItem('cr_dev_token', res.token);
@@ -3321,16 +3747,22 @@
   if (localStorage.getItem('cr_dev_large') === '1') {
     document.body.classList.add('dev-large');
     const lg = $('#dev-large-text'); if (lg) lg.checked = true;
+    paintToggle('#dev-large-text', !!(lg && lg.checked));
   }
   const newTab = $('#dev-new-tab');
   if (newTab) {
     newTab.checked = localStorage.getItem('cr_dev_newtab') !== '0';
-    newTab.addEventListener('change', e => localStorage.setItem('cr_dev_newtab', e.target.checked ? '1' : '0'));
+    paintToggle('#dev-new-tab', newTab.checked);
+    newTab.addEventListener('change', e => {
+      localStorage.setItem('cr_dev_newtab', e.target.checked ? '1' : '0');
+      paintToggle('#dev-new-tab', e.target.checked);
+    });
   }
   const large = $('#dev-large-text');
   if (large) large.addEventListener('change', e => {
     document.body.classList.toggle('dev-large', e.target.checked);
     localStorage.setItem('cr_dev_large', e.target.checked ? '1' : '0');
+    paintToggle('#dev-large-text', e.target.checked);
   });
   if (!isTouch) document.addEventListener('keydown', e => {
     if (e.ctrlKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) {
@@ -3403,11 +3835,13 @@
   }
   if (localStorage.getItem('cr_dev_auto_maint') === '1') {
     $('#dev-auto-maint').checked = true;
+    paintToggle('#dev-auto-maint', true);
     onDevActivity();
   }
   $('#dev-idle-delay').addEventListener('change', () => { if ($('#dev-auto-maint').checked) armDevIdle(); });
   $('#dev-auto-maint').addEventListener('change', e => {
     localStorage.setItem('cr_dev_auto_maint', e.target.checked ? '1' : '0');
+    paintToggle('#dev-auto-maint', e.target.checked);
     if (e.target.checked) { onDevActivity(); toast('Maintenance automatique activée.'); }
     else { clearTimeout(devIdleTimer); setAutoMaintenance(false); toast('Maintenance automatique désactivée.'); }
   });
@@ -3440,7 +3874,88 @@
     devSessionInfo();
     toast('Mode développeur verrouillé.');
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#dev-panel').classList.add('hidden'); });
+  const feedBtn = $('#btn-dev-feed');
+  if (feedBtn) feedBtn.addEventListener('click', toggleDevFeed);
+  const headerFeedToggle = $('#btn-dev-feed-toggle');
+  if (headerFeedToggle) headerFeedToggle.addEventListener('click', toggleDevFeed);
+  const feedClose = $('#dev-feed-close');
+  if (feedClose) feedClose.addEventListener('click', closeDevFeed);
+  const feedBackdrop = $('#dev-feed-backdrop');
+  if (feedBackdrop) feedBackdrop.addEventListener('click', closeDevFeed);
+  const archiveAll = $('#dev-feed-archive-all');
+  if (archiveAll) archiveAll.addEventListener('click', () => { if (isDevSurface()) feedArchiveAll(); });
+  const archiveOpen = $('#dev-feed-archive-open');
+  if (archiveOpen) archiveOpen.addEventListener('click', openFeedArchive);
+  const archiveClose = $('#dev-feed-archive-close');
+  if (archiveClose) archiveClose.addEventListener('click', closeFeedArchive);
+  const archiveList = $('#dev-feed-archive-list');
+  if (archiveList) archiveList.addEventListener('click', e => {
+    if (!isDevSurface()) return;
+    const btn = e.target.closest('[data-archive-action]');
+    const li = btn && btn.closest('li[data-archive-id]');
+    if (!btn || !li) return;
+    const id = li.getAttribute('data-archive-id');
+    const archived = feedList(FEED_ARCHIVE_KEY);
+    if (!archived.some(x => x.id === id)) return;
+    if (btn.getAttribute('data-archive-action') === 'delete') {
+      if (btn.dataset.confirm !== '1') {
+        btn.dataset.confirm = '1';
+        btn.textContent = 'Confirmer ?';
+        btn.classList.add('confirm');
+        return;
+      }
+      feedSave(FEED_ARCHIVE_KEY, archived.filter(x => x.id !== id));
+      toast('Entrée supprimée définitivement de l’archive.');
+    } else {
+      feedSave(FEED_ARCHIVE_KEY, archived.filter(x => x.id !== id));
+      feedSave(FEED_DELETED_KEY, feedList(FEED_DELETED_KEY).filter(x => x !== id));
+      toast('Entrée gardée et remise dans le flux actif.');
+    }
+    renderFeedArchive();
+    if (devFeedLatestData) renderDevFeed(devFeedLatestData);
+  });
+  const stepsBox = $('#dev-feed-steps');
+  if (stepsBox) stepsBox.addEventListener('click', e => {
+    if (!isDevSurface() || !devFeedLatestData) return;
+    const btn = e.target.closest('[data-feed-action]');
+    const li = btn && btn.closest('li[data-feed-id]');
+    if (!btn || !li) return;
+    const id = li.getAttribute('data-feed-id');
+    const entry = feedVisibleSteps(devFeedLatestData).find(x => x.id === id);
+    if (!entry) return;
+    if (btn.getAttribute('data-feed-action') === 'delete') {
+      if (btn.dataset.confirm !== '1') {
+        btn.dataset.confirm = '1';
+        btn.textContent = 'Confirmer ?';
+        btn.classList.add('confirm');
+        return;
+      }
+      const deleted = feedList(FEED_DELETED_KEY);
+      if (!deleted.includes(id)) deleted.push(id);
+      feedSave(FEED_DELETED_KEY, deleted);
+      toast('Entrée supprimée du flux local.');
+    } else {
+      const archived = feedList(FEED_ARCHIVE_KEY);
+      archived.push({ id, task: devFeedLatestData.tache || devFeedLatestData.titre || '', text: entry.text, at: new Date().toLocaleTimeString('fr-FR', { hour12: false }) });
+      feedSave(FEED_ARCHIVE_KEY, archived);
+      const deleted = feedList(FEED_DELETED_KEY);
+      if (!deleted.includes(id)) deleted.push(id);
+      feedSave(FEED_DELETED_KEY, deleted);
+      toast('Entrée archivée dans l’historique local.');
+    }
+    renderDevFeed(devFeedLatestData);
+  });
+  // Une seule touche Échap ferme proprement toutes les surfaces ouvrables.
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!$('#swap-modal').classList.contains('hidden')) closeSwap();
+    if (!$('#update-panel').classList.contains('hidden')) closeUpdatePanel();
+    const archiveBox = $('#dev-feed-archive');
+    if (archiveBox && !archiveBox.classList.contains('hidden')) closeFeedArchive();
+    else if (state.devFeedOpen) closeDevFeed();
+    ['#dev-panel', '#sound-panel', '#chat-admin-menu', '#bot-panel', '#update-notice', '#update-overlay']
+      .forEach(sel => { const el = $(sel); if (el && !el.classList.contains('hidden')) el.classList.add('hidden'); });
+  });
   $('#dev-console').addEventListener('click', () => {
     const url = location.origin + '/admin/';
     if (localStorage.getItem('cr_dev_newtab') !== '0') window.open(url, '_blank');
@@ -3497,26 +4012,29 @@
   });
   $('#dev-maint').addEventListener('click', async () => {
     try {
-      await api('/api/maintenance', {
+      const active = !!(state.maintPayload && state.maintPayload.maintenance);
+      const d = await api('/api/maintenance', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          admin: state.nickname || 'Youssef', maintenance: !state.maintenance, full: false,
+          admin: state.nickname || 'Youssef', maintenance: !active, full: false,
           message: 'THE GOLDEN BEAST est en maintenance'
         })
       });
-      toast('Maintenance basculée.'); location.reload();
+      if (d) applyMaintenance(d);
+      toast(active ? 'Maintenance désactivée.' : 'Maintenance activée.');
     } catch (e) { toast(e.message); }
   });
   $('#dev-full').addEventListener('click', async () => {
     try {
-      await api('/api/maintenance', {
+      const d = await api('/api/maintenance', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           admin: state.nickname || 'Youssef', maintenance: true, full: true,
           message: 'THE GOLDEN BEAST est en maintenance'
         })
       });
-      toast('Verrouillage total activé.'); location.reload();
+      if (d) applyMaintenance(d);
+      toast('Verrouillage total activé.');
     } catch (e) { toast(e.message); }
   });
 
@@ -3535,8 +4053,8 @@
         })
       });
       cmdResult(label);
+      if (d) applyMaintenance(d);
       toast(label + (d && d.eta_seconds ? ' · ETA ' + d.eta_seconds + ' s' : ''));
-      location.reload();
     } catch (e) { cmdResult(e.message); toast(e.message); }
   }
   const cmdAlert = $('#cmd-update-alert');
@@ -3567,31 +4085,32 @@
   });
   const cmdVersionCheck = $('#cmd-version-check');
   if (cmdVersionCheck) cmdVersionCheck.addEventListener('click', async () => {
-    try {
-      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
-      const d = await res.json();
-      if (d.version !== state.config.version || (d.noticeId && d.noticeId !== localStorage.getItem('cr_seen_notice'))) {
-        showUpdateNotice(d, true); showUpdateCta(); cmdResult('Nouvelle version détectée : v' + d.version);
-      } else {
-        cmdResult('Tout est à jour — v' + d.version); toast('Tout est à jour — v' + d.version);
-      }
-    } catch (e) { cmdResult(e.message); toast(e.message); }
+    const result = await checkVersion('manual', { autoRefresh: false });
+    if (!result) { cmdResult('Serveur indisponible'); toast('Serveur indisponible'); return; }
+    const v = 'v' + String(result.manifest.version || '');
+    if (result.changed) cmdResult('Nouvelle version détectée : ' + v);
+    else { cmdResult('Tout est à jour — ' + v); toast('Tout est à jour — ' + v); }
   });
   const cmdAlertReset = $('#cmd-alert-reset');
   if (cmdAlertReset) cmdAlertReset.addEventListener('click', async () => {
     localStorage.removeItem('cr_seen_version');
     localStorage.removeItem('cr_seen_notice');
-    try {
-      const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
-      const d = await res.json();
-      showUpdateNotice(d, true);
-      cmdResult('Avertissement réinitialisé — v' + d.version);
-      toast('Avertissement réinitialisé.');
-    } catch (e) { cmdResult(e.message); toast(e.message); }
+    const result = await checkVersion('reset', {
+      force: true, autoRefresh: false, showCta: false
+    });
+    if (!result) { cmdResult('Serveur indisponible'); toast('Serveur indisponible'); return; }
+    cmdResult('Avertissement réinitialisé — v' + String(result.manifest.version || ''));
+    toast('Avertissement réinitialisé.');
   });
 
   $('#btn-chat-admin').addEventListener('click', () => {
     $('#chat-admin-menu').classList.toggle('hidden');
+  });
+  document.addEventListener('click', e => {
+    const menu = $('#chat-admin-menu'), wrap = $('#chat-admin');
+    if (menu && wrap && !menu.classList.contains('hidden') && !wrap.contains(e.target)) {
+      menu.classList.add('hidden');
+    }
   });
   $('#chat-admin-menu').addEventListener('click', async e => {
     const b = e.target.closest('button[data-a]');
@@ -3614,7 +4133,10 @@
           body: JSON.stringify({ admin: state.nickname })
         });
       } else if (action === 'archive') {
-        await post('/api/admin/messages/' + id + '/archive', {});
+        await api('/api/admin/messages/' + id + '/archive', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ admin: state.nickname })
+        });
       } else {
         await api('/api/online/pin', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -3800,6 +4322,17 @@
       $('#bot-content').scrollTop = $('#bot-content').scrollHeight;
     } catch (e) { toast(e.message); }
   });
+
+  /* Confort de défilement : masquer musique et cadre 8 cartes à la descente,
+     sans toucher à leur géométrie (seule l'opacité change). */
+  let lastScrollY = window.scrollY || 0;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY || 0;
+    const down = y > lastScrollY + 4;
+    document.body.classList.toggle('scrolled-down', down && y > 24);
+    lastScrollY = y;
+  }, { passive: true });
+  window.addEventListener('touchstart', () => document.body.classList.remove('scrolled-down'), { passive: true });
 
   window.App = { retry, go };
   document.addEventListener('DOMContentLoaded', boot);
