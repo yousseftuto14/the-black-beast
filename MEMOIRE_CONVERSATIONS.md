@@ -1010,3 +1010,16 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications
 - node --check, py_compile et 63 tests verts avant deploiement.
 - Memoire append-only, parametres et autres onglets intacts.
+
+---
+
+## 2026-11-27 — Briques structurelles APK (v2.2.14)
+
+### Actions
+- Brique 1 : MainActivity ouvre l'interface embarquee file:///android_asset/index.html (design dark-gold et icones locale immediats), les donnees restent synchronisees avec l'API distante. Cache local cr_cached_state (membres + messages) utilise si le reseau est indisponible, avec message clair.
+- Brique 2 : comparaison version serveur / BuildConfig.VERSION_NAME, detection automatique de version superieure, telechargement natif DownloadManager avec nom de fichier distinct TheGoldenBeast-vX.Y.Z-bN.apk, progression octets/total, installation via FileProvider sans navigateur (meme paquet et signature). Liens navigateur retires du panneau de mise a jour.
+- Version **2.2.14 (build 99, versionCode 90)** ; regle 111 ajoutee.
+
+### Verifications
+- node --check et 63 tests verts avant compilation APK.
+- Memoire append-only, parametres et autres sections intacts.

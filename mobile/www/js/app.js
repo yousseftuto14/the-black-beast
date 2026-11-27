@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.13', maintenance: false,
+      version: '2.2.14', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -149,6 +149,12 @@
         localStorage.setItem('cr_seen_version', live0);
         localStorage.setItem('cr_seen_notice', notice0);
         showUpdateNotice(manifest, changed);
+        const nativeCfg = native('getConfig');
+        if (nativeCfg && nativeCfg.version && isGreaterVersion(manifest.version, nativeCfg.version)) {
+          showUpdateCta();
+          const panel = $('#update-panel');
+          if (panel) panel.classList.remove('hidden');
+        }
         if (changed) { showUpdateCta(); startUpdateRefresh(); }
       }
     } catch (e) { /* on garde l'URL connue */ }
@@ -471,31 +477,53 @@
     const panel = $('#update-panel');
     if (panel) panel.classList.remove('hidden');
   });
-  function startNativeUpdate() {
-    const r = native('downloadUpdate', { url: location.origin + '/download/app.apk' });
-    if (!r || r.error) { toast('Téléchargement indisponible.'); return false; }
-    toast('Téléchargement en cours…');
-    let tries = 0;
-    const timer = setInterval(() => {
-      tries++;
-      const s = native('downloadStatus', {}) || {};
-      if (s.status === 2) {
-        clearInterval(timer);
-        const ins = native('installUpdate', {});
-        toast(ins && ins.error ? ins.error : 'Installation lancée.');
-      } else if (s.status === -1 || tries > 120) {
-        clearInterval(timer);
-        toast('Échec du téléchargement.');
-      }
-    }, 1000);
-    return true;
+  async function startNativeUpdate() {
+    if (!window.AndroidBridge) {
+      toast('La mise à jour s’effectue depuis l’application installée.');
+      return false;
+    }
+    try {
+      const base = serverBase().replace(/\/$/, '');
+      const res = await fetch(base + '/api/version', { cache: 'no-store' });
+      const info = await res.json();
+      const fileName = 'TheGoldenBeast-v' + info.version + '-b' + info.build + '.apk';
+      const r = native('downloadUpdate', { url: base + '/download/app.apk', fileName });
+      if (!r || r.error) { toast('Téléchargement indisponible.'); return false; }
+      toast('Téléchargement en cours : ' + fileName);
+      const bar = $('#up-bar'), label = $('#up-count');
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        const s = native('downloadStatus', {}) || {};
+        if (s.total > 0) {
+          const pct = Math.max(0, Math.min(100, Math.round(((s.done || 0) / s.total) * 100)));
+          if (bar) bar.style.width = pct + '%';
+          if (label) label.textContent = pct + '%';
+        }
+        if (s.status === 2) {
+          clearInterval(timer);
+          if (bar) bar.style.width = '100%';
+          if (label) label.textContent = '100%';
+          const ins = native('installUpdate', {});
+          toast(ins && ins.error ? ins.error : 'Installation lancée dans l’application.');
+        } else if (s.status === -1 || tries > 180) {
+          clearInterval(timer);
+          toast('Échec du téléchargement. Réessayez.');
+        }
+      }, 1000);
+      return true;
+    } catch (e) {
+      toast('Mise à jour impossible : ' + e.message);
+      return false;
+    }
   }
   const upDownload = $('#up-download');
   if (upDownload) upDownload.addEventListener('click', () => { startNativeUpdate(); });
 
   const upNow = $('#up-now');
-  if (upNow) upNow.addEventListener('click', () => {
-    if (!startNativeUpdate()) { showUpdateCta(); startUpdateRefresh(); }
+  if (upNow) upNow.addEventListener('click', async () => {
+    const ok = await startNativeUpdate();
+    if (!ok) { showUpdateCta(); startUpdateRefresh(); }
   });
   const upCopy = $('#up-copy');
   if (upCopy) upCopy.addEventListener('click', async () => {
@@ -2375,8 +2403,27 @@
       const fileBtn = $('#btn-file'), voiceBtn = $('#btn-voice');
       if (fileBtn) fileBtn.classList.toggle('hidden', !(isOwner || perms.file));
       if (voiceBtn) voiceBtn.classList.toggle('hidden', !(isOwner || perms.voice));
+      try {
+        localStorage.setItem('cr_cached_state', JSON.stringify({
+          members: state.members, messages: state.messages.slice(-60), at: Date.now()
+        }));
+      } catch (err) {}
+      state.offlineNotified = false;
       $('#net-dot').className = 'dot online';
     } catch (e) {
+      try {
+        const cached = JSON.parse(localStorage.getItem('cr_cached_state') || 'null');
+        if (cached && cached.members) {
+          state.members = cached.members;
+          state.messages = cached.messages || [];
+          renderChat();
+          renderMembers();
+          if (!state.offlineNotified) {
+            toast('Hors ligne — dernières données enregistrées affichées.');
+            state.offlineNotified = true;
+          }
+        }
+      } catch (err) {}
       $('#net-dot').className = 'dot offline';
     }
   }
@@ -2526,6 +2573,17 @@
       badge.textContent = '👁 Éléments masqués (' + state.hidden.length + ')';
     }
   }
+  function isGreaterVersion(a, b) {
+    const pa = String(a || '').split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b || '').split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const x = pa[i] || 0, y = pb[i] || 0;
+      if (x > y) return true;
+      if (x < y) return false;
+    }
+    return false;
+  }
+
   function fmtVoiceTime(seconds) {
     if (!isFinite(seconds) || seconds < 0) return '0:00';
     const s = Math.floor(seconds);

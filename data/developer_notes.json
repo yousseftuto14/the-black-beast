@@ -1,8 +1,7 @@
 {
-  "title": "Identite et presence temps reel fiables",
+  "title": "Interface embarquee et cache local dans l APK",
   "notes": [
-    "Identite et presence temps reel fiables",
-    "APK distinct a chaque mise a jour",
-    "Connexion par mot de passe simplifiee"
+    "Interface embarquee et cache local dans l APK",
+    "Mise a jour installee depuis l application sans navigateur"
   ]
 }

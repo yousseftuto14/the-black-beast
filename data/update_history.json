@@ -820,5 +820,13 @@
       "APK distinct a chaque mise a jour",
       "Connexion par mot de passe simplifiee"
     ]
+  },
+  {
+    "version": "2.2.14",
+    "date": "2026-11-27",
+    "notes": [
+      "Interface embarquee et cache local dans l APK",
+      "Mise a jour installee depuis l application sans navigateur"
+    ]
   }
 ]

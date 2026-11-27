@@ -147,7 +147,9 @@ public class MainActivity extends Activity {
         // Aucune permission n'est demandee au demarrage : le micro est demande
         // uniquement quand l'utilisateur envoie une note vocale (onPermissionRequest).
         // Départ hors ligne : les assets embarqués suffisent à afficher l'interface.
-        web.loadUrl(networkAvailable() ? REMOTE_URL : "file:///android_asset/index.html");
+        // L'interface, les styles, les scripts et les icônes sont embarqués : ouverture instantanée.
+        // Les données (membres, chat, tournois, maintenance) se synchronisent ensuite avec le serveur distant.
+        web.loadUrl("file:///android_asset/index.html");
     }
 
     private void createNotificationChannel() {
@@ -232,16 +234,19 @@ public class MainActivity extends Activity {
         private String downloadUpdate(JSONObject p) {
             try {
                 String url = p.optString("url", "https://the-black-beast.onrender.com/download/app.apk");
+                String fileName = p.optString("fileName", "TheGoldenBeast-update.apk");
+                fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+                if (!fileName.toLowerCase().endsWith(".apk")) fileName = fileName + ".apk";
                 DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
                 req.setTitle("The Golden Beast — mise à jour");
-                req.setDescription("Nouvelle version prête à installer");
+                req.setDescription("Nouvelle version " + fileName + " prête à installer");
                 req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "the-golden-beast-update.apk");
+                req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, fileName);
                 DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
                 if (dm == null) return "{\"error\":\"Gestionnaire de téléchargement indisponible\"}";
                 long id = dm.enqueue(req);
-                prefs.edit().putLong("updateDownloadId", id).apply();
-                return "{\"ok\":true,\"id\":" + id + "}";
+                prefs.edit().putLong("updateDownloadId", id).putString("updateDownloadName", fileName).apply();
+                return "{\"ok\":true,\"id\":" + id + ",\"fileName\":\"" + escape(fileName) + "\"}";
             } catch (Exception e) {
                 return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
             }
@@ -259,10 +264,15 @@ public class MainActivity extends Activity {
                 if (c == null || !c.moveToFirst()) return "{\"status\":0}";
                 int colStatus = c.getColumnIndex(DownloadManager.COLUMN_STATUS);
                 int status = c.getInt(colStatus);
+                long done = 0, total = 0;
+                int colDone = c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
+                int colTotal = c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+                if (colDone >= 0) done = c.getLong(colDone);
+                if (colTotal >= 0) total = c.getLong(colTotal);
                 c.close();
-                if (status == DownloadManager.STATUS_SUCCESSFUL) return "{\"status\":2}";
+                if (status == DownloadManager.STATUS_SUCCESSFUL) return "{\"status\":2,\"done\":" + done + ",\"total\":" + total + "}";
                 if (status == DownloadManager.STATUS_FAILED) return "{\"status\":-1}";
-                return "{\"status\":1}";
+                return "{\"status\":1,\"done\":" + done + ",\"total\":" + total + "}";
             } catch (Exception e) {
                 return "{\"status\":0,\"error\":\"" + escape(e.getMessage()) + "\"}";
             }
@@ -271,8 +281,9 @@ public class MainActivity extends Activity {
         /** Lance l'installation de l'APK téléchargé depuis l'application, sans navigateur. */
         private String installUpdate() {
             try {
+                String fileName = prefs.getString("updateDownloadName", "TheGoldenBeast-update.apk");
                 java.io.File file = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                        android.os.Environment.DIRECTORY_DOWNLOADS), "the-golden-beast-update.apk");
+                        android.os.Environment.DIRECTORY_DOWNLOADS), fileName);
                 if (!file.exists()) return "{\"error\":\"APK introuvable\"}";
                 Uri uri = androidx.core.content.FileProvider.getUriForFile(
                         MainActivity.this, getPackageName() + ".fileprovider", file);

@@ -1,13 +1,12 @@
 {
-  "version": "2.2.13",
-  "build": 98,
+  "version": "2.2.14",
+  "build": 99,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Identite et presence temps reel fiables",
-    "APK distinct a chaque mise a jour",
-    "Connexion par mot de passe simplifiee"
+    "Interface embarquee et cache local dans l APK",
+    "Mise a jour installee depuis l application sans navigateur"
   ]
 }
