@@ -86,7 +86,7 @@ $meta = @{
     size = (Get-Item $final).Length
     builtAt = (Get-Date).ToString('s')
 }
-$meta | ConvertTo-Json | Set-Content $metaPath -Encoding UTF8
+[System.IO.File]::WriteAllText($metaPath, ($meta | ConvertTo-Json), (New-Object System.Text.UTF8Encoding $false))
 Step 'TERMINE'
 Write-Host "APK : $final"
 Write-Host "Taille : $($meta.size) octets"
