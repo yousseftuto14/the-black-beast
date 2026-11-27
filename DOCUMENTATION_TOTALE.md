@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.2.15 (build 100).**
+> **Version courante : 2.2.16 (build 101).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 > 
 > ⚠️ Divergence préalable corrigée : l'état réel du projet (code, version.json, Render, build.gradle) est en 2.1.6/build 84. L'annonce précédente de 2.1.12/build 94 ne correspondait pas à des modifications code effectives — cette divergence a été consignée dans le cahier des charges (CAHIER_DES_CHARGES.md) et corrigée ici pour refléter l'état réel.

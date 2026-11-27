@@ -1,15 +1,13 @@
 {
-  "version": "2.2.15",
-  "build": 100,
+  "version": "2.2.16",
+  "build": 101,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Decks plus conformes au jeu : 8 cartes, Evolutions et Heros mieux repartis.",
-    "Nouveaux decks Meta pour toutes les cartes et selon votre niveau de roi.",
-    "Conseils de strategie en francais et lien direct pour ouvrir chaque deck dans Clash Royale.",
-    "Suivi en direct plus clair : les taches terminees ne restent plus affichees.",
-    "Affichage plus agrable : barre superieure retravaillee et panneaux masques au defilement."
+    "Suivi de synchronisation fiable sur le site public.",
+    "Etat Tout est synchronise affiche correctement sur tous les appareils.",
+    "Mises a jour et nouveautes annoncees sans delai."
   ]
 }

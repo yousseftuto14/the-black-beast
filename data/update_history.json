@@ -839,5 +839,14 @@
       "Suivi en direct plus clair : les taches terminees ne restent plus affichees.",
       "Affichage plus agrable : barre superieure retravaillee et panneaux masques au defilement."
     ]
+  },
+  {
+    "version": "2.2.16",
+    "date": "2026-11-27",
+    "notes": [
+      "Suivi de synchronisation fiable sur le site public.",
+      "Etat Tout est synchronise affiche correctement sur tous les appareils.",
+      "Mises a jour et nouveautes annoncees sans delai."
+    ]
   }
 ]

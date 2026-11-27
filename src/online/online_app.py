@@ -820,7 +820,7 @@ def _version_manifest() -> dict[str, Any]:
     try:
         return json.loads(VERSION_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"version": "2.2.15", "build": 0}
+        return {"version": "2.2.16", "build": 0}
 
 
 def _require_admin(conn: sqlite3.Connection, admin: str) -> str | None:
@@ -1226,13 +1226,24 @@ def create_online_app() -> Any:
         except Exception:
             pass
         remote: dict[str, Any] = {}
-        try:
-            with urllib.request.urlopen(
-                "https://the-black-beast.onrender.com/api/version", timeout=6
-            ) as response:
-                remote = json.loads(response.read().decode("utf-8"))
-        except Exception:
-            pass
+        public_base = _public_server_base().strip().lower()
+        request_base = request.host_url.rstrip("/").lower()
+        on_public_host = bool(public_base and request_base == public_base) or (
+            "onrender.com" in request_base
+        )
+        if on_public_host:
+            # Sur l'hébergement public, un auto-appel HTTP peut être bloqué par
+            # le réseau Render : le manifeste local IS la version publique.
+            remote = dict(local)
+            remote["noticeId"] = _notice_id()
+        else:
+            try:
+                with urllib.request.urlopen(
+                    public_base + "/api/version", timeout=6
+                ) as response:
+                    remote = json.loads(response.read().decode("utf-8"))
+            except Exception:
+                pass
         local_v = str(local.get("version", ""))
         remote_v = str(remote.get("version", ""))
         return jsonify({

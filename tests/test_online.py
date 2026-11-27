@@ -64,6 +64,28 @@ def test_health_and_version(tmp_path, monkeypatch):
     assert "no-store" in version_response.headers["Cache-Control"]
 
 
+def test_live_status_synced_on_public_host(tmp_path, monkeypatch):
+    """Le suivi ne doit pas dépendre d'un auto-appel bloqué sur l'hébergement public."""
+    import src.online.online_app as mod
+
+    c = client(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        mod, "_public_server_base", lambda: "https://the-black-beast.onrender.com"
+    )
+
+    def blocked(*args, **kwargs):
+        raise OSError("auto-appel réseau indisponible")
+
+    monkeypatch.setattr(mod.urllib.request, "urlopen", blocked)
+    data = c.get(
+        "/api/live/status", base_url="https://the-black-beast.onrender.com"
+    ).get_json()
+    assert data["localVersion"]
+    assert data["remoteVersion"] == data["localVersion"]
+    assert data["remoteNoticeId"] == data["localNoticeId"]
+    assert data["synced"] is True
+
+
 def test_presence_and_text_message(tmp_path, monkeypatch):
     c = client(tmp_path, monkeypatch)
     state = online_state(c, "Youssef").get_json()
