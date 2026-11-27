@@ -226,6 +226,22 @@ def _save_json_list(path: Path, data: list[dict[str, Any]]) -> None:
     path.write_text(json.dumps(data[-500:], ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _merge_json(path: Path, updates: dict[str, Any]) -> dict[str, Any]:
+    """Fusion atomique : seules les clés fournies changent, les anciennes sont conservées."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    data.update(updates)
+    DATA_DIR.mkdir(exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(path)
+    return data
+
+
 def _auth_token_hash(raw: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -1046,7 +1062,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.2.3", "maintenance": False}
+            manifest = {"version": "2.2.4", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1125,7 +1141,7 @@ def create_online_app() -> Any:
         if error and not _token_admin(request):
             return jsonify({"error": error}), 403
         old = _maintenance()
-        enabled = bool(payload.get("maintenance", False))
+        enabled = bool(payload.get("maintenance", old.get("maintenance", False)))
         started = float(old.get("started_at") or 0) if enabled else 0
         if enabled and not started:
             started = time.time()
@@ -1138,17 +1154,19 @@ def create_online_app() -> Any:
             estimate = sum(float(t.get("minutes", 0)) for t in tasks)
         if "estimate" in payload:
             estimate = float(payload.get("estimate") or 0)
-        state = {
+        updates = {
             "maintenance": enabled,
-            "full": bool(payload.get("full", False)),
-            "message": str(payload.get("message", "")),
+            "full": bool(payload["full"]) if "full" in payload else bool(old.get("full", False)),
+            "message": str(payload["message"])[:200] if "message" in payload and str(payload["message"]).strip()
+                       else str(old.get("message") or "THE GOLDEN BEAST est en maintenance"),
             "started_at": started,
             "estimate_minutes": round(estimate, 1),
             "tasks": tasks[-20:],
             "updated_at": time.time(),
         }
-        DATA_DIR.mkdir(exist_ok=True)
-        MAINTENANCE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        if not enabled:
+            updates["full"] = False
+        state = _merge_json(MAINTENANCE_PATH, updates)
         state["eta_seconds"] = max(0, int(started + estimate * 60 - time.time())) if enabled and started else 0
         return jsonify(state)
 
@@ -1391,8 +1409,15 @@ def create_online_app() -> Any:
         payload = request.get_json(silent=True) or {}
         nick = str(payload.get("nick", "")).strip()[:40]
         password = str(payload.get("password", ""))
+        generated = False
+        if not nick:
+            nick = "Membre-" + secrets.token_hex(2).upper()
+            generated = True
         if len(nick) < 2:
             return jsonify({"error": "Pseudo trop court (2 caractères minimum)."}), 400
+        if not password:
+            password = secrets.token_urlsafe(9)
+            generated = True
         if len(password) < 6:
             return jsonify({"error": "Mot de passe trop court (6 caractères minimum)."}), 400
         conn = _db()
@@ -1434,6 +1459,8 @@ def create_online_app() -> Any:
         conn.commit()
         conn.close()
         result = {"ok": True, "nick": nick, "token": token, "level": _role_level(nick)}
+        if generated:
+            result["generatedPassword"] = password
         if email:
             raw_verify, _ = _auth_link_and_mail(nick, email, "verify")
             if _token_admin(request):
@@ -1895,6 +1922,11 @@ def create_online_app() -> Any:
         if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
             conn.close()
             return jsonify({"error": "Ce pseudo est banni du serveur."}), 403
+        if not conn.execute(
+            "SELECT 1 FROM member_accounts WHERE lower(nick)=lower(?)", (nick,)
+        ).fetchone() and not _is_admin(nick):
+            conn.close()
+            return jsonify({"error": "Créez un compte avant de vous connecter."}), 403
         now = time.time()
         row = conn.execute("SELECT first_seen FROM presence WHERE nick=?", (nick,)).fetchone()
         first = (row["first_seen"] if row and row["first_seen"] else now)
@@ -1952,6 +1984,12 @@ def create_online_app() -> Any:
             if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
                 conn.close()
                 return jsonify({"error": "Ce pseudo est banni du serveur."}), 403
+            account = conn.execute(
+                "SELECT 1 FROM member_accounts WHERE lower(nick)=lower(?)", (nick,)
+            ).fetchone()
+            if not account and not _is_admin(nick):
+                conn.close()
+                return jsonify({"error": "Créez un compte avant de vous connecter."}), 403
             previous = conn.execute(
                 "SELECT last_seen,first_seen FROM presence WHERE nick=?", (nick,)
             ).fetchone()
@@ -2755,12 +2793,11 @@ def create_online_app() -> Any:
         error = _check_admin(str(payload.get("admin", "")))
         if error:
             return jsonify({"error": error}), 403
-        settings = _admin_settings()
+        updates = {}
         for key in DEFAULT_ADMIN_SETTINGS:
             if key in payload:
-                settings[key] = str(payload[key])[:200]
-        DATA_DIR.mkdir(exist_ok=True)
-        ADMIN_SETTINGS_PATH.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+                updates[key] = str(payload[key])[:200]
+        settings = _merge_json(ADMIN_SETTINGS_PATH, updates)
         return jsonify({"ok": True, **settings})
 
     @app.get("/api/admin/overview")
@@ -2784,7 +2821,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.2.3",
+            "version": "2.2.4",
         })
 
     @app.get("/api/admin/members")

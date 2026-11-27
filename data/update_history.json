@@ -734,5 +734,14 @@
       "Outils developpeur pour la maintenance majeure",
       "Commandes regroupees en carres mesures"
     ]
+  },
+  {
+    "version": "2.2.4",
+    "date": "2026-11-27",
+    "notes": [
+      "Preferences preservees lors des mises a jour",
+      "Presence en direct avec compte obligatoire",
+      "Maintenance et commandes developpeur fiabilisees"
+    ]
   }
 ]

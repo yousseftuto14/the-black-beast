@@ -1077,6 +1077,16 @@ body.on-decks #deck-builder.vertical { margin-left: auto; margin-right: auto; }
 .presence-dot.online { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.18); animation: maintBlink 1.6s ease-out infinite; }
 .dev-presence-item { display: inline-flex; align-items: center; gap: 2px; padding: 4px 9px; border-radius: 99px; border: 1px solid rgba(18,146,74,.35); background: rgba(230,247,236,.8); font-size: 10px; font-weight: 700; color: #0d6b37; }
 .dev-presence-item small { font-weight: 500; color: var(--muted); }
+/* Présence en direct : bandeau au-dessus du compteur */
+.presence-band {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0;
+  padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(18,146,74,.32);
+  background: linear-gradient(160deg, rgba(230,247,236,.92), rgba(244,250,246,.92));
+}
+.presence-band b { font-size: 11px; color: #0d6b37; }
+.presence-names { display: flex; flex-wrap: wrap; gap: 5px; margin-left: auto; }
+.presence-chip { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 99px; background: rgba(255,255,255,.8); border: 1px solid rgba(18,146,74,.25); font-size: 9px; font-weight: 700; color: var(--text); }
+.presence-chip .presence-dot { width: 6px; height: 6px; margin-right: 0; }
 /* Outils spéciaux commande : carrés mesurés, alignés, sans débordement */
 .cmd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 8px; margin-top: 10px; }
 .cmd-tile {

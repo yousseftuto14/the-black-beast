@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.3', maintenance: false,
+      version: '2.2.4', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -181,11 +181,19 @@
           localStorage.setItem('cr_nick', me.nick);
         } else {
           state.memberToken = '';
+          state.nickname = '';
           localStorage.removeItem('cr_member_token');
+          localStorage.removeItem('cr_nick');
         }
         paintMemberSession();
       }).catch(() => paintMemberSession());
-    } else paintMemberSession();
+    } else {
+      state.nickname = '';
+      localStorage.removeItem('cr_nick');
+      const nickInput = $('#nick-input');
+      if (nickInput) nickInput.value = '';
+      paintMemberSession();
+    }
     loadAuthConfig();
     handleAuthQuery();
     renderLiveJoins();
@@ -1529,7 +1537,7 @@
     const nick = $('#nick-input').value.trim();
     const password = $('#password-input').value;
     const email = ($('#email-input') || {}).value.trim();
-    if (!nick || !password) return toast('Pseudo et mot de passe requis.');
+    if (mode === 'login' && (!nick || !password)) return toast('Pseudo et mot de passe requis.');
     if (mode === 'register' && email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       return toast('Adresse email invalide.');
     }
@@ -1544,11 +1552,18 @@
       state.nickname = data.nick;
       localStorage.setItem('cr_member_token', data.token);
       localStorage.setItem('cr_nick', data.nick);
+      if (data.generatedPassword) {
+        localStorage.setItem('cr_member_password', data.generatedPassword);
+        const passInput = $('#password-input');
+        if (passInput) passInput.value = data.generatedPassword;
+      }
       $('#nick-input').value = data.nick;
       native('saveNick', { nick: data.nick });
       paintMemberSession();
       toast(mode === 'register'
-        ? (email ? 'Compte créé. Confirmez votre adresse avec le lien reçu.' : 'Compte créé. Bienvenue !')
+        ? (data.generatedPassword
+            ? 'Compte créé automatiquement : votre pseudo et votre mot de passe sont enregistrés.'
+            : (email ? 'Compte créé. Confirmez votre adresse avec le lien reçu.' : 'Compte créé. Bienvenue !'))
         : 'Connexion réussie.');
       poll();
     } catch (e) { toast(e.message); }
@@ -2216,10 +2231,12 @@
   }
 
   async function poll() {
-    if (!state.nickname) return;
+    const viewingOnline = !!document.querySelector('.screen.active[data-screen="online"]');
+    if (!state.nickname && !viewingOnline) return;
     try {
       const channel = encodeURIComponent($('#chat-channel').value || 'général');
-      const data = await api('/api/online/state?nick=' + encodeURIComponent(state.nickname) + '&after=' + state.lastMessageId + '&channel=' + channel);
+      const nickParam = state.nickname ? '&nick=' + encodeURIComponent(state.nickname) : '';
+      const data = await api('/api/online/state?after=' + state.lastMessageId + '&channel=' + channel + nickParam);
       state.members = data.members || [];
       const onlineNow = new Set(state.members
         .filter(m => m.online && m.nick && m.nick.toLowerCase() !== (state.nickname || '').toLowerCase())
@@ -2302,6 +2319,12 @@
   }
   function renderMembers() {
     const el = $('#online-members');
+    const onlineNow = (state.members || []).filter(m => m.online && m.nick);
+    const countEl = $('#online-count-text');
+    if (countEl) countEl.textContent = onlineNow.length + (onlineNow.length > 1 ? ' en ligne' : ' en ligne');
+    const namesEl = $('#presence-names');
+    if (namesEl) namesEl.innerHTML = onlineNow.slice(0, 8).map(m =>
+      `<span class="presence-chip"><i class="presence-dot online"></i>${esc(m.nick)}</span>`).join('');
     if (!state.members.length) { setHTML(el, '<div class="empty">Aucun membre connecté pour le moment.</div>'); return; }
     const dev = !!(state.you && state.you.admin) || state.devRole === 'owner';
     const list = state.members.filter(m => state.showHidden || state.hidden.indexOf('member:' + m.nick) < 0);

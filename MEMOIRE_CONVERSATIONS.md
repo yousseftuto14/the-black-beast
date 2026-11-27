@@ -839,3 +839,21 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Vérifications
 - `pytest` : **48 tests verts** (dont cases, verrouillage, départ, combat réel et reset).
 - Contrôle visuel à effectuer après déploiement ; APK à recompiler et comparer byte pour byte à `/download/app.apk`.
+
+---
+
+## 2026-11-27 — Parametres fusionnes, presence authentifiee et maintenance reversible (v2.2.4)
+
+### Controle avant modification
+- `node --check` vert sur les 8 fichiers JS, `compileall` Python vert, 51 tests verts avant publication.
+- Audit des ecritures JSON : `set_maintenance` et `admin_set_settings` ecrasaient ou vidaient certaines cles selon le payload.
+
+### Actions
+- Serveur : helper `_merge_json()` (fusion des cles, ecriture atomique) utilise par la maintenance et les reglages admin. La maintenance preserve le message et le drapeau `full` quand non fournis ; la desactivation force `full:false` et reste immediate. `/api/online/state` et `/api/online/ping` exigent un compte membre (admin reconnu exempte). `/api/member/register` genere `Membre-XXXX` et un mot de passe si absents, renvoyes une seule fois.
+- Client : `sounds.js` fusionne `cr_sound_prefs` au lieu d'ecraser ; `app.js` efface le pseudo local sans session, accepte l'inscription sans champs, enregistre le mot de passe genere, et `poll()` fonctionne en lecture seule sur l'ecran En ligne. Bandeau `#presence-band` avec compteur et pseudos en direct.
+- Tests ajoutes : conservation des reglages admin, cycle maintenance reversible avec message preserve, compte obligatoire et pseudo par defaut.
+- Version **2.2.4 (build 89), versionCode 80**, `noticeId` regenere.
+
+### Verifications
+- 51 tests verts apres ajout des tests ; `node --check` et `py_compile` verts.
+- Immobilisme : aucun element non cible deplace ; seul le bandeau de presence a ete ajoute.

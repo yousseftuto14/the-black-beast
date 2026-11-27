@@ -26,10 +26,18 @@ def client(tmp_path, monkeypatch):
     return app.test_client()
 
 
+def online_state(c, nick, after=0):
+    """Cr?e le compte si n?cessaire puis ouvre l'?tat de pr?sence."""
+    r = c.post("/api/member/register", json={"nick": nick, "password": "Secret123"})
+    return c.get(f"/api/online/state?nick={nick}&after={after}")
+
+
 def auth_headers(c, nick, password="Secret123"):
     """Crée un compte membre et renvoie les en-têtes de session."""
     res = c.post("/api/member/register", json={"nick": nick, "password": password})
-    assert res.status_code == 201, res.get_json()
+    if res.status_code == 409:
+        res = c.post("/api/member/login", json={"nick": nick, "password": password})
+    assert res.status_code in (200, 201), res.get_json()
     return {"X-Member-Token": res.get_json()["token"]}
 
 
@@ -41,13 +49,13 @@ def test_health_and_version(tmp_path, monkeypatch):
 
 def test_presence_and_text_message(tmp_path, monkeypatch):
     c = client(tmp_path, monkeypatch)
-    state = c.get("/api/online/state?nick=Youssef&after=0").get_json()
+    state = online_state(c, "Youssef").get_json()
     assert any(m["nick"] == "Youssef" for m in state["members"])
 
     res = c.post("/api/online/message", json={"nick": "Youssef", "type": "text", "text": "Salut!"},
                  headers=auth_headers(c, "Youssef"))
     assert res.status_code == 201
-    state = c.get("/api/online/state?nick=Ami&after=0").get_json()
+    state = online_state(c, "Ami").get_json()
     assert state["messages"][0]["text"] == "Salut!"
 
 
@@ -59,7 +67,7 @@ def test_image_and_voice_upload(tmp_path, monkeypatch):
         "mime": "image/png", "name": "photo.png"
     }, headers=auth_headers(c, "Youssef"))
     assert res.status_code == 201
-    state = c.get("/api/online/state?nick=Ami&after=0").get_json()
+    state = online_state(c, "Ami").get_json()
     msg = state["messages"][0]
     assert msg["type"] == "image" and msg["file"].endswith(".png")
     assert c.get("/uploads/" + msg["file"]).status_code == 200
@@ -133,7 +141,7 @@ def test_admin_ban_and_mute(tmp_path, monkeypatch):
     assert blocked.status_code == 403
     res = c.post("/api/online/admin/ban", json={"admin": "Youssef", "target": "Ami"})
     assert res.status_code == 200
-    state = c.get("/api/online/state?nick=Ami&after=0")
+    state = online_state(c, "Ami")
     assert state.status_code == 403
     res = c.post("/api/online/admin/promote", json={"admin": "Youssef", "target": "Ami"})
     assert res.status_code == 200
@@ -226,8 +234,8 @@ def test_admin_cannot_kick_or_block_self(tmp_path, monkeypatch):
     c = client(tmp_path, monkeypatch)
     dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
     headers = {"X-Admin-Token": dev["token"]}
-    c.get("/api/online/state?nick=Youssef&after=0")
-    c.get("/api/online/state?nick=Ami&after=0")
+    online_state(c, "Youssef")
+    online_state(c, "Ami")
 
     blocked = c.post("/api/admin/kick", json={"admin": "Youssef", "nick": "Youssef"}, headers=headers)
     assert blocked.status_code == 403, blocked.get_json()
@@ -246,7 +254,7 @@ def test_presence_ping_refresh_and_reset(tmp_path, monkeypatch):
     c = client(tmp_path, monkeypatch)
     dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
     headers = {"X-Admin-Token": dev["token"]}
-    c.get("/api/online/state?nick=Ami&after=0")
+    online_state(c, "Ami")
     assert c.post("/api/online/ping", json={"nick": "Ami"}).status_code == 200
 
     r = c.post("/api/online/admin/presence/refresh", json={"admin": "Youssef"}, headers=headers)
@@ -279,32 +287,85 @@ def test_arena_slots_lock_leave_and_live_fighting(tmp_path, monkeypatch):
     c = client(tmp_path, monkeypatch)
     dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
     headers = {"X-Admin-Token": dev["token"]}
-    created = c.post("/api/brackets", json={"title": "Ar?ne test", "mode": "1v1", "nick": "A"})
+    created = c.post("/api/brackets", json={"title": "Ar?ne test", "mode": "1v1", "nick": "JoueurA"})
     assert created.status_code == 201
     bid = created.get_json()["id"]
 
-    j = c.post("/api/brackets/" + str(bid) + "/join", json={"nick": "B", "slot": 3})
+    j = c.post("/api/brackets/" + str(bid) + "/join", json={"nick": "JoueurB", "slot": 3})
     assert j.status_code == 200 and j.get_json()["slot"] == 3, j.get_json()
-    taken = c.post("/api/brackets/" + str(bid) + "/join", json={"nick": "C", "slot": 3})
+    taken = c.post("/api/brackets/" + str(bid) + "/join", json={"nick": "JoueurC", "slot": 3})
     assert taken.status_code == 409
 
-    c.get("/api/online/state?nick=A&after=0")
-    c.get("/api/online/state?nick=B&after=0")
-    assert c.post("/api/brackets/" + str(bid) + "/lock", json={"nick": "A"}).status_code == 200
-    second = c.post("/api/brackets/" + str(bid) + "/lock", json={"nick": "B"})
+    online_state(c, "JoueurA")
+    online_state(c, "JoueurB")
+    assert c.post("/api/brackets/" + str(bid) + "/lock", json={"nick": "JoueurA"}).status_code == 200
+    second = c.post("/api/brackets/" + str(bid) + "/lock", json={"nick": "JoueurB"})
     assert second.status_code == 200 and second.get_json()["fighting"] is True, second.get_json()
     listed = c.get("/api/brackets").get_json()
     row = next(x for x in listed if x["id"] == bid)
     assert row["fighting"] is True and row["locked"] == 2
 
-    left = c.post("/api/brackets/" + str(bid) + "/leave", json={"nick": "B"})
+    left = c.post("/api/brackets/" + str(bid) + "/leave", json={"nick": "JoueurB"})
     assert left.status_code == 200 and left.get_json()["left"] is True
     detail = c.get("/api/brackets/" + str(bid)).get_json()
     assert all(e["nick"] != "B" for e in detail["entries"])
     assert detail["fighting"] is False
 
-    c.post("/api/brackets/" + str(bid) + "/lock", json={"nick": "A"})
+    c.post("/api/brackets/" + str(bid) + "/lock", json={"nick": "JoueurA"})
     reset = c.post("/api/brackets/" + str(bid) + "/reset", json={"admin": "Youssef"}, headers=headers)
     assert reset.status_code == 200
     detail = c.get("/api/brackets/" + str(bid)).get_json()
     assert detail["status"] == "open" and all(not e["locked"] for e in detail["entries"])
+
+
+
+def test_admin_settings_merge_preserves_existing_keys(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    first = c.post("/api/admin/settings", json={
+        "admin": "Youssef", "accent": "#123456", "welcome": "Bienvenue chez nous"
+    }, headers=headers)
+    assert first.status_code == 200
+    second = c.post("/api/admin/settings", json={
+        "admin": "Youssef", "accent": "#abcdef"
+    }, headers=headers)
+    assert second.status_code == 200
+    data = c.get("/api/admin/settings?admin=Youssef", headers=headers).get_json()
+    assert data["accent"] == "#abcdef"
+    assert data["welcome"] == "Bienvenue chez nous"
+    assert "Clash Royale API" in data["bannerText"]
+
+
+def test_maintenance_toggle_is_reversible_and_preserves_message(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    on = c.post("/api/maintenance", json={
+        "maintenance": True, "full": True, "message": "Intervention en cours"
+    }, headers=headers)
+    assert on.status_code == 200 and on.get_json()["maintenance"] is True
+    assert on.get_json()["full"] is True and on.get_json()["message"] == "Intervention en cours"
+
+    off = c.post("/api/maintenance", json={"maintenance": False}, headers=headers)
+    data = off.get_json()
+    assert data["maintenance"] is False and data["full"] is False
+    assert data["message"] == "Intervention en cours"
+
+    again = c.post("/api/maintenance", json={"maintenance": True}, headers=headers)
+    assert again.get_json()["message"] == "Intervention en cours"
+    assert c.get("/api/maintenance").get_json()["maintenance"] is True
+
+
+def test_presence_requires_account_and_assigns_default_nick(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    denied = c.get("/api/online/state?nick=SansCompte&after=0")
+    assert denied.status_code == 403
+    assert "compte" in denied.get_json()["error"].lower()
+
+    created = c.post("/api/member/register", json={"password": "Secret123"})
+    assert created.status_code == 201, created.get_json()
+    body = created.get_json()
+    assert body["nick"].startswith("Membre-")
+    assert body.get("generatedPassword")
+    assert online_state(c, body["nick"]).status_code == 200

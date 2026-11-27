@@ -5,6 +5,7 @@
   const KEY = 'cr_sound_prefs';
   let ctx = null, master = null, musicTimer = null, step = 0;
   let musicOn = true, sfxOn = true, volume = 0.7, ambiance = 'zen';
+  let prefs = {};
 
   const AMBIANCES = {
     zen: { tempos: [410, 430, 455], shift: 0, vol: 0.020 },
@@ -14,6 +15,7 @@
 
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || '{}');
+    prefs = p && typeof p === 'object' ? p : {};
     sfxOn = p.sfx !== false;
     musicOn = p.music !== false; /* musique activée par défaut */
     volume = typeof p.volume === 'number' ? Math.max(0, Math.min(1, p.volume)) : 0.7;
@@ -21,7 +23,10 @@
   } catch (e) {}
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ sfx: sfxOn, music: musicOn, volume, ambiance })); } catch (e) {}
+    try {
+      const merged = Object.assign({}, prefs, { sfx: sfxOn, music: musicOn, volume, ambiance });
+      localStorage.setItem(KEY, JSON.stringify(merged));
+    } catch (e) {}
   }
   function ensure() {
     if (!ctx) {

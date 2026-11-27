@@ -1,6 +1,6 @@
 {
-  "tache": "Arenes temps reel, decks verifies et APK couronne - v2.2.3",
-  "detail": "Termine : version cible 2.2.3 confirmee, noticeId rafraichi, cases d'arene choisies/verrouillees/liberees en temps reel, combat vert reel cote serveur, antidote developpeur, syntaxes decks verifiees, APK 2.2.3 recompile avec icone couronnee et bouton de telechargement unique. 48 tests verts.",
+  "tache": "Parametres fusionnes, presence authentifiee et maintenance reversible - v2.2.4",
+  "detail": "Termine : fusion atomique des parametres sans perte, maintenance reversible avec message preserve, compte obligatoire et pseudo automatique, bandeau de presence en direct avec compteur et pseudos, commandes developpeur verifiees. 51 tests verts, local et Render en 2.2.4/build 89.",
   "statut": "terminé",
   "date": "2026-11-27"
 }
