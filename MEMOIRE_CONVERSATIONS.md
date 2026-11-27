@@ -907,3 +907,20 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications
 - 57 tests verts, node --check et py_compile verts avant compilation APK.
 - Immobilisme, anti-self-kick, persistance des parametres, presence temps reel, comptes officiels et arene restent intacts.
+
+---
+
+## 2026-11-27 — Messagerie et lecteur de notes vocales (v2.2.8)
+
+### Perimetre
+- Uniquement la messagerie et le lecteur de notes vocales. Aucun autre onglet ni parametre modifie.
+
+### Actions
+- `renderChat()` remplace `<audio controls>` par un lecteur `.voice-player` centre, contenu (min(320px,100%), max-width:100%, box-sizing:border-box) avec bouton lecture/pause, barre de progression et duree m:ss.
+- `bindVoicePlayers()` branche loadedmetadata, timeupdate et ended sur chaque lecteur apres rendu.
+- CSS dedie dark-gold pour la messagerie, images/videos bornees et sans debordement.
+- Version **2.2.8 (build 93, versionCode 84)** ; regle 105 ajoutee.
+
+### Verifications
+- node --check et 57 tests verts avant deploiement.
+- Aucun parametre existant ecrase ; memoire append-only.

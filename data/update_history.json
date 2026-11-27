@@ -770,5 +770,13 @@
       "Parite APK externe au millimetre pres",
       "Test anti-desynchronisation ajoute"
     ]
+  },
+  {
+    "version": "2.2.8",
+    "date": "2026-11-27",
+    "notes": [
+      "Lecteur de notes vocales centre et lisible",
+      "Messagerie plus claire et contrastee"
+    ]
   }
 ]

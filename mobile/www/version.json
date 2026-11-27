@@ -1,13 +1,12 @@
 {
-  "version": "2.2.7",
-  "build": 92,
+  "version": "2.2.8",
+  "build": 93,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Version APK superieure et nommage distinct",
-    "Parite APK externe au millimetre pres",
-    "Test anti-desynchronisation ajoute"
+    "Lecteur de notes vocales centre et lisible",
+    "Messagerie plus claire et contrastee"
   ]
 }

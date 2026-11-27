@@ -1,6 +1,6 @@
 {
-  "tache": "Version APK superieure et nommage distinct - v2.2.7",
-  "detail": "Termine : garde-fou version/build strictement superieur avant Gradle (verifie en refusant un build identique), binaire ClashIntelligence-v2.2.7-b92.apk distinct, metadonnees SHA-256 enregistrees, test automatique APK externe avec ancien noticeId. 57 tests verts.",
+  "tache": "Messagerie et lecteur de notes vocales - v2.2.8",
+  "detail": "Termine : lecteur vocal centre et contenu dans la bulle avec lecture/pause, progression et duree, photos/videos bornees, contraste dark-gold de la messagerie. Aucun parametre existant modifie. 57 tests verts.",
   "statut": "terminé",
   "date": "2026-11-27"
 }

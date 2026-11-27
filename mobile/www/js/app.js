@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.6', maintenance: false,
+      version: '2.2.8', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -2434,7 +2434,15 @@
       let body = '';
       if (m.type === 'image') body = `<img src="${serverBase()}/uploads/${m.file}" alt="image">`;
       else if (m.type === 'video') body = `<video src="${serverBase()}/uploads/${m.file}" controls></video>`;
-      else if (m.type === 'voice') body = `<audio src="${serverBase()}/uploads/${m.file}" controls></audio>`;
+      else if (m.type === 'voice') {
+        const src = serverBase() + '/uploads/' + encodeURIComponent(m.file || '');
+        body = `<div class="voice-player" data-voice="${esc(m.file || '')}">
+          <button class="voice-play" type="button" aria-label="Lire la note vocale">▶</button>
+          <div class="voice-track"><i></i></div>
+          <span class="voice-time">0:00</span>
+          <audio src="${src}" preload="metadata"></audio>
+        </div>`;
+      }
       else if (m.type === 'file') body = `📎 <a href="${serverBase()}/uploads/${m.file}" target="_blank">${esc(m.text || 'Fichier')}</a>`;
       else {
         body = esc(m.text || '');
@@ -2448,6 +2456,7 @@
       const actions = isDev ? `<div class="msg-actions"><button data-hide-msg="${m.id}">Masquer</button><button data-del-msg="${m.id}">Supprimer</button></div>` : '';
       return `<div class="msg ${mine ? 'mine' : 'theirs'}"><span class="msg-author">${esc(m.nick)}</span>${body}${actions}<span class="msg-time">${esc(time)}</span></div>`;
     }).join('') || '<div class="empty">Aucun message. Dites bonjour !</div>');
+    bindVoicePlayers(el);
     if (nearBottom) el.scrollTop = el.scrollHeight;
     const top = $('#chat-scroll-top');
     if (top) top.classList.toggle('hidden', el.scrollTop < 120);
@@ -2457,6 +2466,44 @@
       badge.textContent = '👁 Éléments masqués (' + state.hidden.length + ')';
     }
   }
+  function fmtVoiceTime(seconds) {
+    if (!isFinite(seconds) || seconds < 0) return '0:00';
+    const s = Math.floor(seconds);
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function bindVoicePlayers(container) {
+    if (!container) return;
+    container.querySelectorAll('.voice-player').forEach(box => {
+      if (box.dataset.bound === '1') return;
+      box.dataset.bound = '1';
+      const audio = box.querySelector('audio');
+      const btn = box.querySelector('.voice-play');
+      const bar = box.querySelector('.voice-track i');
+      const label = box.querySelector('.voice-time');
+      if (!audio || !btn || !bar || !label) return;
+      audio.addEventListener('loadedmetadata', () => { label.textContent = fmtVoiceTime(audio.duration); });
+      audio.addEventListener('timeupdate', () => {
+        const pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+        bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+        label.textContent = fmtVoiceTime(audio.currentTime) + ' / ' + fmtVoiceTime(audio.duration);
+      });
+      audio.addEventListener('ended', () => {
+        btn.textContent = '▶';
+        bar.style.width = '0%';
+        label.textContent = fmtVoiceTime(audio.duration);
+      });
+      btn.addEventListener('click', async () => {
+        if (audio.paused) {
+          try { await audio.play(); btn.textContent = '❚❚'; }
+          catch (e) { toast('Lecture audio indisponible.'); }
+        } else {
+          audio.pause();
+          btn.textContent = '▶';
+        }
+      });
+    });
+  }
+
   async function send(payload) {
     try {
       await api('/api/online/message', {
