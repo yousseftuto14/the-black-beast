@@ -1,7 +1,7 @@
 {
-  "title": "Liste des membres dedupliee et fiable",
+  "title": "Identite officielle unique des membres",
   "notes": [
-    "Liste des membres dedupliee et fiable",
-    "Sortie et suppression des membres par le developpeur"
+    "Identite officielle unique des membres",
+    "Presence temps reel sans doublon ni fantome"
   ]
 }

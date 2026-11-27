@@ -803,5 +803,13 @@
       "Liste des membres dedupliee et fiable",
       "Sortie et suppression des membres par le developpeur"
     ]
+  },
+  {
+    "version": "2.2.12",
+    "date": "2026-11-27",
+    "notes": [
+      "Identite officielle unique des membres",
+      "Presence temps reel sans doublon ni fantome"
+    ]
   }
 ]

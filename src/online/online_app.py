@@ -394,6 +394,17 @@ def _token_admin(req) -> bool:
     return bool(token and _ADMIN_TOKENS.get(token, 0) >= time.time())
 
 
+def _official_nick(conn: sqlite3.Connection, raw: str) -> str:
+    """Pseudo officiel unique tel qu'enregistré, quelle que soit la casse saisie."""
+    nick = str(raw or "").strip()[:40]
+    if not nick:
+        return ""
+    row = conn.execute(
+        "SELECT nick FROM member_accounts WHERE lower(nick)=lower(?)", (nick,)
+    ).fetchone()
+    return str(row["nick"]) if row else nick
+
+
 def _client_ip(req) -> str:
     """IP réelle derrière un reverse-proxy (Render), sans crash si l'en-tête est absent."""
     forwarded = str(req.headers.get("X-Forwarded-For", "") or "").split(",")[0].strip()
@@ -1086,7 +1097,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.2.11", "maintenance": False}
+            manifest = {"version": "2.2.12", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1519,23 +1530,24 @@ def create_online_app() -> Any:
         nick = str(payload.get("nick", "")).strip()[:40]
         password = str(payload.get("password", ""))
         conn = _db()
-        row = conn.execute("SELECT salt,pw_hash FROM member_accounts WHERE nick=?", (nick,)).fetchone()
+        row = conn.execute("SELECT nick,salt,pw_hash FROM member_accounts WHERE nick=?", (nick,)).fetchone()
         if not row or _password_hash(password, row["salt"]) != row["pw_hash"]:
             conn.close()
             return jsonify({"error": "Pseudo ou mot de passe incorrect."}), 401
-        if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
+        official = str(row["nick"])
+        if conn.execute("SELECT 1 FROM bans WHERE nick=?", (official.lower(),)).fetchone():
             conn.close()
             return jsonify({"error": "Ce pseudo est banni du serveur."}), 403
         token = secrets.token_urlsafe(32)
         now = time.time()
         conn.execute(
             "INSERT INTO member_sessions(token,nick,created_at,expires_at) VALUES(?,?,?,?)",
-            (token, nick, now, now + _MEMBER_SESSION_DAYS * 86400),
+            (token, official, now, now + _MEMBER_SESSION_DAYS * 86400),
         )
-        conn.execute("UPDATE member_accounts SET last_login=? WHERE nick=?", (now, nick))
+        conn.execute("UPDATE member_accounts SET last_login=? WHERE nick=?", (now, official))
         conn.commit()
         conn.close()
-        return jsonify({"ok": True, "nick": nick, "token": token, "level": _role_level(nick)})
+        return jsonify({"ok": True, "nick": official, "token": token, "level": _role_level(official)})
 
     # -------------------------------------------------- authentification email (magic link)
     @app.get("/api/auth/config")
@@ -1934,7 +1946,10 @@ def create_online_app() -> Any:
         token = str(request.headers.get("X-Member-Token", "")).strip()
         if token:
             conn = _db()
+            row = conn.execute("SELECT nick FROM member_sessions WHERE token=?", (token,)).fetchone()
             conn.execute("DELETE FROM member_sessions WHERE token=?", (token,))
+            if row:
+                conn.execute("DELETE FROM presence WHERE lower(nick)=lower(?)", (row["nick"],))
             conn.commit()
             conn.close()
         return jsonify({"ok": True})
@@ -2050,22 +2065,25 @@ def create_online_app() -> Any:
     @app.post("/api/online/leave")
     def online_leave():
         """Déconnexion immédiate à la fermeture de la page (signal de sortie temps réel)."""
-        nick = str((request.get_json(silent=True) or {}).get("nick", "")).strip()[:40]
-        if not nick:
+        raw = str((request.get_json(silent=True) or {}).get("nick", "")).strip()[:40]
+        if not raw:
             return jsonify({"ok": True})
         conn = _db()
-        conn.execute("UPDATE presence SET last_seen=0 WHERE nick=?", (nick,))
+        nick = _official_nick(conn, raw)
+        conn.execute("DELETE FROM presence WHERE lower(nick)=lower(?)", (nick,))
         conn.commit()
         conn.close()
-        return jsonify({"ok": True})
+        return jsonify({"ok": True, "left": True, "nick": nick})
 
     @app.post("/api/online/ping")
     def online_ping():
         """Heartbeat léger : maintient la présence sans recharger le chat."""
-        nick = str((request.get_json(silent=True) or {}).get("nick", "")).strip()[:40]
-        if not nick:
+        raw = str((request.get_json(silent=True) or {}).get("nick", "")).strip()[:40]
+        if not raw:
             return jsonify({"ok": True})
         conn = _db()
+        nick = _official_nick(conn, raw)
+        conn.execute("DELETE FROM presence WHERE lower(nick)=lower(?) AND nick<>?", (nick, nick))
         if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
             conn.close()
             return jsonify({"error": "Ce pseudo est banni du serveur."}), 403
@@ -2132,6 +2150,8 @@ def create_online_app() -> Any:
         now = time.time()
         conn = _db()
         if nick:
+            nick = _official_nick(conn, nick)
+            conn.execute("DELETE FROM presence WHERE lower(nick)=lower(?) AND nick<>?", (nick, nick))
             if conn.execute("SELECT 1 FROM bans WHERE nick=?", (nick.lower(),)).fetchone():
                 conn.close()
                 return jsonify({"error": "Ce pseudo est banni du serveur."}), 403
@@ -3006,7 +3026,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.2.11",
+            "version": "2.2.12",
         })
 
     @app.get("/api/admin/members")

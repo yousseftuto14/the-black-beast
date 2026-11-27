@@ -579,3 +579,48 @@ def test_admin_kick_and_delete_member_with_self_protection(tmp_path, monkeypatch
         "admin": "Youssef", "nick": "Youssef", "confirm": True
     }, headers=headers)
     assert blocked.status_code == 403
+
+
+
+def test_official_nickname_unique_and_preserved_on_rejoin(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    first = c.post("/api/member/register", json={"nick": "UniqueUser", "password": "Secret123"})
+    assert first.status_code == 201 and first.get_json()["nick"] == "UniqueUser"
+    duplicate = c.post("/api/member/register", json={"nick": "uniqueuser", "password": "Secret123"})
+    assert duplicate.status_code == 409
+
+    login = c.post("/api/member/login", json={"nick": "UNIQUEUSER", "password": "Secret123"})
+    assert login.status_code == 200 and login.get_json()["nick"] == "UniqueUser"
+
+    online = c.get("/api/online/state?nick=uniqueuser&after=0").get_json()["members"]
+    official = [m["nick"] for m in online if m["nick"].lower() == "uniqueuser"]
+    assert official == ["UniqueUser"]
+
+    left = c.post("/api/online/leave", json={"nick": "UNIQUEUSER"})
+    assert left.status_code == 200 and left.get_json()["left"] is True
+    assert all(m["nick"].lower() != "uniqueuser"
+               for m in c.get("/api/online/state?after=0").get_json()["members"])
+
+    again = c.get("/api/online/state?nick=UniqueUser&after=0").get_json()["members"]
+    assert [m["nick"] for m in again if m["nick"].lower() == "uniqueuser"] == ["UniqueUser"]
+
+
+def test_members_see_admin_online_and_admin_sees_members(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    online_state(c, "Youssef")
+    h = auth_headers(c, "AmiVisuel")
+    online_state(c, "AmiVisuel")
+
+    member_view = c.get("/api/online/state?after=0", headers=h).get_json()["members"]
+    assert any(m["nick"] == "Youssef" for m in member_view)
+    assert any(m["nick"] == "AmiVisuel" for m in member_view)
+
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    admin_view = c.get("/api/online/state?after=0", headers={"X-Admin-Token": dev["token"]}).get_json()["members"]
+    nicks = [m["nick"] for m in admin_view]
+    assert nicks.count("AmiVisuel") == 1
+    assert "Youssef" in nicks
+
+    c.post("/api/online/leave", json={"nick": "AmiVisuel"})
+    after = c.get("/api/online/state?after=0", headers={"X-Admin-Token": dev["token"]}).get_json()["members"]
+    assert all(m["nick"] != "AmiVisuel" for m in after)

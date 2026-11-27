@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.2.11 (build 96).**
+> **Version courante : 2.2.12 (build 97).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 > 
 > ⚠️ Divergence préalable corrigée : l'état réel du projet (code, version.json, Render, build.gradle) est en 2.1.6/build 84. L'annonce précédente de 2.1.12/build 94 ne correspondait pas à des modifications code effectives — cette divergence a été consignée dans le cahier des charges (CAHIER_DES_CHARGES.md) et corrigée ici pour refléter l'état réel.
@@ -181,6 +181,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 107. **Bouton « Supprimer » direct dans la messagerie (v2.2.10)** : chaque message affiche, pour l'administrateur/développeur uniquement, un bouton cliquable explicite « 🗑 Supprimer » dans sa bulle, aligné à droite sans casser le cadrage ni le lecteur vocal. Le simple membre ne voit aucun bouton de suppression. Au clic : confirmation, appel immédiat à `/api/online/admin/delete`, retrait local du message, suppression du fichier joint côté serveur, puis propagation par `deletedIds`/`purgeAt` à tous les clients connectés, y compris les APK externes. Le message supprimé ne réapparaît ni au rechargement ni à la synchronisation.
 
 108. **Membres dédupliqués, présence fiable et droits complets (v2.2.11)** : `/api/online/state` ne renvoie que les présences réellement actives (TTL 45 s), supprime les entrées plus anciennes que 24 h et déduplique les pseudos insensibles à la casse : un membre reconnecté ou avec plusieurs sessions n'apparaît qu'une seule fois. Le client applique la même déduplication à la liste et aux connexions en direct ; le compteur « N en ligne » et le point vert reflètent la source serveur, avec IP réservée au développeur/admin. La gestion des membres offre désormais « 🚪 Faire sortir » (`/api/member/kick` : présence et sessions supprimées, compte conservé) et « 🗑 Supprimer membre » (`/api/member/delete` avec confirmation : compte, sessions, identités, messages et fichiers joints supprimés, événements `deletedIds` propagés). Ces deux actions exigent le développeur/admin et refusent toujours de viser la propre session de l'administrateur (anti-self-kick maintenu).
+
+109. **Identité officielle unique et présence temps réel partagée (v2.2.12)** : l'inscription Crée un compte une seule fois (`member_accounts.nick` unique, insensible à la casse) ; la connexion renvoie et enregistre toujours le pseudo officiel tel qu'il a été créé, jamais la casse saisie. `_official_nick()` canonise entrées/sorties/heartbeat et supprime les variantes de casse dans `presence`, donc aucun second nom, doublon ou utilisateur fantôme à la reconnexion. `/api/online/leave` et `/api/member/logout` retirent immédiatement la présence : le nom quitte la liste en temps réel. Les membres voient qui est en ligne, y compris l'administrateur/développeur ; l'administrateur voit tous les connectés une seule fois chacun, avec IP réservée au mode développeur/admin.
 
 ## SOMMAIRE
 

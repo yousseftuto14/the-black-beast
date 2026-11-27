@@ -1,6 +1,6 @@
 {
-  "tache": "Membres dedupliees et droits complets - v2.2.11",
-  "detail": "Termine : un seul affichage par membre, fantomes filters, compteur et point vert fideles au serveur, actions Faire sortir et Supprimer membre pour l'admin avec anti-self-kick. 60 tests verts.",
+  "tache": "Identite officielle unique et presence partagee - v2.2.12",
+  "detail": "Termine : pseudo officiel unique conserve a la connexion, canonicalisation des entrees/sorties, depart immediat de la liste en ligne, visibilite admin cote membres et membres cote admin. 62 tests verts.",
   "statut": "terminé",
   "date": "2026-11-27"
 }

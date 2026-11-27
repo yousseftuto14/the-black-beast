@@ -976,3 +976,20 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications
 - node --check, py_compile et 60 tests verts (dont dedup, fantomes, kick/delete et anti-self-kick).
 - Memoire append-only, parametres existants intacts.
+
+---
+
+## 2026-11-27 — Identite officielle unique et presence partagee (v2.2.12)
+
+### Perimetre
+- Uniquement identite des membres et presence temps reel. Aucun autre onglet modifie.
+
+### Actions
+- `_official_nick()` canonise le pseudo a partir de member_accounts ; login renvoie le pseudo officiel (pas la casse saisie) ; state/ping suppriment les variantes de casse dans presence.
+- `/api/online/leave` et `/api/member/logout` suppriment la presence au lieu de la mettre a zero : depart immediat de la liste en ligne.
+- Presence partagee : membres voient admin et autres membres ; admin voit tous les connectes une seule fois.
+- Version **2.2.12 (build 97, versionCode 88)** ; regle 109 ajoutee.
+
+### Verifications
+- node --check, py_compile et 62 tests verts (dont unicite du pseudo, depart/retrait, visibilite member/admin).
+- Memoire append-only, parametres et autres sections intacts.
