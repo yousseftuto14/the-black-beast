@@ -2454,7 +2454,7 @@
       const mine = m.nick === state.nickname;
       const time = m.created_at ? new Date(m.created_at * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
       const actions = isDev ? `<div class="msg-actions"><button data-hide-msg="${m.id}">Masquer</button><button data-del-msg="${m.id}">Supprimer</button></div>` : '';
-      return `<div class="msg ${mine ? 'mine' : 'theirs'}"><span class="msg-author">${esc(m.nick)}</span>${body}${actions}<span class="msg-time">${esc(time)}</span></div>`;
+      return `<div class="msg ${mine ? 'mine' : 'theirs'} ${m.type === 'voice' ? 'voice-msg' : ''}"><span class="msg-author">${esc(m.nick)}</span>${body}${actions}<span class="msg-time">${esc(time)}</span></div>`;
     }).join('') || '<div class="empty">Aucun message. Dites bonjour !</div>');
     bindVoicePlayers(el);
     if (nearBottom) el.scrollTop = el.scrollHeight;
