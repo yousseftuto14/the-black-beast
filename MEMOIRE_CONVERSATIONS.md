@@ -924,3 +924,23 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications
 - node --check et 57 tests verts avant deploiement.
 - Aucun parametre existant ecrase ; memoire append-only.
+
+---
+
+## 2026-11-27 — Alignement droite et notes vocales fiables (v2.2.9)
+
+### Perimetre
+- Uniquement messagerie et notes vocales. Aucun autre onglet ni parametre modifie.
+
+### Diagnostic vocal
+- Causes identifiees : MediaRecorder sans choix de codec sur WebView Android, extension figee en .webm meme pour un blob mp4/3gpp, getUserMedia sans message d'erreur explicite, arrayBuffer absent sur WebView anciennes, send() ne renvoyait pas d'etat et masquait les echecs.
+
+### Actions
+- `voiceMimeType()` choisit un codec supporte et l'extension adaptee ; `voiceErrorLabel()` traduit les refus/erreurs micro ; capture avec `start(250)`, gestion `onerror`, verrou de session membre, fallback FileReader, retour clair sur succes/echecs.
+- Alignement à droite de tous les messages et lecteurs vocaux, sans chevauchement.
+- Suppression serveur : retrait du fichier joint (note vocale) en plus de l'evenement `deletedIds`/`purgeAt`.
+- Version **2.2.9 (build 94, versionCode 85)** ; regle 106 ajoutee.
+
+### Verifications
+- node --check, py_compile et 58 tests verts (dont suppression effective d'une note vocale).
+- Memoire append-only, aucun historique efface.

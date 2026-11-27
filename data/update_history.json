@@ -778,5 +778,14 @@
       "Lecteur de notes vocales centre et lisible",
       "Messagerie plus claire et contrastee"
     ]
+  },
+  {
+    "version": "2.2.9",
+    "date": "2026-11-27",
+    "notes": [
+      "Messagerie alignee a droite",
+      "Notes vocales fiables sur telephone",
+      "Suppression des notes vocales definitive"
+    ]
   }
 ]

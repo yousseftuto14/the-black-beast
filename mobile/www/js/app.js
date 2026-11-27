@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.8', maintenance: false,
+      version: '2.2.9', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -2513,7 +2513,8 @@
         }, payload))
       });
       poll();
-    } catch (e) { toast('Envoi impossible : ' + e.message); }
+      return true;
+    } catch (e) { toast('Envoi impossible : ' + e.message); return false; }
   }
   $('#btn-send').addEventListener('click', () => {
     const text = $('#chat-input').value.trim();
@@ -2591,34 +2592,91 @@
     toast('Fichier envoyé !');
   });
 
+  function voiceMimeType() {
+    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/3gpp', 'audio/ogg;codecs=opus', 'audio/ogg'];
+    if (!window.MediaRecorder) return { mime: '', ext: '.webm' };
+    if (typeof MediaRecorder.isTypeSupported === 'function') {
+      for (const c of candidates) {
+        if (MediaRecorder.isTypeSupported(c)) {
+          const ext = c.indexOf('mp4') >= 0 ? '.mp4' : c.indexOf('3gpp') >= 0 ? '.3gp' : c.indexOf('ogg') >= 0 ? '.ogg' : '.webm';
+          return { mime: c, ext: ext };
+        }
+      }
+    }
+    return { mime: '', ext: '.webm' };
+  }
+  function voiceErrorLabel(err) {
+    const n = String((err && err.name) || '');
+    if (n === 'NotAllowedError' || n === 'PermissionDeniedError') return 'Micro refus? : autorisez le micro dans les r?glages Android.';
+    if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'Aucun micro d?tect? sur cet appareil.';
+    if (n === 'NotReadableError') return 'Micro occup? par une autre application.';
+    return 'Micro indisponible : ' + ((err && err.message) || 'erreur inconnue');
+  }
+  function voiceExtension(mime) {
+    const s = String(mime || '');
+    if (s.indexOf('mp4') >= 0) return '.mp4';
+    if (s.indexOf('3gpp') >= 0) return '.3gp';
+    if (s.indexOf('ogg') >= 0) return '.ogg';
+    return '.webm';
+  }
   async function toggleVoice() {
     if (state.recorder && state.recorder.state === 'recording') {
       state.recorder.stop();
       return;
     }
+    const hint = $('#voice-hint');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!state.memberToken) return toast('Connectez-vous avant d?envoyer une note vocale.');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('Micro indisponible sur cet appareil.');
+      if (!window.MediaRecorder) return toast('Enregistrement audio non pris en charge par ce navigateur.');
+      const selected = voiceMimeType();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true }
+      });
       state.chunks = [];
-      state.recorder = new MediaRecorder(stream);
-      state.recorder.ondataavailable = e => { if (e.data.size) state.chunks.push(e.data); };
+      state.recorder = selected.mime ? new MediaRecorder(stream, { mimeType: selected.mime }) : new MediaRecorder(stream);
+      const finalMime = state.recorder.mimeType || selected.mime || 'audio/webm';
+      const ext = voiceExtension(finalMime);
+      state.recorder.ondataavailable = e => { if (e.data && e.data.size) state.chunks.push(e.data); };
+      state.recorder.onerror = e => {
+        toast('Erreur enregistrement : ' + ((e.error && e.error.message) || 'inconnue'));
+        $('#voice-overlay').classList.add('hidden');
+        if (hint) hint.classList.add('hidden');
+      };
       state.recorder.onstop = async () => {
         stream.getTracks().forEach(t => t.stop());
         $('#voice-overlay').classList.add('hidden');
-        const blob = new Blob(state.chunks, { type: state.recorder.mimeType || 'audio/webm' });
-        if (!state.nickname) return toast('Connectez-vous d’abord.');
-        const buf = await blob.arrayBuffer();
-        const bytes = new Uint8Array(buf);
-        let bin = '';
-        for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
-        await send({ type: 'voice', data: btoa(bin), mime: blob.type, name: 'voice.webm' });
-        toast('Note vocale envoyée !');
+        if (hint) hint.classList.add('hidden');
+        if (!state.chunks.length) return toast('Aucun son captur?. R?essayez.');
+        try {
+          const blob = new Blob(state.chunks, { type: finalMime });
+          let base64 = '';
+          if (typeof blob.arrayBuffer === 'function') {
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            let bin = '';
+            for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+            base64 = btoa(bin);
+          } else {
+            base64 = await readAsDataURL(blob);
+          }
+          const ok = await send({ type: 'voice', data: base64, mime: finalMime, name: 'voice' + ext });
+          if (ok) toast('Note vocale envoy?e !');
+        } catch (e) { toast('Envoi de la note vocale impossible : ' + e.message); }
       };
-      state.recorder.start();
+      state.recorder.start(250);
       $('#voice-overlay').classList.remove('hidden');
-    } catch (e) { toast('Micro indisponible : ' + e.message); }
+      if (hint) { hint.textContent = 'Enregistrement? appuyez sur Arr?ter et envoyer'; hint.classList.remove('hidden'); }
+    } catch (e) {
+      toast(voiceErrorLabel(e));
+      $('#voice-overlay').classList.add('hidden');
+      if (hint) hint.classList.add('hidden');
+    }
   }
   $('#btn-voice').addEventListener('click', toggleVoice);
-  $('#btn-stop-voice').addEventListener('click', () => { if (state.recorder) state.recorder.stop(); });
+  $('#btn-stop-voice').addEventListener('click', () => {
+    if (state.recorder && state.recorder.state === 'recording') state.recorder.stop();
+    else toast('Aucun enregistrement en cours.');
+  });
 
   /* ---------- Finder mondial des tournois ---------- */
   /* ---------- Arènes : arbre 1v1 / 2v2 ---------- */

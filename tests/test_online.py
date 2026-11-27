@@ -508,3 +508,26 @@ def test_apk_build_metadata_stays_behind_current_source(tmp_path, monkeypatch):
     last = _json.loads(last_path.read_text(encoding="utf-8"))
     assert int(last["build"]) <= int(current["build"])
     assert str(last["version"]) <= str(current["version"])
+
+
+
+def test_voice_message_delete_removes_file_and_propagates(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    sent = c.post("/api/online/message", json={
+        "nick": "Youssef", "type": "voice", "data": "RkFLRUFVRElP",
+        "mime": "audio/webm", "name": "voice.webm"
+    }, headers=headers)
+    assert sent.status_code == 201
+    messages = c.get("/api/online/state?after=0").get_json()["messages"]
+    voice = next(m for m in messages if m["type"] == "voice")
+    upload = tmp_path / "uploads" / voice["file"]
+    assert upload.exists()
+
+    deleted = c.post("/api/online/admin/delete", json={"id": voice["id"]}, headers=headers)
+    assert deleted.status_code == 200
+    assert not upload.exists()
+    state = c.get("/api/online/state?after=0").get_json()
+    assert all(m["id"] != voice["id"] for m in state["messages"])
+    assert voice["id"] in state["deletedIds"]

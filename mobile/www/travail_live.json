@@ -1,6 +1,6 @@
 {
-  "tache": "Messagerie et lecteur de notes vocales - v2.2.8",
-  "detail": "Termine : lecteur vocal centre et contenu dans la bulle avec lecture/pause, progression et duree, photos/videos bornees, contraste dark-gold de la messagerie. Aucun parametre existant modifie. 57 tests verts.",
+  "tache": "Messagerie alignee a droite et notes vocales fiables - v2.2.9",
+  "detail": "Termine : messages et lecteurs vocaux alignes a droite sans debordement, capture vocale avec codec/extension adaptes et erreurs explicites, suppression du fichier joint par le developpeur avec propagation aux APK. 58 tests verts.",
   "statut": "terminé",
   "date": "2026-11-27"
 }

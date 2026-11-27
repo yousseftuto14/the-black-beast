@@ -1,12 +1,13 @@
 {
-  "version": "2.2.8",
-  "build": 93,
+  "version": "2.2.9",
+  "build": 94,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Lecteur de notes vocales centre et lisible",
-    "Messagerie plus claire et contrastee"
+    "Messagerie alignee a droite",
+    "Notes vocales fiables sur telephone",
+    "Suppression des notes vocales definitive"
   ]
 }

@@ -1086,7 +1086,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.2.6", "maintenance": False}
+            manifest = {"version": "2.2.9", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1330,8 +1330,14 @@ def create_online_app() -> Any:
         except (ValueError, TypeError):
             return jsonify({"error": "Identifiant invalide."}), 400
         conn = _db()
+        attached = conn.execute("SELECT file FROM messages WHERE id=?", (mid,)).fetchone()
         cur = conn.execute("DELETE FROM messages WHERE id=?", (mid,))
         if cur.rowcount:
+            if attached and attached["file"]:
+                try:
+                    (UPLOAD_DIR / Path(str(attached["file"])).name).unlink(missing_ok=True)
+                except OSError:
+                    pass
             conn.execute(
                 "INSERT INTO message_events(kind,message_id,at) VALUES('delete',?,?)",
                 (mid, time.time())
@@ -1350,8 +1356,16 @@ def create_online_app() -> Any:
         if not bool(payload.get("confirm")):
             return jsonify({"error": "Confirmation requise."}), 400
         conn = _db()
+        files = [r[0] for r in conn.execute(
+            "SELECT file FROM messages WHERE file<>''"
+        ).fetchall()]
         count = conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
         conn.execute("DELETE FROM messages")
+        for fname in files:
+            try:
+                (UPLOAD_DIR / Path(str(fname)).name).unlink(missing_ok=True)
+            except OSError:
+                pass
         conn.execute("INSERT INTO message_events(kind,message_id,at) VALUES('purge',0,?)", (time.time(),))
         conn.commit()
         conn.close()
@@ -2924,7 +2938,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.2.6",
+            "version": "2.2.9",
         })
 
     @app.get("/api/admin/members")
