@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.5', maintenance: false,
+      version: '2.2.6', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -1832,6 +1832,19 @@
     } catch (e) { toast(e.message); }
   });
 
+  const demoPurgeBtn = $('#dev-demo-purge');
+  if (demoPurgeBtn) demoPurgeBtn.addEventListener('click', async () => {
+    if (!window.confirm('Supprimer définitivement tous les comptes démo/test ?')) return;
+    try {
+      const d = await api('/api/member/demo/purge', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin: state.nickname || 'Youssef' })
+      });
+      toast(d.removed + ' compte(s) démo supprimé(s) — production 100 % officielle.');
+      renderDevPresence(); poll();
+    } catch (e) { toast(e.message); }
+  });
+
   /* Actualisation manuelle (règle 59) : vérifie la version et rafraîchit
      la messagerie et la présence, ou lance la mise à jour si nécessaire. */
   async function refreshNow() {
@@ -2273,6 +2286,17 @@
         }
       }
       state.seenOnline = onlineNow;
+      // Suppressions admin : retrait effectif et définitif côté client (site et APK).
+      if (data.purgeAt && data.purgeAt > (state.lastPurgeAt || 0)) {
+        state.lastPurgeAt = data.purgeAt;
+        state.messages = [];
+        state.lastMessageId = 0;
+      }
+      if (data.deletedIds && data.deletedIds.length) {
+        const gone = new Set(data.deletedIds.map(Number));
+        state.messages = state.messages.filter(m => !gone.has(Number(m.id)));
+      }
+      if ((data.deletedIds && data.deletedIds.length) || (data.purgeAt && data.purgeAt > (state.lastPurgeAt || 0))) renderChat();
       const msgs = data.messages || [];
       if (msgs.length) {
         const fresh = msgs.filter(m => m.nick && m.nick.toLowerCase() !== (state.nickname || '').toLowerCase());

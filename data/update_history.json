@@ -752,5 +752,14 @@
       "Presence en direct avec adresse IP dans la console",
       "Statistiques fiables sur les comptes reels"
     ]
+  },
+  {
+    "version": "2.2.6",
+    "date": "2026-11-27",
+    "notes": [
+      "Suppressions synchronisees sur tous les appareils",
+      "Comptes officiels uniquement en production",
+      "Telechargement APK en temps reel"
+    ]
   }
 ]

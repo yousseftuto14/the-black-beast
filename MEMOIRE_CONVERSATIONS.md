@@ -874,3 +874,22 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications
 - 53 tests verts, node --check et py_compile verts.
 - Aucun secret ni IP exposee aux membres ; notes membres inchangees.
+
+---
+
+## 2026-11-27 — Authenticite APK, synchro des suppressions et comptes officiels (v2.2.6)
+
+### Continuite
+- Cible 2.2.3 du prompt obsolete : correction vers la version courante 2.2.5 puis publication en **2.2.6 (build 91, versionCode 82)**.
+- Verification avant modification : node --check 8 JS, compileall Python, 53 tests verts.
+
+### Actions
+- Serveur : table `message_events` (delete / purge) ; `/api/online/state` expose `deletedIds` et `purgeAt` ; client `app.js` retire localement les messages supprimes et vide le chat sur purge. Aucun message supprime ne peut revenir.
+- Production : inscription publique force `is_demo=0` ; `/api/member/demo/purge` (dev) supprime comptes fictifs, sessions, identites et presence ; bouton dedie dans le mode developpeur.
+- Avertissement de mise a jour : element cliquable « Telecharger l application » vers `/mobile/install/`, qui affiche la version APK en direct ; un seul bouton vers `/download/app.apk`.
+- Tests ajoutes : propagation des suppressions (delete + purge) et purge des comptes demo sans toucher aux comptes officiels.
+- Regle 103 dans DOCUMENTATION_TOTALE.md et section dans REGLE_EXECUTION_PERMANENTE.md.
+
+### Verifications
+- 55 tests verts ; node --check et py_compile verts.
+- A recompiler : APK 2.2.6, puis verifier parite byte pour byte de /download/app.apk.

@@ -379,7 +379,11 @@ def test_demo_accounts_hidden_from_members_and_visible_to_dev(tmp_path, monkeypa
     created = c.post("/api/member/register", json={
         "nick": "DemoUser", "password": "Secret123", "demo": True
     })
-    assert created.status_code == 201 and created.get_json()["demo"] is True
+    assert created.status_code == 201 and created.get_json()["demo"] is False
+    marked = c.post("/api/member/demo", json={
+        "admin": "Youssef", "nick": "DemoUser", "demo": True
+    }, headers=headers)
+    assert marked.status_code == 200 and marked.get_json()["demo"] is True
     real = auth_headers(c, "RealUser")
     online_state(c, "DemoUser")
     online_state(c, "RealUser")
@@ -420,3 +424,43 @@ def test_client_ip_from_proxy_header_and_no_member_leak(tmp_path, monkeypatch):
     plain = c.get("/api/online/state?after=0", headers=member).get_json()["members"]
     own = next(m for m in plain if m["nick"] == "PlainUser")
     assert "ip" not in own
+
+
+
+def test_message_deletion_propagates_to_all_clients(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    h = auth_headers(c, "Auteur")
+    sent = c.post("/api/online/message", json={
+        "nick": "Auteur", "type": "text", "text": "A supprimer"
+    }, headers=h)
+    assert sent.status_code == 201
+    mid = c.get("/api/online/state?after=0").get_json()["messages"][-1]["id"]
+
+    deleted = c.post("/api/online/admin/delete", json={"id": mid}, headers=headers)
+    assert deleted.status_code == 200
+    state = c.get("/api/online/state?after=0").get_json()
+    assert all(m["id"] != mid for m in state["messages"])
+    assert mid in state["deletedIds"]
+
+    purged = c.post("/api/online/admin/delete-all", json={"confirm": True}, headers=headers)
+    assert purged.status_code == 200
+    state = c.get("/api/online/state?after=0").get_json()
+    assert state["messages"] == [] and state["purgeAt"] > 0
+
+
+def test_demo_purge_removes_only_demo_accounts(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    c.post("/api/member/register", json={"nick": "Officiel", "password": "Secret123"})
+    c.post("/api/member/register", json={"nick": "Fictif", "password": "Secret123"})
+    marked = c.post("/api/member/demo", json={
+        "admin": "Youssef", "nick": "Fictif", "demo": True
+    }, headers=headers)
+    assert marked.status_code == 200
+    purged = c.post("/api/member/demo/purge", json={"admin": "Youssef"}, headers=headers)
+    assert purged.status_code == 200 and purged.get_json()["removed"] == 1
+    assert c.post("/api/member/login", json={"nick": "Officiel", "password": "Secret123"}).status_code == 200
+    assert c.post("/api/member/login", json={"nick": "Fictif", "password": "Secret123"}).status_code in (401, 404)

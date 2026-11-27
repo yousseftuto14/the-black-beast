@@ -139,7 +139,7 @@
       <small>Le son démarre après votre premier clic.</small>
     </div>
 
-    <div id="update-done-banner" class="update-done-banner hidden">✅ Mise à jour effectuée — <span id="update-done-version"></span></div>
+    <div id="update-done-banner" class="update-done-banner hidden">✅ Mise à jour effectuée — <span id="update-done-version"></span> · <a href="/mobile/install/">📥 Télécharger l'application</a></div>
 
     <div id="update-panel" class="update-panel hidden">
       <div class="up-head">⬆️ Mise à jour disponible <span id="update-panel-version"></span></div>
@@ -148,6 +148,7 @@
       <div class="up-count" id="up-count">6 s</div>
       <div class="up-actions">
         <button class="btn primary wide" id="up-now">⬇️ Télécharger la dernière version APK</button>
+        <a class="btn outline wide" href="/mobile/install/" id="up-open-page">📥 Télécharger l'application</a>
       </div>
       <div class="up-note">Le nom et l'icône affichés sur le bureau viennent de l'APK installé, pas du site : ils ne changeront qu'après installation de la nouvelle version. Une seule installation suffit ; les mises à jour suivantes arrivent automatiquement.</div>
       <div class="up-menu">
@@ -303,7 +304,8 @@
           <input id="dev-demo-nick" type="text" placeholder="Pseudo du compte à marquer">
           <button class="btn tiny" id="dev-demo-toggle">Basculer DÉMO / officiel</button>
         </div>
-        <small>Un compte démo n'apparaît ni dans la liste des membres ni dans les statistiques réelles. Confirmation : OK = marquer démo, Annuler = rendre officiel.</small>
+        <div class="tag-row"><button class="btn tiny danger" id="dev-demo-purge">🧹 Purger les comptes démo/test</button></div>
+        <small>Production : uniquement des comptes officiels en ligne. Un compte marqué démo n'apparaît ni dans la liste des membres ni dans les statistiques réelles.</small>
       </div>
 
       <div class="dev-card">

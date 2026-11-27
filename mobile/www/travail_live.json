@@ -1,6 +1,6 @@
 {
-  "tache": "Comptes officiels/demo et IP de connexion - v2.2.5",
-  "detail": "Termine : correction automatique de la cible 2.2.3 obsolete vers la version courante, comptes demo separes du circuit reel, IP resolue via reverse-proxy et affichee au developpeur seulement, non-regression des correctifs precedents verifiee. 53 tests verts, local et Render en 2.2.5/build 90.",
+  "tache": "Authenticite APK, synchro des suppressions et comptes officiels - v2.2.6",
+  "detail": "Termine : suppression des messages propagee a tous les clients via deletedIds/purgeAt, production 100 % comptes officiels avec purge des comptes demo, avertissement cliquable Telecharger l application vers la page en temps reel, APK 2.2.6 recompile avec la meme signature. 55 tests verts.",
   "statut": "terminé",
   "date": "2026-11-27"
 }

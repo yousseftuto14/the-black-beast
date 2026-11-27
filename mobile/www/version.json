@@ -1,13 +1,13 @@
 {
-  "version": "2.2.5",
-  "build": 90,
+  "version": "2.2.6",
+  "build": 91,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Comptes officiels et comptes demo separes",
-    "Presence en direct avec adresse IP dans la console",
-    "Statistiques fiables sur les comptes reels"
+    "Suppressions synchronisees sur tous les appareils",
+    "Comptes officiels uniquement en production",
+    "Telechargement APK en temps reel"
   ]
 }

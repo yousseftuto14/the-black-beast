@@ -23,6 +23,16 @@
   <div class="sub">The Golden Beast</div>
   <h1>Installer l'application</h1>
   <p>Scannez le code de votre appareil, ou envoyez ce lien sur WhatsApp.</p>
+  <p class="sub" id="apk-live-version">Dernière version APK : chargement…</p>
+  <script>
+    fetch('/mobile/version.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (v) {
+        var el = document.getElementById('apk-live-version');
+        if (el && v && v.version) el.textContent = 'Dernière version APK disponible : v' + v.version + ' (build ' + v.build + ')';
+      })
+      .catch(function () {});
+  </script>
   <div class="grid">
     <div class="card">
       <h2>📱 Android — APK</h2>

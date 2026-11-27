@@ -608,6 +608,15 @@ def _db() -> sqlite3.Connection:
                created_at REAL NOT NULL
            )"""
     )
+    # Journal des suppressions : propage les retraits aux site et APK en temps réel.
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS message_events (
+               id INTEGER PRIMARY KEY AUTOINCREMENT,
+               kind TEXT NOT NULL,
+               message_id INTEGER NOT NULL DEFAULT 0,
+               at REAL NOT NULL
+           )"""
+    )
     conn.execute(
         """CREATE TABLE IF NOT EXISTS presence (
                nick TEXT PRIMARY KEY,
@@ -1077,7 +1086,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.2.5", "maintenance": False}
+            manifest = {"version": "2.2.6", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -1322,6 +1331,11 @@ def create_online_app() -> Any:
             return jsonify({"error": "Identifiant invalide."}), 400
         conn = _db()
         cur = conn.execute("DELETE FROM messages WHERE id=?", (mid,))
+        if cur.rowcount:
+            conn.execute(
+                "INSERT INTO message_events(kind,message_id,at) VALUES('delete',?,?)",
+                (mid, time.time())
+            )
         conn.commit()
         conn.close()
         if not cur.rowcount:
@@ -1338,6 +1352,7 @@ def create_online_app() -> Any:
         conn = _db()
         count = conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
         conn.execute("DELETE FROM messages")
+        conn.execute("INSERT INTO message_events(kind,message_id,at) VALUES('purge',0,?)", (time.time(),))
         conn.commit()
         conn.close()
         return jsonify({"ok": True, "deleted": count})
@@ -1457,7 +1472,8 @@ def create_online_app() -> Any:
         salt = secrets.token_hex(16)
         token = secrets.token_urlsafe(32)
         now = time.time()
-        demo = 1 if bool(payload.get("demo") or payload.get("isDemo")) else 0
+        # Production : aucun compte démo/fictif créé par l'inscription publique.
+        demo = 0
         conn.execute(
             "INSERT INTO member_accounts(nick,salt,pw_hash,created_at,last_login,email,email_verified,is_demo) "
             "VALUES(?,?,?,?,?,?,0,?)",
@@ -1938,6 +1954,25 @@ def create_online_app() -> Any:
             return jsonify({"error": "Compte introuvable."}), 404
         return jsonify({"ok": True, "nick": nick, "demo": bool(demo)})
 
+    @app.post("/api/member/demo/purge")
+    def member_demo_purge():
+        """Supprime tous les comptes démo/test : la production n'utilise que des comptes officiels."""
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 5):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        conn = _db()
+        nicks = [r["nick"] for r in conn.execute(
+            "SELECT nick FROM member_accounts WHERE COALESCE(is_demo,0)=1"
+        ).fetchall()]
+        for n in nicks:
+            conn.execute("DELETE FROM member_sessions WHERE lower(nick)=lower(?)", (n,))
+            conn.execute("DELETE FROM member_identities WHERE lower(nick)=lower(?)", (n,))
+            conn.execute("DELETE FROM presence WHERE lower(nick)=lower(?)", (n,))
+        conn.execute("DELETE FROM member_accounts WHERE COALESCE(is_demo,0)=1")
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "removed": len(nicks), "nicks": nicks})
+
     @app.post("/api/online/leave")
     def online_leave():
         """Déconnexion immédiate à la fermeture de la page (signal de sortie temps réel)."""
@@ -2120,11 +2155,18 @@ def create_online_app() -> Any:
         }
         access = _dev_access()
         pending = access["requests"] if dev_role == "owner" else []
+        deleted_ids = [int(r[0]) for r in conn.execute(
+            "SELECT message_id FROM message_events WHERE kind='delete' ORDER BY id DESC LIMIT 100"
+        ).fetchall()]
+        purge_at = float(conn.execute(
+            "SELECT MAX(at) FROM message_events WHERE kind='purge'"
+        ).fetchone()[0] or 0)
         conn.close()
         return jsonify({
             "members": members, "messages": messages, "you": you,
             "admins": admins, "maintenance": _maintenance()["maintenance"],
             "devRequests": pending, "serverTime": now,
+            "deletedIds": deleted_ids, "purgeAt": purge_at,
         })
 
     # ------------------------------------------------------------- chat
@@ -2882,7 +2924,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.2.5",
+            "version": "2.2.6",
         })
 
     @app.get("/api/admin/members")

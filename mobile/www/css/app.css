@@ -1111,6 +1111,8 @@ body.on-decks #deck-builder.vertical { margin-left: auto; margin-right: auto; }
   border: 1.5px solid var(--gold-dark); background: linear-gradient(160deg, #fffdf6, #ffeec2);
   box-shadow: 0 8px 24px rgba(169,118,5,.26);
 }
+.update-done-banner a { color: #0d6b37; font-weight: 800; text-decoration: underline; }
+#up-open-page { display: block; margin-top: 8px; text-align: center; text-decoration: none; }
 /* Arènes : cases stables, verrouillage et combat en direct */
 .arena-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
 .arena-slot {

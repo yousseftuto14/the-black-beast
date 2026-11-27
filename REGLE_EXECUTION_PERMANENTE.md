@@ -78,6 +78,10 @@ Aucune action de retrait (Kick, Ban, Mute) ne peut viser l'administrateur ou le 
 
 Avant chaque commande ou modification, consulter une source fiable (MDN, documentation Python, notes Supercell) pour valider la syntaxe et le vocabulaire. Ne pas toucher aux zones non concernées. Les commandes développeur sont regroupées dans « OUTILS SPÉCIAUX COMMANDE » ; toute action de blocage possède son antidote de déblocage, et le propriétaire n'est jamais bloqué par sa propre commande.
 
+## Authenticite APK et synchro des suppressions
+
+Toute action developpeur se propage au millimetre pres vers les APK externes installes via le lien public. Une suppression de message est journalisee puis annoncee a tous les clients ; le message retire ne doit jamais reapparaitre. Verifier la parite local / Render / APK (version, build, noticeId, hash du fichier servi) avant de clore. La production n utilise que des comptes officiels en ligne : aucun compte demo ou fictif par defaut, purge disponible si besoin. L avertissement de mise a jour comporte toujours un element cliquable Telecharger l application vers la page de telechargement en temps reel. Rappel permanent : temps reel fonctionnel, immobilisme, UTF-8 propre, verification web avant syntaxe, vocabulaire Clash Royale, anti-self-kick et antidote poison / medicament.
+
 ---
 
 Règle permanente — ne jamais la contourner, même pour une petite demande.
