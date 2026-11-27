@@ -130,6 +130,7 @@ def check_social_flows():
                 "nick": "TestSocial", "type": "text", "text": "Non-régression sociale"
             }, headers=headers)
             assert msg.status_code == 201, msg.get_json()
+            c.post("/api/member/register", json={"nick": "Ami", "password": "Secret123"})
             state = c.get("/api/online/state?nick=Ami&after=0").get_json()
             assert any(m["nick"] == "TestSocial" for m in state["members"])
             assert any(m["text"] == "Non-régression sociale" for m in state["messages"])
