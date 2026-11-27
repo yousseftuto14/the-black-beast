@@ -147,15 +147,11 @@
       <div class="up-track"><i id="up-bar"></i></div>
       <div class="up-count" id="up-count">6 s</div>
       <div class="up-actions">
-        <button class="btn primary" id="up-now">Mettre à jour maintenant</button>
-        <button class="btn outline" id="up-download">📥 Installer la mise à jour (APK)</button>
+        <button class="btn primary wide" id="up-now">⬇️ Télécharger la dernière version APK</button>
       </div>
-      <div class="up-note">Le nom et l'icône affichés sur le bureau viennent de l'APK installé, pas du site : ils ne changeront qu'après installation de la nouvelle version. C'est pour cela que l'ancien nom reste visible après une simple mise à jour du contenu.</div>
-      <div class="section-title">REMPLACER L'ANCIENNE APPLICATION</div>
+      <div class="up-note">Le nom et l'icône affichés sur le bureau viennent de l'APK installé, pas du site : ils ne changeront qu'après installation de la nouvelle version. Une seule installation suffit ; les mises à jour suivantes arrivent automatiquement.</div>
       <div class="up-menu">
-        <button id="up-background">⬇️ Télécharger en arrière-plan</button>
         <button id="up-settings">🧹 Gérer / retirer l'ancienne application</button>
-        <button id="up-copy">🔗 Copier le lien de téléchargement</button>
       </div>
     </div>
 
@@ -330,6 +326,7 @@
           <button class="btn tiny danger" id="dev-arena-delete">🗑 Supprimer l'arène</button>
           <button class="btn tiny danger" id="dev-arena-leave">🚪 Retirer un joueur</button>
           <button class="btn tiny danger" id="dev-arena-clear">🧹 Tout effacer</button>
+          <button class="btn tiny" id="dev-arena-reset">🔓 Déverrouiller les cases</button>
         </div>
         <div id="dev-arena-result" class="tag-row"></div>
       </div>
@@ -602,9 +599,20 @@
           <div class="input-row">
             <input id="arena-nick" type="text" placeholder="Votre pseudo (du chat)">
             <input id="arena-partner" type="text" placeholder="Partenaire (2v2)">
-            <button class="btn outline" id="btn-arena-join">Rejoindre</button>
+            <select id="arena-slot" aria-label="Choisir une case">
+              <option value="">Case libre</option>
+              <option value="1">Case 1</option><option value="2">Case 2</option>
+              <option value="3">Case 3</option><option value="4">Case 4</option>
+              <option value="5">Case 5</option><option value="6">Case 6</option>
+              <option value="7">Case 7</option><option value="8">Case 8</option>
+            </select>
           </div>
-          <small>8 places. Le vainqueur de la finale reçoit la 👑 couronne et un son d'applaudissements.</small>
+          <div class="input-row">
+            <button class="btn outline" id="btn-arena-join">Rejoindre</button>
+            <button class="btn primary" id="btn-arena-lock">✅ Valider / Bloquer ma place</button>
+            <button class="btn tiny outline" id="btn-arena-quit">🚪 Quitter l'arène</button>
+          </div>
+          <small>8 places. Choisissez votre case, verrouillez-la, puis le combat démarre quand toutes les cases sont prêtes. Le vainqueur reçoit la 👑 couronne.</small>
         </div>
         <div class="card amr-card">
           <div class="section-title">🏆 AMR LEAGUE ROYAL</div>

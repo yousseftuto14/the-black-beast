@@ -153,6 +153,19 @@ def _is_self_target(actor: str, target: str) -> bool:
     return bool(a and t and a == t)
 
 
+def _bracket_fighting(conn: sqlite3.Connection, bid: int) -> bool:
+    """Combat réel : statut 'fighting' ET au moins un joueur verrouillé encore connecté."""
+    row = conn.execute("SELECT status FROM brackets WHERE id=?", (bid,)).fetchone()
+    if not row or row["status"] != "fighting":
+        return False
+    online = conn.execute(
+        "SELECT COUNT(*) FROM bracket_entries e JOIN presence p ON lower(p.nick)=lower(e.nick) "
+        "WHERE e.bracket_id=? AND e.locked=1 AND p.last_seen>?",
+        (bid, time.time() - PRESENCE_TTL)
+    ).fetchone()[0]
+    return online >= 1
+
+
 _MEMBER_SESSION_DAYS = 30
 PRESENCE_TTL = 45
 
@@ -676,9 +689,13 @@ def _db() -> sqlite3.Connection:
                bracket_id INTEGER NOT NULL,
                nick TEXT NOT NULL,
                partner TEXT NOT NULL DEFAULT '',
-               slot INTEGER NOT NULL
+               slot INTEGER NOT NULL,
+               locked INTEGER NOT NULL DEFAULT 0
            )"""
     )
+    entry_columns = {row["name"] for row in conn.execute("PRAGMA table_info(bracket_entries)").fetchall()}
+    if "locked" not in entry_columns:
+        conn.execute("ALTER TABLE bracket_entries ADD COLUMN locked INTEGER NOT NULL DEFAULT 0")
     conn.execute(
         """CREATE TABLE IF NOT EXISTS bracket_results (
                bracket_id INTEGER NOT NULL,
@@ -1029,7 +1046,7 @@ def create_online_app() -> Any:
         try:
             manifest = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            manifest = {"version": "2.2.2", "maintenance": False}
+            manifest = {"version": "2.2.3", "maintenance": False}
         manifest["maintenance"] = _maintenance()["maintenance"]
         manifest["noticeId"] = _notice_id()
         manifest["serverUrl"] = _public_server_url()
@@ -2490,11 +2507,19 @@ def create_online_app() -> Any:
     def list_brackets():
         conn = _db()
         rows = conn.execute(
-            "SELECT b.*, (SELECT COUNT(*) FROM bracket_entries e WHERE e.bracket_id=b.id) AS players "
+            "SELECT b.*, (SELECT COUNT(*) FROM bracket_entries e WHERE e.bracket_id=b.id) AS players, "
+            "(SELECT COUNT(*) FROM bracket_entries e WHERE e.bracket_id=b.id AND e.locked=1) AS locked "
             "FROM brackets b ORDER BY b.created_at DESC LIMIT 30"
         ).fetchall()
+        items = [dict(r) for r in rows]
+        for item in items:
+            item["fighting"] = _bracket_fighting(conn, int(item["id"]))
+            item["entries"] = [dict(e) for e in conn.execute(
+                "SELECT nick,slot,locked FROM bracket_entries WHERE bracket_id=? ORDER BY slot",
+                (int(item["id"]),)
+            ).fetchall()]
         conn.close()
-        return jsonify([dict(r) for r in rows])
+        return jsonify(items)
 
     @app.post("/api/brackets")
     def create_bracket():
@@ -2539,19 +2564,31 @@ def create_online_app() -> Any:
                    else "Vous êtes déjà inscrit dans cette arène.")
             conn.close()
             return jsonify({"error": msg}), 400
-        count = conn.execute(
-            "SELECT COUNT(*) FROM bracket_entries WHERE bracket_id=?", (bid,)
-        ).fetchone()[0]
-        if count >= 8:
+        used = {int(r[0]) for r in conn.execute(
+            "SELECT slot FROM bracket_entries WHERE bracket_id=?", (bid,)
+        ).fetchall()}
+        if len(used) >= 8:
             conn.close()
             return jsonify({"error": "Tournoi complet (8 places)."}), 400
+        requested = payload.get("slot")
+        try:
+            slot = int(requested) if requested not in (None, "") else min(set(range(1, 9)) - used)
+        except (TypeError, ValueError):
+            conn.close()
+            return jsonify({"error": "Numéro de case invalide."}), 400
+        if slot < 1 or slot > 8:
+            conn.close()
+            return jsonify({"error": "Choisissez une case entre 1 et 8."}), 400
+        if slot in used:
+            conn.close()
+            return jsonify({"error": "Cette case est déjà occupée."}), 409
         conn.execute(
             "INSERT INTO bracket_entries(bracket_id,nick,partner,slot) VALUES(?,?,?,?)",
-            (bid, nick, str(payload.get("partner", ""))[:40], count + 1),
+            (bid, nick, str(payload.get("partner", ""))[:40], slot),
         )
         conn.commit()
         conn.close()
-        return jsonify({"ok": True, "slot": count + 1, "mode": bracket["mode"]})
+        return jsonify({"ok": True, "slot": slot, "mode": bracket["mode"], "fighting": False})
 
     @app.get("/api/brackets/<int:bid>")
     def get_bracket(bid: int):
@@ -2561,13 +2598,75 @@ def create_online_app() -> Any:
             conn.close()
             return jsonify({"error": "Tournoi introuvable."}), 404
         entries = [dict(r) for r in conn.execute(
-            "SELECT nick,partner,slot FROM bracket_entries WHERE bracket_id=? ORDER BY slot", (bid,)
+            "SELECT nick,partner,slot,locked FROM bracket_entries WHERE bracket_id=? ORDER BY slot", (bid,)
         ).fetchall()]
         results = [dict(r) for r in conn.execute(
             "SELECT round,match_index,winner FROM bracket_results WHERE bracket_id=?", (bid,)
         ).fetchall()]
+        fighting = _bracket_fighting(conn, bid)
         conn.close()
-        return jsonify({**dict(bracket), "entries": entries, "results": results})
+        return jsonify({**dict(bracket), "entries": entries, "results": results, "fighting": fighting})
+
+    @app.post("/api/brackets/<int:bid>/leave")
+    def player_leave_bracket(bid: int):
+        """Un joueur quitte volontairement sa case : elle se libère immédiatement pour tous."""
+        nick = str((request.get_json(silent=True) or {}).get("nick", "")).strip()[:40]
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        conn = _db()
+        cur = conn.execute(
+            "DELETE FROM bracket_entries WHERE bracket_id=? AND lower(nick)=lower(?)", (bid, nick)
+        )
+        if cur.rowcount:
+            conn.execute("UPDATE brackets SET status='open' WHERE id=? AND status='fighting'", (bid,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "left": bool(cur.rowcount)})
+
+    @app.post("/api/brackets/<int:bid>/lock")
+    def lock_bracket(bid: int):
+        """Valide et verrouille la case d'un joueur ; prêt pour le combat quand toutes les cases sont bloquées."""
+        payload = request.get_json(silent=True) or {}
+        nick = str(payload.get("nick", "")).strip()[:40]
+        if not nick:
+            return jsonify({"error": "Pseudo requis."}), 400
+        conn = _db()
+        row = conn.execute(
+            "SELECT id,slot,locked FROM bracket_entries WHERE bracket_id=? AND lower(nick)=lower(?)",
+            (bid, nick)
+        ).fetchone()
+        if not row:
+            conn.close()
+            return jsonify({"error": "Vous n'êtes pas inscrit dans cette arène."}), 404
+        conn.execute("UPDATE bracket_entries SET locked=1 WHERE id=?", (row["id"],))
+        total = conn.execute(
+            "SELECT COUNT(*) FROM bracket_entries WHERE bracket_id=?", (bid,)
+        ).fetchone()[0]
+        locked = conn.execute(
+            "SELECT COUNT(*) FROM bracket_entries WHERE bracket_id=? AND locked=1", (bid,)
+        ).fetchone()[0]
+        if total >= 2 and locked == total:
+            conn.execute("UPDATE brackets SET status='fighting' WHERE id=?", (bid,))
+        else:
+            conn.execute("UPDATE brackets SET status='open' WHERE id=? AND status='fighting'", (bid,))
+        fighting = _bracket_fighting(conn, bid)
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "slot": row["slot"], "locked": True,
+                        "ready": locked == total, "fighting": fighting})
+
+    @app.post("/api/brackets/<int:bid>/reset")
+    def reset_bracket(bid: int):
+        """Antidote développeur : déverrouie toutes les cases et rouvre l'arène."""
+        payload = request.get_json(silent=True) or {}
+        if not (_token_admin(request) or _role_level(str(payload.get("admin", ""))) >= 4):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        conn = _db()
+        conn.execute("UPDATE bracket_entries SET locked=0 WHERE bracket_id=?", (bid,))
+        conn.execute("UPDATE brackets SET status='open' WHERE id=?", (bid,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "message": "Cases déverrouillées et arène rouverte."})
 
     @app.post("/api/brackets/<int:bid>/result")
     def bracket_result(bid: int):
@@ -2619,9 +2718,12 @@ def create_online_app() -> Any:
         nick = str(payload.get("nick", "")).strip()[:40]
         if not bid or not nick:
             return jsonify({"error": "Arène et pseudo requis."}), 400
+        if _is_self_target(str(payload.get("admin", "")), nick):
+            return jsonify({"error": "Vous ne pouvez pas retirer votre propre session."}), 403
         conn = _db()
         conn.execute("DELETE FROM bracket_results WHERE bracket_id=? AND lower(winner)=lower(?)", (bid, nick))
         conn.execute("DELETE FROM bracket_entries WHERE bracket_id=? AND lower(nick)=lower(?)", (bid, nick))
+        conn.execute("UPDATE brackets SET status='open' WHERE id=? AND status='fighting'", (bid,))
         conn.commit()
         conn.close()
         return jsonify({"ok": True, "message": "Joueur retiré de l’arène."})
@@ -2682,7 +2784,7 @@ def create_online_app() -> Any:
             "maintenance": _maintenance(),
             "finder": {"count": len(_FINDER_CACHE["items"]), "updatedAt": _FINDER_CACHE["at"]},
             "serverTime": time.time(),
-            "version": "2.2.2",
+            "version": "2.2.3",
         })
 
     @app.get("/api/admin/members")

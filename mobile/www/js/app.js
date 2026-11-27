@@ -1629,6 +1629,12 @@
     if (!window.confirm('Supprimer toutes les arènes, inscriptions et résultats ?')) return;
     devArenaAction('/api/brackets/admin/clear-all', {});
   });
+  const devArenaReset = $('#dev-arena-reset');
+  if (devArenaReset) devArenaReset.addEventListener('click', () => {
+    const id = Number($('#dev-arena-id').value);
+    if (!id) return toast('Indiquez le numéro de l’arène.');
+    devArenaAction('/api/brackets/' + id + '/reset', {});
+  });
 
   /* ---------- Connexion par email (lien magique) et Google (prêt à l'emploi) ---------- */
   let pendingResetTicket = '';
@@ -2521,15 +2527,29 @@
     if ($('#arena-nick') && state.nickname) $('#arena-nick').value = state.nickname;
     try {
       const list = await api('/api/brackets');
-      $('#arena-list').innerHTML = list.length ? list.map(b => `
-        <div class="tournament">
-          <h3>⚔️ ${esc(b.title)}</h3>
+      $('#arena-list').innerHTML = list.length ? list.map(b => {
+        const bySlot = new Map((b.entries || []).map(e => [Number(e.slot), e]));
+        const slots = Array.from({ length: 8 }, (_, i) => {
+          const e = bySlot.get(i + 1);
+          return e
+            ? `<div class="arena-slot ${e.locked ? 'locked' : ''}" title="${esc(e.nick)}"><b>${esc(e.nick)}</b><small>${e.locked ? '? pr?t' : 'en attente'}</small></div>`
+            : `<div class="arena-slot empty"><b>?</b><small>libre</small></div>`;
+        }).join('');
+        const badge = b.fighting
+          ? '<span class="combat-live"><i class="combat-dot"></i> COMBAT EN DIRECT</span>' : '';
+        return `<div class="tournament">
+          <h3>?? ${esc(b.title)} ${badge}</h3>
           <div class="meta-line"><span class="pill green">${esc(b.mode)}</span>
             <span class="pill">${b.players}/8 inscrits</span>
-            ${b.winner ? `<span class="pill gold">👑 ${esc(b.winner)}</span>` : ''}</div>
+            <span class="pill">${b.locked || 0} pr?t(s)</span>
+            ${b.winner ? `<span class="pill gold">?? ${esc(b.winner)}</span>` : ''}</div>
+          <div class="arena-slots">${slots}</div>
           <div class="tag-row"><button class="btn tiny" data-arena="${b.id}">Voir l'arbre</button>
-            <button class="btn tiny primary" data-arena-join="${b.id}">Rejoindre</button></div>
-        </div>`).join('') : '<div class="empty">Aucune arène. Créez la vôtre !</div>';
+            <button class="btn tiny primary" data-arena-join="${b.id}">Rejoindre</button>
+            <button class="btn tiny" data-arena-lock="${b.id}">? Bloquer ma place</button>
+            <button class="btn tiny outline" data-arena-leave="${b.id}">?? Quitter</button></div>
+        </div>`;
+      }).join('') : '<div class="empty">Aucune ar?ne. Cr?ez la v?tre !</div>';
       $$('#arena-list [data-arena]').forEach(b => b.addEventListener('click', () => openArena(b.dataset.arena)));
       $$('#arena-list [data-arena-join]').forEach(b => b.addEventListener('click', async () => {
         const nick = $('#arena-nick').value.trim();
@@ -2537,13 +2557,43 @@
         try {
           const r = await api('/api/brackets/' + b.dataset.arenaJoin + '/join', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nick, partner: $('#arena-partner').value.trim() })
+            body: JSON.stringify({ nick, partner: $('#arena-partner').value.trim(), slot: $('#arena-slot').value })
           });
-          toast('Inscrit en position ' + r.slot); loadArenas();
+          toast('Inscrit en case ' + r.slot); loadArenas();
         } catch (e) { toast(e.message); }
       }));
+      const arenaAction = (selector, path, label) => {
+        $$('#arena-list [' + selector + ']').forEach(b => b.addEventListener('click', async () => {
+          const nick = $('#arena-nick').value.trim();
+          if (!nick) return toast('Entrez votre pseudo.');
+          try {
+            const r = await api('/api/brackets/' + b.getAttribute(selector) + '/' + path, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ nick })
+            });
+            toast(label + (r.fighting ? ' ? combat en direct !' : ''));
+            loadArenas();
+          } catch (e) { toast(e.message); }
+        }));
+      };
+      arenaAction('data-arena-lock', 'lock', 'Place bloqu?e');
+      arenaAction('data-arena-leave', 'leave', 'Place lib?r?e');
     } catch (e) { $('#arena-list').textContent = e.message; }
   }
+  $('#btn-arena-join').addEventListener('click', () => {
+    const first = document.querySelector('#arena-list [data-arena-join]');
+    if (first) first.click(); else toast('Cr?ez d?abord une ar?ne.');
+  });
+  $('#btn-arena-lock').addEventListener('click', () => {
+    const b = document.querySelector('#arena-list [data-arena-lock]');
+    if (b) b.click(); else toast('Rejoignez d?abord une ar?ne.');
+  });
+  $('#btn-arena-quit').addEventListener('click', () => {
+    const b = document.querySelector('#arena-list [data-arena-leave]');
+    if (b) b.click(); else toast('Aucune ar?ne ? quitter.');
+  });
+  setInterval(() => { if (document.querySelector('.screen.active[data-screen="arena"]')) loadArenas(); }, 2500);
+
   /* AMR League Royal — state serveur, résultats en direct et liaisons visuelles. */
   async function renderAmrLeague() {
     const bracket = $('#amr-bracket'), standings = $('#amr-standings');

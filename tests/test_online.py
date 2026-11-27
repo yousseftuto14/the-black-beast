@@ -272,3 +272,39 @@ def test_maintenance_major_block_flag(tmp_path, monkeypatch):
         "maintenance": False, "full": False, "message": "THE GOLDEN BEAST est en maintenance"
     }, headers=headers)
     assert off.status_code == 200 and off.get_json()["full"] is False
+
+
+
+def test_arena_slots_lock_leave_and_live_fighting(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    headers = {"X-Admin-Token": dev["token"]}
+    created = c.post("/api/brackets", json={"title": "Ar?ne test", "mode": "1v1", "nick": "A"})
+    assert created.status_code == 201
+    bid = created.get_json()["id"]
+
+    j = c.post("/api/brackets/" + str(bid) + "/join", json={"nick": "B", "slot": 3})
+    assert j.status_code == 200 and j.get_json()["slot"] == 3, j.get_json()
+    taken = c.post("/api/brackets/" + str(bid) + "/join", json={"nick": "C", "slot": 3})
+    assert taken.status_code == 409
+
+    c.get("/api/online/state?nick=A&after=0")
+    c.get("/api/online/state?nick=B&after=0")
+    assert c.post("/api/brackets/" + str(bid) + "/lock", json={"nick": "A"}).status_code == 200
+    second = c.post("/api/brackets/" + str(bid) + "/lock", json={"nick": "B"})
+    assert second.status_code == 200 and second.get_json()["fighting"] is True, second.get_json()
+    listed = c.get("/api/brackets").get_json()
+    row = next(x for x in listed if x["id"] == bid)
+    assert row["fighting"] is True and row["locked"] == 2
+
+    left = c.post("/api/brackets/" + str(bid) + "/leave", json={"nick": "B"})
+    assert left.status_code == 200 and left.get_json()["left"] is True
+    detail = c.get("/api/brackets/" + str(bid)).get_json()
+    assert all(e["nick"] != "B" for e in detail["entries"])
+    assert detail["fighting"] is False
+
+    c.post("/api/brackets/" + str(bid) + "/lock", json={"nick": "A"})
+    reset = c.post("/api/brackets/" + str(bid) + "/reset", json={"admin": "Youssef"}, headers=headers)
+    assert reset.status_code == 200
+    detail = c.get("/api/brackets/" + str(bid)).get_json()
+    assert detail["status"] == "open" and all(not e["locked"] for e in detail["entries"])

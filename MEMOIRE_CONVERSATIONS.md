@@ -821,3 +821,21 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Vérifications
 - `pytest` : **47 tests verts** (dont le drapeau de blocage majeur) ; `node --check app.js`, `py_compile` OK.
 - Immobilisme : seuls le panneau de commandes et l'avertissement ont changé ; aucun décalage constaté.
+
+---
+
+## 2026-11-27 — Arènes temps réel, decks vérifiés et APK couronné (cible 2.2.3)
+
+### Détection automatique de version
+- Le prompt mentionnait 2.2.1/2.2.2 comme références obsolètes : la version courante et cible est **2.2.3** (build 88). Le numéro de version n'est pas incrémenté sur demande explicite ; seul le `noticeId` est rafraîchi en `2026-11-27-v2.2.3-b88-arenes-apk` pour forcer la détection côté APK.
+
+### Actions
+- Arènes : colonne `locked` sur `bracket_entries`, endpoint `/join` avec choix de case 1-8, `/leave` joueur, `/lock` avec passage automatique au statut `fighting` quand toutes les cases sont prêtes, `/reset` développeur. `_bracket_fighting()` n'annonce un combat que si le statut serveur est `fighting` ET qu'un joueur verrouillé est réellement connecté. Anti-self-kick ajouté sur l'expulsion admin d'une arène.
+- Interface arènes : grille de 8 cases stables, badge vert clignotant « COMBAT EN DIRECT » quand le serveur le signale, boutons « Bloquer ma place » et « Quitter », rafraîchissement toutes les 2,5 s sur l'écran Arènes, antidote développeur « Déverrouiller les cases ».
+- Decks : `node --check` vert sur les 8 fichiers JS, `compileall` Python vert ; faute de frappe corrigée dans `engine.js` (« défense party » → « défense a été dépensée »).
+- APK : icône couronnée générée depuis l'emblème « À propos » (PNG mipmaps + icônes PWA, aucun visage humain) ; mêmes paquet et signature release ; bouton de téléchargement unique « Télécharger la dernière version APK » sur la page de mise à jour et la page d'installation.
+- Règle 100 ajoutée dans `DOCUMENTATION_TOTALE.md`.
+
+### Vérifications
+- `pytest` : **48 tests verts** (dont cases, verrouillage, départ, combat réel et reset).
+- Contrôle visuel à effectuer après déploiement ; APK à recompiler et comparer byte pour byte à `/download/app.apk`.
