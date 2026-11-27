@@ -944,3 +944,19 @@ Le refactor en modules (app.js → decks.js, home.js, maintenance.js) a introdui
 ### Verifications
 - node --check, py_compile et 58 tests verts (dont suppression effective d'une note vocale).
 - Memoire append-only, aucun historique efface.
+
+---
+
+## 2026-11-27 — Bouton Supprimer direct dans la messagerie (v2.2.10)
+
+### Perimetre
+- Uniquement la suppression cliquable des messages par l'administrateur/depveloppeur. Aucun autre onglet ni parametre modifie.
+
+### Actions
+- Bouton explicite `.msg-del` "Supprimer" dans chaque bulle pour isDev uniquement ; titre explicatif ; style Rouge discret, cible tactile 28 px.
+- Au clic : confirmation, API /api/online/admin/delete, retrait local immediate de state.messages, renderChat, puis poll ; propagation deja en place via deletedIds/purgeAt et suppression du fichier joint serveur.
+- Version **2.2.10 (build 95, versionCode 86)** ; regle 107 ajoutee.
+
+### Verifications reelles
+- Clic simulate en navigateur avec session developpeur/admin : bouton present, message absent du DOM, absent de /api/online/state, deletedIds incremente, 0 erreur console.
+- node --check et 58 tests verts avant deploiement.

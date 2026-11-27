@@ -9,7 +9,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.9', maintenance: false,
+      version: '2.2.10', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -2453,7 +2453,10 @@
       }
       const mine = m.nick === state.nickname;
       const time = m.created_at ? new Date(m.created_at * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
-      const actions = isDev ? `<div class="msg-actions"><button data-hide-msg="${m.id}">Masquer</button><button data-del-msg="${m.id}">Supprimer</button></div>` : '';
+      const actions = isDev ? `<div class="msg-actions">
+        <button class="msg-del" data-del-msg="${m.id}" title="Supprimer définitivement pour tous les membres et les APK">🗑 Supprimer</button>
+        <button data-hide-msg="${m.id}" title="Masquer seulement sur cet appareil">Masquer</button>
+      </div>` : '';
       return `<div class="msg ${mine ? 'mine' : 'theirs'} ${m.type === 'voice' ? 'voice-msg' : ''}"><span class="msg-author">${esc(m.nick)}</span>${body}${actions}<span class="msg-time">${esc(time)}</span></div>`;
     }).join('') || '<div class="empty">Aucun message. Dites bonjour !</div>');
     bindVoicePlayers(el);
@@ -2554,7 +2557,14 @@
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: Number(del.dataset.delMsg), admin: state.nickname })
         });
-        toast(r.ok ? 'Message supprimé.' : (r.error || 'Erreur'));
+        if (r.ok) {
+          const id = Number(del.dataset.delMsg);
+          state.messages = state.messages.filter(m => Number(m.id) !== id);
+          renderChat();
+          toast('Message supprimé pour tous.');
+        } else {
+          toast(r.error || 'Erreur');
+        }
         poll();
       } catch (err) { toast(err.message); }
     }

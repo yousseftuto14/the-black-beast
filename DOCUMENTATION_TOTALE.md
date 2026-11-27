@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.2.9 (build 94).**
+> **Version courante : 2.2.10 (build 95).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 > 
 > ⚠️ Divergence préalable corrigée : l'état réel du projet (code, version.json, Render, build.gradle) est en 2.1.6/build 84. L'annonce précédente de 2.1.12/build 94 ne correspondait pas à des modifications code effectives — cette divergence a été consignée dans le cahier des charges (CAHIER_DES_CHARGES.md) et corrigée ici pour refléter l'état réel.
@@ -177,6 +177,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 105. **Messagerie et lecteur de notes vocales (v2.2.8)** : le lecteur audio natif est remplacé par un lecteur centré dans la bulle de message, contenu dans `width:min(320px,100%)`, `max-width:100%` et `box-sizing:border-box` : aucun carré ne traverse ni ne déborde de l'écran. Il offre un bouton lecture/pause, une barre de progression et la durée lisible en `m:ss`, sur PC comme sur mobile/APK. Les messages conservent le temps réel, la suppression effective et l'alignement établi ; seuls le contraste dark-gold et l'espacement de la messagerie sont soignés. Aucun paramètre existant (configuration, maintenance, présence, préférences, réglages admin/développeur) n'est réinitialisé ou écrasé ; toutes les autres sections restent strictement immobiles. Encodage UTF-8 propre, sans « ? » parasite.
 
 106. **Alignement à droite et enregistrement vocal fiable (v2.2.9)** : tous les messages et lecteurs de notes vocales sont alignés à droite dans `#chat-messages` (`align-self:flex-end`, `margin-left:auto`, `max-width:92%`), sans chevauchement ni débordement, sur PC, mobile et APK. La capture vocale choisit un codec pris en charge (`webm/opus`, `mp4`, `3gpp`, `ogg`), adapte l'extension au MIME réel, demande les permissions avec des messages explicites (refus, absent, occupé), vérifie la session membre avant l'envoi et remplace `arrayBuffer` par `FileReader` sur les WebView anciennes : aucun échec silencieux. La suppression développeur retire aussi le fichier joint (surtout la note vocale) du stockage serveur, en plus de la journalisation `deletedIds`/`purgeAt` propagée au site et aux APK externes.
+
+107. **Bouton « Supprimer » direct dans la messagerie (v2.2.10)** : chaque message affiche, pour l'administrateur/développeur uniquement, un bouton cliquable explicite « 🗑 Supprimer » dans sa bulle, aligné à droite sans casser le cadrage ni le lecteur vocal. Le simple membre ne voit aucun bouton de suppression. Au clic : confirmation, appel immédiat à `/api/online/admin/delete`, retrait local du message, suppression du fichier joint côté serveur, puis propagation par `deletedIds`/`purgeAt` à tous les clients connectés, y compris les APK externes. Le message supprimé ne réapparaît ni au rechargement ni à la synchronisation.
 
 ## SOMMAIRE
 

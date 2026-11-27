@@ -787,5 +787,13 @@
       "Notes vocales fiables sur telephone",
       "Suppression des notes vocales definitive"
     ]
+  },
+  {
+    "version": "2.2.10",
+    "date": "2026-11-27",
+    "notes": [
+      "Bouton Supprimer direct dans la messagerie",
+      "Propagation immediate aux membres et APK"
+    ]
   }
 ]

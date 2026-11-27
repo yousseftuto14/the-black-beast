@@ -1,6 +1,6 @@
 {
-  "tache": "Messagerie alignee a droite et notes vocales fiables - v2.2.9",
-  "detail": "Termine : messages et lecteurs vocaux alignes a droite sans debordement, capture vocale avec codec/extension adaptes et erreurs explicites, suppression du fichier joint par le developpeur avec propagation aux APK. 58 tests verts.",
+  "tache": "Bouton Supprimer direct dans la messagerie - v2.2.10",
+  "detail": "Termine : bouton cliquable Supprimer present sur chaque message pour l'administrateur uniquement, retrait local immediat et propagation serveur aux membres et APK via deletedIds. Clic reellement teste en navigateur. 58 tests verts.",
   "statut": "terminé",
   "date": "2026-11-27"
 }
