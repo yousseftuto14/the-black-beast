@@ -1361,3 +1361,8 @@ L'utilisateur a signale deux fenetres rouges dupliquees et des icones mal aligne
 
 28 novembre 2026 - Regles maitres 1 a 255 et refonte UI unique
 Regles maitres 1 a 255 integrees, sources de verite unifiees, controle Edge permanent. Version The Golden Beast 2.2.25 build 110, panneau de mise a jour minimal, four suggestions appliquees dans l application, analyse battlelog bornee, APK recompile et signe.
+
+
+28 novembre 2026 - Mise a jour majeure 2.3.0 b111 et source de version unique
+
+La version affichee est desormais forcee depuis le manifeste distant. Le bouton À propos « Vérifier les mises à jour » propose uniquement le telechargement direct avec pourcentage ou le lien GitHub. Ancien flux supprime, indicateur gauche unique conserve.

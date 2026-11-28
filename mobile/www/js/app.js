@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.25', maintenance: false,
+      version: '2.3.0', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'https://the-black-beast.onrender.com',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -540,6 +540,12 @@
         const manifest = await fetchVersionManifest();
         if (!manifest) return null;
         const live = String(manifest.version || '');
+        if (live) {
+          state.config.version = live;
+          const vb = $('#version-badge'); if (vb) vb.textContent = 'v' + live;
+          const av = $('#about-version'); if (av) av.textContent = 'Version ' + live;
+          const mv = $('#maint-version'); if (mv) mv.textContent = 'Version ' + live;
+        }
         const notice = String(manifest.noticeId || '');
         const seenVersion = localStorage.getItem('cr_seen_version') || '';
         const seenNotice = localStorage.getItem('cr_seen_notice') || '';
@@ -601,7 +607,7 @@
     if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
     updateInstallBusy = false;
     const apply = $('#up-apply');
-    if (apply) { apply.disabled = false; apply.textContent = '✨ Installer la mise à jour'; }
+    if (apply) { apply.disabled = false; apply.textContent = '⬇ Télécharger en direct'; }
     const strict = $('#up-strict');
     if (strict) strict.classList.add('hidden');
     const bar = $('#up-bar'), count = $('#up-count');
@@ -701,7 +707,7 @@
       setAboutUpdateStatus('Vérification impossible.', 'Vérifiez la connexion puis réessayez.', 0);
     } finally {
       btnCheckUpdates.disabled = false;
-      btnCheckUpdates.textContent = '⬇ VÉRIFIER LES MISES À JOUR';
+      btnCheckUpdates.textContent = 'Vérifier les mises à jour';
     }
   });
 
@@ -713,7 +719,7 @@
     const nativeApp = !!window.AndroidBridge;
     if (strict) strict.classList.toggle('hidden', !nativeApp);
     if (apply && state.config.version) {
-      apply.textContent = nativeApp ? '✨ Installer la mise à jour v' + state.config.version : '🐙 Ouvrir GitHub pour télécharger v' + state.config.version;
+      apply.textContent = nativeApp ? '⬇ Télécharger en direct v' + state.config.version : '🐙 Ouvrir GitHub pour télécharger v' + state.config.version;
     }
     if (nativeApp) setUpdState('Mise à jour requise — installation native', 0);
     const panel = $('#update-panel');

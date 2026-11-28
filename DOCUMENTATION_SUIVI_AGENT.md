@@ -541,3 +541,12 @@ Contrôles : `node --check` sur 13 fichiers JS, `py_compile`, 71 pytest verts, `
 - Suggestions professionnelles cochables appliquees et forcees dans l application (localStorage cr_suggestions).
 - Correctifs stabilite : analyse battlelog limitee a 30 entrees, gestionnaires DOM proteges, aucun gel au chargement.
 - Checks locaux : npm run check et npm run verify exit 0, RESULTAT SAIN, 71 pytest, 255 regles MD uniques.
+
+
+## 41. Mise a jour majeure 2.3.0 b111 - source de version unique
+
+- Version 2.3.0 build 111, notice 2026-11-28-v2.3.0-b111.
+- Source de version unique : manifeste distant /api/version, badges mis a jour au boot.
+- Bouton À propos « Vérifier les mises à jour » : téléchargement direct avec barre ou lien GitHub.
+- Ancien flux de mise a jour retire ; indicateur gauche unique conserve.
+- npm run check SAIN sans serveur manuel (boot_check auto-serveur + repli statique Render).

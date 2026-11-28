@@ -1,15 +1,15 @@
 {
-  "version": "2.2.25",
-  "build": 110,
+  "version": "2.3.0",
+  "build": 111,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Interface de mise à jour unique : suppression des deux fenêtres rouges dupliquées.",
-    "Fond dédié derrière le panneau pour un affichage net sur Android.",
-    "Icônes alignées et suggestions professionnelles cochables.",
-    "Règle 149 renforcée : suggestions cochables obligatoires en fin de projet."
+    "Version majeure : affichage de version force depuis le serveur public.",
+    "Bouton A propos : Verifier les mises a jour, deux options uniquement.",
+    "Telechargement direct avec barre de pourcentage en direct.",
+    "Lien GitHub direct vers la derniere release du profil."
   ],
   "suggestions": [
     "Tester l'installation native",

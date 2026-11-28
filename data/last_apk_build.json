@@ -1,8 +1,8 @@
 {
-    "build":  110,
-    "version":  "2.2.25",
-    "size":  38791082,
-    "sha256":  "5a2c3a583dafe504d1c21641bb3eb303be973a18653329c19cafedf556c383b4",
-    "builtAt":  "2026-11-28T14:52:59",
-    "file":  "TheGoldenBeast-v2.2.25-b110.apk"
+    "build":  111,
+    "version":  "2.3.0",
+    "size":  38791080,
+    "sha256":  "8da2be5e98a273d8fcfb280d564ecb750a226b9a5930d4cd19d8612052ed1357",
+    "builtAt":  "2026-11-28T15:23:08",
+    "file":  "TheGoldenBeast-v2.3.0-b111.apk"
 }

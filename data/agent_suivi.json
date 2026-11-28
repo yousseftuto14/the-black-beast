@@ -1,8 +1,8 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.2.25",
-  "build": 110,
+  "version_projet": "2.3.0",
+  "build": 111,
   "regle": 255,
   "entrees": [
     {
@@ -938,6 +938,13 @@
       "regle": 255,
       "statut": "regles_maitres_ui_unique_terminee",
       "detail": "Regles 1-255 integrees, bouton mise a jour gauche unique, panneau minimal direct+GitHub, suggestions forcees, analyse bornee, APK recompile."
+    },
+    {
+      "version": "2.3.0",
+      "build": 111,
+      "regle": 255,
+      "statut": "majeure_source_version_unique_terminee",
+      "detail": "Version forcee depuis manifeste distant, bouton À propos deux options, check SAIN sans serveur manuel."
     }
   ]
 }
