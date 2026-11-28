@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-28 04:46:23",
+  "at": "2026-11-28 05:29:31",
   "ok": false,
   "checks": [
     {
@@ -24,7 +24,7 @@
     },
     {
       "name": "Compte à rebours robuste",
-      "ok": true,
+      "ok": false,
       "detail": "progression réelle + badge + watchdogs"
     },
     {

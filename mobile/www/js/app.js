@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.17', maintenance: false,
+      version: '2.2.18', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -526,14 +526,40 @@
   }
   function retry() { location.reload(); }
 
-  // Mise à jour visuelle : barre de progression 6 s puis rechargement.
+  // Panneau de mise à jour : une action claire, états explicites, fallback propre (règles 131/133).
   let updateTimer = null;
+  let updateInstallBusy = false;
   function closeUpdatePanel() {
     const panel = $('#update-panel');
     if (panel) panel.classList.add('hidden');
     const box = $('#update-progress');
     if (box) box.classList.add('hidden');
     if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
+    updateInstallBusy = false;
+    const apply = $('#up-apply');
+    if (apply) { apply.disabled = false; apply.textContent = '✨ Installer la mise à jour'; }
+    const bar = $('#up-bar'), count = $('#up-count');
+    if (bar) bar.style.width = '0%';
+    if (count) count.textContent = 'Nouvelle version détectée';
+  }
+  function setUpdState(text, pct) {
+    const count = $('#up-count'), bar = $('#up-bar');
+    if (count) count.textContent = text;
+    if (bar) bar.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
+  }
+  function apkUrl() { return serverBase().replace(/\/$/, '') + '/download/app.apk'; }
+  function openApkLink() {
+    const url = apkUrl();
+    try {
+      if (window.AndroidBridge && typeof native === 'function') {
+        const r = native('openExternal', { url: url });
+        if (r && r.error) throw new Error(r.error);
+        return true;
+      }
+    } catch (e) {}
+    try { window.open(url, '_blank', 'noopener'); return true; } catch (e) {}
+    try { location.href = url; return true; } catch (e) {}
+    return false;
   }
   /* Mise à jour web en un clic :-cache local vidé, une seule reload, aucun loop (règle 133). */
   function applyWebUpdateOnce() {
@@ -556,6 +582,8 @@
     const cta = $('#btn-update-cta'), left = $('#btn-update-left');
     const pv = $('#update-panel-version');
     if (pv) pv.textContent = state.config.version ? '— v' + state.config.version : '';
+    const apply = $('#up-apply');
+    if (apply && state.config.version) apply.textContent = '✨ Installer la mise à jour v' + state.config.version;
     if (cta) cta.classList.remove('hidden');
     if (left) left.classList.remove('hidden');
     const panel = $('#update-panel');
@@ -568,44 +596,65 @@
     if (panel) panel.classList.remove('hidden');
   });
   async function startNativeUpdate() {
+    if (updateInstallBusy) return true;
     if (!window.AndroidBridge) {
-      const panel = $('#update-panel');
-      if (panel) panel.classList.remove('hidden');
-      toast('La mise à jour est prête dans ce navigateur.');
-      return false;
+      setUpdState('Lien APK ouvert dans le navigateur', 100);
+      openApkLink();
+      return true;
     }
+    updateInstallBusy = true;
+    const apply = $('#up-apply');
+    if (apply) { apply.disabled = true; apply.textContent = 'Installation en cours…'; }
+    setUpdState('Téléchargement 0 %', 0);
     try {
       const base = serverBase().replace(/\/$/, '');
       const res = await fetch(base + '/api/version', { cache: 'no-store' });
       const info = await res.json();
+      if (apply) apply.textContent = 'Installation v' + info.version + '…';
       const fileName = 'TheGoldenBeast-v' + info.version + '-b' + info.build + '.apk';
       const r = native('downloadUpdate', { url: base + '/download/app.apk', fileName });
-      if (!r || r.error) { toast('Téléchargement indisponible.'); return false; }
-      toast('Téléchargement en cours : ' + fileName);
-      const bar = $('#up-bar'), label = $('#up-count');
-      let tries = 0;
-      const timer = setInterval(() => {
-        tries++;
-        const s = native('downloadStatus', {}) || {};
-        if (s.total > 0) {
-          const pct = Math.max(0, Math.min(100, Math.round(((s.done || 0) / s.total) * 100)));
-          if (bar) bar.style.width = pct + '%';
-          if (label) label.textContent = pct + '%';
-        }
-        if (s.status === 2) {
-          clearInterval(timer);
-          if (bar) bar.style.width = '100%';
-          if (label) label.textContent = '100%';
-          const ins = native('installUpdate', {});
-          toast(ins && ins.error ? ins.error : 'Installation lancée dans l’application.');
-        } else if (s.status === -1 || tries > 180) {
-          clearInterval(timer);
-          toast('Échec du téléchargement. Réessayez.');
-        }
-      }, 1000);
-      return true;
+      if (!r || r.error) throw new Error((r && r.error) || 'Téléchargement indisponible.');
+      const started = Date.now();
+      return await new Promise(resolve => {
+        const timer = setInterval(() => {
+          const s = native('downloadStatus', {}) || {};
+          let pct = 0;
+          if (s.total > 0) pct = Math.max(0, Math.min(100, Math.round(((s.done || 0) / s.total) * 100)));
+          setUpdState('Téléchargement ' + pct + ' %', pct);
+          const done = () => {
+            clearInterval(timer);
+            setUpdState('Prêt à installer', 100);
+            const ins = native('installUpdate', {});
+            if (ins && ins.error) {
+              setUpdState('Erreur — utilisez le lien APK', 100);
+              toast(ins.error);
+            } else {
+              setUpdState('Installation lancée', 100);
+              toast('Installation lancée dans l’application.');
+              try { if (window.CRSound && CRSound.updateDone) CRSound.updateDone(); } catch (e) {}
+            }
+            updateInstallBusy = false;
+            if (apply) { apply.disabled = false; apply.textContent = '✨ Réinstaller la mise à jour'; }
+            resolve(true);
+          };
+          const fail = msg => {
+            clearInterval(timer);
+            setUpdState('Erreur — utilisez le lien APK', 100);
+            toast(msg);
+            updateInstallBusy = false;
+            if (apply) { apply.disabled = false; apply.textContent = '✨ Réessayer l’installation'; }
+            resolve(false);
+          };
+          if (s.status === 2) done();
+          else if (s.status === -1) fail('Échec du téléchargement. Utilisez le lien APK.');
+          else if (Date.now() - started > 90000) fail('Téléchargement trop long. Utilisez le lien APK.');
+        }, 700);
+      });
     } catch (e) {
-      toast('Mise à jour impossible : ' + e.message);
+      setUpdState('Erreur — utilisez le lien APK', 100);
+      toast('Mise à jour impossible : ' + (e && e.message ? e.message : e));
+      updateInstallBusy = false;
+      if (apply) { apply.disabled = false; apply.textContent = '✨ Réessayer l’installation'; }
       return false;
     }
   }
@@ -613,21 +662,17 @@
   if (upClose) upClose.addEventListener('click', closeUpdatePanel);
 
   const upApply = $('#up-apply');
-  if (upApply) upApply.addEventListener('click', async () => {
-    upApply.disabled = true;
-    const old = upApply.textContent;
-    upApply.textContent = 'Mise à jour en cours…';
-    if (window.AndroidBridge) {
-      const ok = await startNativeUpdate();
-      if (!ok) { upApply.disabled = false; upApply.textContent = old; }
-      return;
-    }
-    applyWebUpdateOnce();
-  });
+  if (upApply) upApply.addEventListener('click', async () => { await startNativeUpdate(); });
   const upNow = $('#up-now');
-  if (upNow) upNow.addEventListener('click', async () => {
-    const ok = await startNativeUpdate();
-    if (!ok && window.AndroidBridge) { showUpdateCta(); startUpdateRefresh(); }
+  if (upNow) upNow.addEventListener('click', () => {
+    setUpdState('Lien APK ouvert dans le navigateur', 100);
+    openApkLink();
+    toast('Lien APK ouvert. Validez le téléchargement puis l’installation.');
+  });
+  const upRefresh = $('#up-refresh');
+  if (upRefresh) upRefresh.addEventListener('click', () => {
+    setUpdState('Actualisation de l’affichage', 30);
+    applyWebUpdateOnce();
   });
   const upCopy = $('#up-copy');
   if (upCopy) upCopy.addEventListener('click', async () => {
@@ -649,41 +694,9 @@
     toast('Mise à jour disponible — téléchargez-la depuis le panneau.');
   });
   function startUpdateRefresh() {
-    const box = $('#update-progress'), bar = $('#update-bar'), label = $('#update-countdown');
-    const panel = $('#update-panel'), upBar = $('#up-bar'), upCount = $('#up-count');
     if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
-    if (!box || !bar || !label) { location.reload(); return; }
-    if (panel) panel.classList.remove('hidden');
-    box.classList.remove('hidden');
-    const DURATION = 6000;
-    const started = Date.now();
-    bar.style.transition = 'none';
-    bar.style.width = '0%';
-    if (upBar) { upBar.style.transition = 'none'; upBar.style.width = '0%'; }
-    void bar.offsetWidth;
-    bar.style.transition = 'width 6s linear';
-    bar.style.width = '100%';
-    if (upBar) { upBar.style.transition = 'width 6s linear'; upBar.style.width = '100%'; }
-    label.textContent = '6 s';
-    if (upCount) upCount.textContent = '6 s';
-    const finish = () => {
-      if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
-      bar.style.width = '100%';
-      label.textContent = '0 s';
-      if (upCount) upCount.textContent = '0 s';
-      localStorage.setItem('cr_update_done', '1');
-      try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {}
-      location.reload();
-    };
-    updateTimer = setInterval(() => {
-      const elapsed = Date.now() - started;
-      const left = Math.max(0, Math.ceil((DURATION - elapsed) / 1000));
-      label.textContent = left + ' s';
-      if (upCount) upCount.textContent = left + ' s';
-      if (elapsed >= DURATION) finish();
-    }, 200);
-    setTimeout(finish, DURATION + 600);
-    setTimeout(() => { location.reload(); }, DURATION + 2500);
+    setUpdState("Actualisation de l'affichage", 100);
+    applyWebUpdateOnce();
   }
 
   function updateNet() {

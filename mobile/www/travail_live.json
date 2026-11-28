@@ -1,17 +1,17 @@
 {
-  "titre": "Cycle de deploiement autorise - v2.2.17",
-  "tache": "Etape 5 - Preparation de l'APK test - 0%",
-  "detail": "Version 2.2.17 build 102 publiee localement. Checks locaux verts sauf coherence Render encore ancienne (2.2.16/101), a corriger par le deploiement autorise. Aucune regeneration de regle.",
+  "titre": "Refonte du panneau de mise a jour et deploiement complet - v2.2.18",
+  "tache": "Etape 3 - Version 2.2.18 et checks locaux - 40%",
+  "detail": "Panneau refondu avec un seul bouton Installer la mise a jour, fallback propre et actualisation separee. Version 2.2.18 build 103 publiee localement; checks en cours avant APK et deploiement.",
   "statut": "en_cours_local",
-  "version": "2.2.17",
-  "build": 102,
+  "version": "2.2.18",
+  "build": 103,
   "steps": [
     "Etape 1 - Flux direct actif des la seconde 0 - 100% (termine)",
-    "Etape 2 - Audit reel git, outils, services et release - 100% (termine)",
-    "Etape 3 - Version 2.2.17 build 102 et notes publiees - 100% (termine)",
-    "Etape 4 - Verifications locales syntaxe et tests - 100% (termine)",
-    "Etape 5 - Compilation et signature APK test - 0% (en cours)",
-    "Etape 6 - Synchronisation deploy_ready, commit, push et verification Render - 0% (en attente)",
-    "Etape 7 - Sauvegarde miroir unique et rapport final - 0% (en attente)"
+    "Etape 2 - Refonte panneau et rendu montre - 100% (termine)",
+    "Etape 3 - Version 2.2.18 et checks locaux - 40% (en cours)",
+    "Etape 4 - Build APK test 2.2.18 b103 - 0% (en attente)",
+    "Etape 5 - Sync deploy_ready, commit et push - 0% (en attente)",
+    "Etape 6 - Verification Render, version, statut et hash APK - 0% (en attente)",
+    "Etape 7 - Sauvegarde miroir et compte-rendu - 0% (en attente)"
   ]
 }
