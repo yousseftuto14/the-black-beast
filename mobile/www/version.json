@@ -1,14 +1,14 @@
 {
-  "version": "2.2.19",
-  "build": 104,
+  "version": "2.2.20",
+  "build": 105,
   "maintenance": false,
   "maintenanceMessage": "THE GOLDEN BEAST est en maintenance",
   "serverUrl": "https://the-black-beast.onrender.com",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "Panneau de mise a jour : un seul bouton Installer la mise a jour avec progression reelle",
-    "Fallback propre : Ouvrir le lien APK si le pont natif est absent ou en echec",
-    "Correctif badge et compte a rebours apres refonte du panneau",
+    "Option de telechargement GitHub dans le panneau de mise a jour",
+    "Lien direct vers la page des versions du depot prive",
+    "Version 2.2.20 build 105 pour synchronisation Render et APK",
     "Parametres, positions et zones critiques preservés"
   ]
 }

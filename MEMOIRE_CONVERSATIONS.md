@@ -1295,3 +1295,11 @@ Aucun deploiement ni resynchronisation deploy_ready n'a ete effectue.
 - Actions : publication 2.2.17/build 102, generation notes/historique/notice, compilation APK test, synchronisation deploy_ready, commit/push, verification Render, sauvegarde miroir unique.
 - Verifications : syntaxe JS/Python, 71 pytest, npm run check / npm run verify RESULTAT SAIN, hash APK identique local/public, navigation navigateur sans erreur ni debordement.
 - Deploiement : autorise et execute ; aucun secret ni token affiche ou modifie.
+
+
+## 28 novembre 2026 - Deploiement autorise v2.2.19 build 104
+
+- Analyse : apres refonte du panneau de mise a jour, quality_check detectait la perte de `clearAppBadge`; la source `mobile/www/js/app.js` a ete corrigee, pas le controle.
+- Actions : publication 2.2.19/build 104, nouveau panneau d'installation avec fallback APK, reconstruction APK, synchronisation et push deploy_ready, verification Render et APK public.
+- Verifications : syntaxe JS/Python, 71 pytest, npm run check / npm run verify RESULTAT SAIN, noticeId identique local/Render, hash APK identique, navigateur 0 erreur console et 0 debordement.
+- Deploiement : autorise et execute sur Render, Git deploy_ready et APK; aucun secret ni token affiche ou modifie; aucun build iOS ni publication depot racine dans cet environnement Windows.

@@ -878,5 +878,15 @@
       "Correctif badge et compte a rebours apres refonte du panneau",
       "Parametres, positions et zones critiques preservés"
     ]
+  },
+  {
+    "version": "2.2.20",
+    "date": "2026-11-28",
+    "notes": [
+      "Option de telechargement GitHub dans le panneau de mise a jour",
+      "Lien direct vers la page des versions du depot prive",
+      "Version 2.2.20 build 105 pour synchronisation Render et APK",
+      "Parametres, positions et zones critiques preservés"
+    ]
   }
 ]

@@ -1,8 +1,8 @@
 {
-    "build":  104,
-    "version":  "2.2.19",
-    "size":  38788212,
-    "sha256":  "19b24db60bb5ce1d6d975b8a84c040c141613feda43e51ce83d97915145482c0",
-    "builtAt":  "2026-11-28T05:43:51",
-    "file":  "ClashIntelligence-v2.2.19-b104.apk"
+    "build":  105,
+    "version":  "2.2.20",
+    "size":  38788326,
+    "sha256":  "fcbb1ccc6f6f5a016a18655927f5708041961c23e74060c97aad0dcd10f844d4",
+    "builtAt":  "2026-11-28T06:42:58",
+    "file":  "ClashIntelligence-v2.2.20-b105.apk"
 }

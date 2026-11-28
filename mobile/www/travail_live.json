@@ -1,17 +1,18 @@
 {
-  "titre": "Refonte du panneau de mise a jour et deploiement complet - v2.2.18",
-  "tache": "Etape 3 - Version 2.2.18 et checks locaux - 40%",
-  "detail": "Panneau refondu avec un seul bouton Installer la mise a jour, fallback propre et actualisation separee. Version 2.2.18 build 103 publiee localement; checks en cours avant APK et deploiement.",
+  "titre": "Mise a jour GitHub et option de telechargement - v2.2.20",
+  "tache": "Etape 5 - APK 2.2.20 et release GitHub - 0%",
+  "detail": "Version 2.2.20 build 105 publiee localement. Option GitHub ajoutee au panneau. Preparation APK, release GitHub et deploiement en cours, sans afficher d'URL ni de token.",
   "statut": "en_cours_local",
-  "version": "2.2.18",
-  "build": 103,
+  "version": "2.2.20",
+  "build": 105,
   "steps": [
     "Etape 1 - Flux direct actif des la seconde 0 - 100% (termine)",
-    "Etape 2 - Refonte panneau et rendu montre - 100% (termine)",
-    "Etape 3 - Version 2.2.18 et checks locaux - 40% (en cours)",
-    "Etape 4 - Build APK test 2.2.18 b103 - 0% (en attente)",
-    "Etape 5 - Sync deploy_ready, commit et push - 0% (en attente)",
-    "Etape 6 - Verification Render, version, statut et hash APK - 0% (en attente)",
-    "Etape 7 - Sauvegarde miroir et compte-rendu - 0% (en attente)"
+    "Etape 2 - Audit compte GitHub et depot - 100% (termine)",
+    "Etape 3 - Option GitHub dans panneau mise a jour - 100% (termine)",
+    "Etape 4 - Version 2.2.20 build 105 publiee - 100% (termine)",
+    "Etape 5 - APK 2.2.20 et notes de version - 0% (en cours)",
+    "Etape 6 - Release GitHub, categorisation et push - 0% (en attente)",
+    "Etape 7 - Verification Render/APK et checks finaux - 0% (en attente)",
+    "Etape 8 - Sauvegarde miroir et rapport - 0% (en attente)"
   ]
 }

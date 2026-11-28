@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.19', maintenance: false,
+      version: '2.2.20', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -552,8 +552,8 @@
     if (bar) bar.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
   }
   function apkUrl() { return serverBase().replace(/\/$/, '') + '/download/app.apk'; }
-  function openApkLink() {
-    const url = apkUrl();
+  function githubReleasesUrl() { return 'https://github.com/yousseftuto14/the-black-beast/releases/latest'; }
+  function openExternalUrl(url) {
     try {
       if (window.AndroidBridge && typeof native === 'function') {
         const r = native('openExternal', { url: url });
@@ -565,6 +565,7 @@
     try { location.href = url; return true; } catch (e) {}
     return false;
   }
+  function openApkLink() { return openExternalUrl(apkUrl()); }
   /* Mise à jour web en un clic :-cache local vidé, une seule reload, aucun loop (règle 133). */
   function applyWebUpdateOnce() {
     try {
@@ -677,6 +678,12 @@
   if (upRefresh) upRefresh.addEventListener('click', () => {
     setUpdState('Actualisation de l’affichage', 30);
     applyWebUpdateOnce();
+  });
+  const upGithub = $('#up-github');
+  if (upGithub) upGithub.addEventListener('click', () => {
+    setUpdState('Ouverture des téléchargements GitHub', 100);
+    openExternalUrl(githubReleasesUrl());
+    toast('Page GitHub des versions ouverte.');
   });
   const upCopy = $('#up-copy');
   if (upCopy) upCopy.addEventListener('click', async () => {

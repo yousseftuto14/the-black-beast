@@ -431,3 +431,16 @@ Contrôles : `node --check` sur 13 fichiers JS, `py_compile`, 71 pytest verts, `
 - APK test compile et signe localement : `ClashIntelligence-v2.2.17-b102.apk`, 38 787 985 octets, SHA-256 `b2536ee3508552506702064f513de6d88179790cd4ff244c92f107d769c93692`.
 - Une seule sauvegarde miroir `robocopy /MIR` apres verification, puis rapport final francais avec procedures de test sur telephone.
 - Aucune nouvelle regle ajoutee pour ce cycle de deploiement.
+
+
+## 31. Deploiement autorise v2.2.19 build 104 - panneau de mise a jour et correctif badge
+
+- Accord explicite de Youssef pour implementer localement le panneau d'installation avec fallback propre puis publier sur tous les cotes.
+- Panneau refondu : un seul bouton primary « Installer la mise a jour », fallback visible « Ouvrir le lien APK », action separee « Actualiser l'affichage », progression reelle via `downloadStatus`, timeout 90 s, aucun double rechargement.
+- Correctif source : `clearUpdateBadge()` appele dans `closeUpdatePanel()` pour preservr `clearAppBadge` exige par quality_check.py ; aucune modification du fichier de controle.
+- Version 2.2.19, build 104, versionCode Android 104, noticeId `2026-11-28-v2.2.19-b104`.
+- APK test compile et signe : `ClashIntelligence-v2.2.19-b104.apk`, 38 788 212 octets, SHA-256 `19b24db60bb5ce1d6d975b8a84c040c141613feda43e51ce83d97915145482c0`.
+- deploy_ready synchronise avec exclusions des secrets/artefacts, commit `eb7455d` pousse sur origin/main, statut final propre ; depot racine non touche.
+- Verification Render : `/api/version` 2.2.19/104 avec notice correcte, `/api/live/status` synced:true, hash APK public identique au local.
+- Verification locale : node --check JS, py_compile backend/scripts, 71 pytest verts, npm run check / npm run verify RESULTAT SAIN, 144 regles MD uniques, identite OK, compte a rebours robuste OK, qualite OK.
+- Aucune nouvelle regle ajoutee pour ce cycle de deploiement.

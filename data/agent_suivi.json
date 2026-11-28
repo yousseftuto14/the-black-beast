@@ -1,8 +1,8 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.2.17",
-  "build": 102,
+  "version_projet": "2.2.19",
+  "build": 104,
   "regle": 145,
   "entrees": [
     {
@@ -744,6 +744,32 @@
         "npm run check / npm run verify RESULTAT SAIN",
         "APK test SHA-256 verifie",
         "Render /api/version et /api/live/status coherents",
+        "navigateur 0 erreur console, 0 debordement horizontal"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "autorise_et_effectue"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Deploiement autorise v2.2.19 build 104 - panneau mise a jour, fallback APK et correctif badge",
+      "statut": "deploiement_effectue",
+      "version": "2.2.19",
+      "build": 104,
+      "regle": 145,
+      "modules": [
+        "mobile/www/index.html",
+        "mobile/www/js/app.js",
+        "downloads/app.apk",
+        "deploy_ready/downloads/app.apk"
+      ],
+      "verifications": [
+        "node --check JS",
+        "py_compile backend/scripts",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT SAIN",
+        "Render /api/version 2.2.19/104",
+        "Render /api/live/status synced:true",
+        "APK public SHA-256 identique au local",
         "navigateur 0 erreur console, 0 debordement horizontal"
       ],
       "secrets_modifies": false,
