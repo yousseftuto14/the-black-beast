@@ -511,3 +511,23 @@ Contrôles : `node --check` sur 13 fichiers JS, `py_compile`, 71 pytest verts, `
 - `app.css` : styles scopes des nouvelles cartes, sans decalage ni defilement horizontal.
 - Binaire renomme `TheGoldenBeast-v2.2.22-b107.apk` ; `scripts/build_apk.ps1` et `data/last_apk_build.json` adoptent la convention `TheGoldenBeast-vX.Y.Z-bN.apk`.
 - Checks locaux : `npm run check` et `npm run verify` exit 0, RESULTAT SAIN, 71 pytest, 147 regles MD uniques, identite et qualite OK.
+
+## 38. Correction critique de la mise a jour native - 28 novembre 2026
+
+- Rapport utilisateur : erreur d'installation, barre a 100 % sans mise a jour, lien GitHub inactif.
+- Causes corrigees : DownloadManager renommait le fichier en `-1.apk` alors que le pont natif memorisait le nom demande ; `window.open` dans la WebView ne ouvrait rien et bloquait le repli ; le panneau de mise a jour n'etait pas toujours affiche a l'ouverture.
+- `MainActivity.java` : `downloadUpdate()` refuse toute URL non https, nettoie le nom de fichier, supprime un fichier existant du meme nom avant le telechargement et enregistre le chemin reel; `downloadStatus()` lit `COLUMN_LOCAL_URI` et conserve le chemin effectif; `installUpdate()` utilise ce chemin puis le nom puis une requete DownloadManager, avec FileProvider et ACTION_INSTALL_PACKAGE. La confirmation systeme Android reste obligatoire.
+- `app.js` : `openExternalUrl()` passe par le pont natif en priorite et evite `window.open` dans la WebView; `showUpdateCta()` affiche immediatement le panneau; `startNativeUpdate() offre un repli GitHub en cas d'echec d'installation.
+- Version portee a 2.2.23 / build 108 avec noticeId `2026-11-28-v2.2.23-b108`, cache service worker `blackbeast-v2.2.23`, APK `TheGoldenBeast-v2.2.23-b108.apk` (38 790 398 octets, SHA-256 `b0b9598c591c2296602de9b451b28921c830a8d217e96c451734cc77afd6a3b5`) et endpoint public `/download/app.apk` inchange.
+- Regle 149 ajoutee : suggestions cochables a choix multiple a chaque tache et analyse continue du site.
+- Controles : `npm run check` et `npm run verify` exit 0, RESULTAT SAIN, 71 pytest, 148 regles MD uniques; Render `/api/version` et `/api/live/status` synchronises.
+
+## 39. Refonte UI mise a jour unique et suggestions cochables - 28 novembre 2026
+
+- Suppression des deux boutons rouges dupliques (#btn-update-left, #btn-update-cta) dans index.html.
+- Ajout d'un fond dedie #update-backdrop (z-index 95) derriere le panneau unique #update-panel (z-index 96).
+- Alignement des icones et boutons Android via CSS scope (inline-flex, centrage, gap).
+- Cartes suggestions cochables dans About : cases reelles, persistance localStorage cr_suggestions, compteur et bouton d'enregistrement.
+- Regle 149 et regle capitale AGENTS.md renforcees : suggestions professionnelles multiples et cochables en fin de chaque projet.
+- Version 2.2.24 build 109, noticeId 2026-11-28-v2.2.24-b109, APK TheGoldenBeast-v2.2.24-b109.apk (5f80b83178787a438fa9e6cb7102500345cee15656dab6ca6501e4c9aa3bf845).
+- Checks locaux : generate/build/lint/pytest OK, 71 pytest, 148 regles MD uniques, identite/qualite OK.

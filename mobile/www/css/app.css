@@ -475,8 +475,9 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
   body[data-reduced-motion="off"] *, body[data-reduced-motion="off"] *::before, body[data-reduced-motion="off"] *::after { animation-duration: revert !important; transition-duration: revert !important; }
 }
-.update-left { border: 1.5px solid #d2342a; border-radius: 99px; background: linear-gradient(180deg,#fff5f4,#ffe9e7); color: #b5261e; font-size: 10px; font-weight: 800; padding: 4px 10px; cursor: pointer; white-space: nowrap; animation: update-pulse 1.8s ease-in-out infinite; }
-.update-left.hidden { display: none; }
+/* Affichage de mise a jour unique : fondDedie + panneau center, sans doublon rouge. */
+.update-backdrop { position: fixed; inset: 0; z-index: 95; background: rgba(7,29,57,.46); backdrop-filter: blur(2px); }
+.update-backdrop.hidden { display: none; }
 .update-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 96; width: min(400px, calc(100% - 28px)); padding: 18px 20px; border-radius: 18px; border: 2px solid var(--gold-2); background: #fffdf7; box-shadow: 0 20px 50px rgba(18,42,68,.32); }
 .update-panel.hidden { display: none; }
 .up-head { display: flex; align-items: center; gap: 8px; font: 700 16px Georgia,serif; color: var(--gold); margin-bottom: 8px; }
@@ -491,9 +492,6 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
 .up-menu { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .up-menu button { border: 1px solid var(--gold-2); border-radius: 9px; background: #fff; color: var(--gold); font-size: 10px; font-weight: 800; padding: 8px; cursor: pointer; }
 .up-actions .btn, .up-actions a { flex: 1; text-align: center; text-decoration: none; }
-.update-cta { border: 1.5px solid #d2342a; border-radius: 99px; background: #fff5f4; color: #b5261e; font-size: 10px; font-weight: 800; padding: 5px 10px; cursor: pointer; animation: update-pulse 1.8s ease-in-out infinite; white-space: nowrap; }
-.update-cta.hidden { display: none; }
-.update-cta::before { content: '●'; margin-right: 5px; color: #e23b4e; }
 @keyframes update-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(226,59,78,.35); } 50% { box-shadow: 0 0 0 5px rgba(226,59,78,0); } }
 /* Panneau de mise à jour soigné : cadrage net, lecture rapide, sortie garantie (règles 131/133). */
 .update-panel { padding: 22px 24px 20px; border-radius: 20px; border-color: #d9a52b; background: linear-gradient(180deg,#fffdf7,#fff7e4); box-shadow: 0 24px 64px rgba(7,29,57,.38), inset 0 1px 0 #fff; }
@@ -1644,3 +1642,14 @@ body[data-theme="royale-dark"] .notif-preview { background: var(--panel-2); colo
 #dev-amr-generic-remove, #dev-amr-generic-reset, #dev-generic-refresh,
 #dev-generic-remove, #dev-generic-reset { min-height: 36px; }
 @media (max-width: 480px) { .gb-panel { top: 104px; } .gb-modal { padding: 8px; } }
+
+
+/* Alignement des icones sur Android et suggestions professionnelles cochables. */
+button, .btn, .up-menu button, .cmd-tile, .updates-bell {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.1;
+}
+.up-icon, .about-update-icon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.suggestions-card .suggestions-list { display: grid; gap: 8px; margin: 8px 0; }
+.suggestion-item { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 1.4; color: var(--text); }
+.suggestion-item input { width: 16px; height: 16px; flex: 0 0 16px; accent-color: #c58b12; }
+.suggestions-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }

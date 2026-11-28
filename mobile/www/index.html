@@ -106,14 +106,12 @@
           <span id="live-date" class="live-date" title="Date complète">—</span>
           <span id="device-badge" class="device-badge" title="Appareil connecté">📱</span>
           <button id="btn-refresh" class="refresh-button" title="Actualiser en temps réel">🔄</button>
-          <button id="btn-update-left" class="update-left hidden">⬆️ Mise à jour disponible</button>
         </div>
         <div class="meta-right">
           <button id="btn-sound" class="sound-button" title="Réglages des sons et de la musique">🎵</button>
           <button id="btn-search" class="sound-button gb-top-btn" title="Rechercher une carte, un deck, une arène ou un outil" aria-label="Ouvrir la recherche">🔎</button>
           <button id="btn-prefs" class="sound-button gb-top-btn" title="Préférences d'affichage" aria-label="Ouvrir les préférences">⚙️</button>
           <button id="btn-updates" class="updates-bell" title="Nouveautés de la mise à jour">🔔<span id="update-count" class="update-count hidden">0</span></button>
-          <button id="btn-update-cta" class="update-cta hidden">● Mise à jour dispo</button>
           <button id="btn-dev" class="dev-button hidden">🔒 Mode développeur</button>
           <button id="btn-dev-feed-toggle" class="feed-toggle-button hidden" title="Ouvrir ou fermer le flux local en direct" aria-controls="dev-feed" aria-expanded="false">📡 Flux direct</button>
         </div>
@@ -201,6 +199,7 @@
 
     <div id="update-done-banner" class="update-done-banner hidden">✅ Mise à jour effectuée — <span id="update-done-version"></span></div>
 
+    <div id="update-backdrop" class="update-backdrop hidden"></div>
     <div id="update-panel" class="update-panel hidden" role="dialog" aria-modal="true" aria-label="Mise à jour disponible">
       <div class="up-head">
         <span class="up-icon">⬆️</span>
@@ -962,7 +961,7 @@
 
         <div class="card about-card about-update-card" data-no-i18n>
           <div class="section-title">MISES À JOUR AUTOMATIQUES</div>
-          <div class="about-update-row"><span class="about-update-icon">⬆️</span><span id="about-update-status">Aucune nouvelle version (v2.2.23).</span></div>
+          <div class="about-update-row"><span class="about-update-icon">⬆️</span><span id="about-update-status">Aucune nouvelle version (v2.2.24).</span></div>
           <div class="up-track"><i id="about-update-bar"></i></div>
           <div class="about-update-note" id="about-update-note">Vérification automatique depuis la dernière release publique GitHub.</div>
         </div>
@@ -970,6 +969,13 @@
         <div class="card about-card about-check-card" data-no-i18n>
           <div class="section-title">RECHERCHER MANUELLEMENT</div>
           <button class="btn primary wide about-check-btn" id="btn-check-updates">⬇ VÉRIFIER LES MISES À JOUR</button>
+        </div>
+
+        <div class="card about-card suggestions-card" id="suggestions-card">
+          <div class="section-title">SUGGESTIONS PROFESSIONNELLES</div>
+          <p>Cochez les vérifications à réaliser. Votre sélection est conservée localement sur cet appareil.</p>
+          <div id="suggestions-list" class="suggestions-list"></div>
+          <div class="suggestions-footer"><span id="suggestions-count">0 sélectionnée(s)</span><button class="btn tiny primary" id="btn-suggestions-save">💾 Enregistrer mes suggestions</button></div>
         </div>
 
         <div class="card about-card">

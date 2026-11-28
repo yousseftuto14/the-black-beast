@@ -1,17 +1,17 @@
 {
-  "titre": "Correction critique mise a jour native - The Golden Beast",
-  "tache": "Etape 4 - Version/build superieurs et reconstruction APK - 0%",
-  "detail": "Reparation urgent : erreur installation, barre a 100% sans mise a jour, lien GitHub inactif, logo de mise a jour a l ouverture, regle 149 suggestions cochables. Correctifs JS et Java appliques, passage a 2.2.23/b108 en cours.",
-  "statut": "en_cours_local",
-  "version": "2.2.23",
-  "build": 108,
+  "titre": "Refonte UI mise a jour unique et suggestions cochables - The Golden Beast",
+  "tache": "Etape 7 - Notes, sauvegarde et rapport francais - OK",
+  "detail": "Interface de mise a jour unique, fond dedie, icones alignees, suggestions cochables et regle capitale. Version 2.2.24 build 109.",
+  "statut": "termine_local",
+  "version": "2.2.24",
+  "build": 109,
   "steps": [
     "Etape 1 - Flux direct actif des la seconde 0 - 100% (termine)",
-    "Etape 2 - Correctifs JS lien GitHub et logo mise a jour - 100% (termine)",
-    "Etape 3 - Correctifs Java downloadStatus/installUpdate - 100% (termine)",
-    "Etape 4 - Regle 149 suggestions cochables - 100% (termine)",
-    "Etape 5 - Version/build superieurs et reconstruction APK - 0% (en cours)",
-    "Etape 6 - Checks locaux et deploiement - 0% (en attente)",
-    "Etape 7 - Notes, sauvegarde et rapport francais - 0% (en attente)"
+    "Etape 2 - Suppression doublons et fond dedie - 100% (termine)",
+    "Etape 3 - Alignement des icones Android - 100% (termine)",
+    "Etape 4 - Suggestions cochables et regles - 100% (termine)",
+    "Etape 5 - Version 2.2.24 b109 et reconstruction APK - 100% (termine)",
+    "Etape 6 - Checks locaux et deploiement - 100% (termine)",
+    "Etape 7 - Notes, sauvegarde et rapport francais - 100% (termine)"
   ]
 }

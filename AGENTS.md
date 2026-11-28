@@ -28,3 +28,12 @@
 ## En cas de doute
 
 Pose une question plutôt que de deviner une convention métier.
+
+
+## Règle capitale — suggestions professionnelles cochables
+
+- À la fin de **chaque projet ou tâche**, l'agent doit proposer à Youssef une liste de suggestions professionnelles pertinentes, **sélectionnables simultanément** (cases à cocher, choix multiple), jamais une seule suggestion imposée.
+- Ces suggestions doivent viser l'amélioration continue du site : mise à jour native, sécurité, SEO, organisation GitHub, accessibilité, performance, cohérence identitaire, et analyse régulière du site.
+- Elles doivent être **réellement cochables dans l'application** (cases à cocher fonctionnelles, sélection conservée localement), et pas seulement écrites dans un document Markdown.
+- Les suggestions retenues doivent être consignées dans `DOCUMENTATION_TOTALE.md` (règle 149), `DOCUMENTATION_SUIVI_AGENT.md`, `MEMOIRE_CONVERSATIONS.md` et `data/agent_suivi.json` sans jamais réécrire l'historique append-only.
+- Cette règle est capitale et permanente ; elle complète les règles 147, 148 et 149 et reste compatible avec le flux direct actif dès la seconde 0.

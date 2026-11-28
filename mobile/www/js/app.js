@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.23', maintenance: false,
+      version: '2.2.24', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'https://the-black-beast.onrender.com',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -143,6 +143,49 @@
   }
 
   /* ---------- Démarrage ---------- */
+  function renderSuggestions() {
+    const list = $('#suggestions-list');
+    if (!list) return;
+    let items = [];
+    try { items = (state.config.suggestions || []).slice(); } catch (e) {}
+    if (!items.length) items = [
+      'Tester l’installation native',
+      'Vérifier le logo de mise à jour',
+      'Vérifier le lien GitHub',
+      'Contrôle automatique de l’asset APK'
+    ];
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem('cr_suggestions') || '[]'); } catch (e) {}
+    list.innerHTML = '';
+    items.forEach((label, i) => {
+      const row = document.createElement('label');
+      row.className = 'suggestion-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = String(i);
+      cb.checked = saved.indexOf(String(i)) !== -1;
+      cb.addEventListener('change', updateSuggestionsCount);
+      const txt = document.createElement('span');
+      txt.textContent = label;
+      row.appendChild(cb); row.appendChild(txt); list.appendChild(row);
+    });
+    function updateSuggestionsCount() {
+      const n = list.querySelectorAll('input:checked').length;
+      const c = $('#suggestions-count');
+      if (c) c.textContent = n + ' sélectionnée(s)';
+    }
+    updateSuggestionsCount();
+    const save = $('#btn-suggestions-save');
+    if (save && !save.dataset.bound) {
+      save.dataset.bound = '1';
+      save.addEventListener('click', () => {
+        const vals = [...list.querySelectorAll('input:checked')].map(x => x.value);
+        localStorage.setItem('cr_suggestions', JSON.stringify(vals));
+        toast('Suggestions enregistrées (' + vals.length + ').');
+      });
+    }
+  }
+
   async function boot() {
     setProgress(12, 'Chargement de la configuration…');
     let cfg = null;
@@ -170,6 +213,7 @@
     applyMaintenance(state.config);
     // Source unique pour la version : le manifeste distant vérifié par checkVersion().
     await checkVersion('boot');
+    try { renderSuggestions(); } catch (e) {}
 
     setProgress(72, 'Initialisation du moteur IA…');
     await new Promise(r => setTimeout(r, 350));
@@ -508,7 +552,7 @@
           if (nativeCfg && nativeCfg.version && isGreaterVersion(manifest.version, nativeCfg.version)) {
             showUpdateCta();
             const panel = $('#update-panel');
-            if (panel) panel.classList.remove('hidden');
+            if (panel) showUpdatePanel();
           }
         }
         if (changed) {
@@ -532,6 +576,12 @@
   let updateInstallBusy = false;
   function clearUpdateBadge() {
     try { if (navigator && typeof navigator.clearAppBadge === 'function') navigator.clearAppBadge(); } catch (e) {}
+  }
+  function showUpdatePanel() {
+    const panel = $('#update-panel');
+    if (panel) panel.classList.remove('hidden');
+    const bd = $('#update-backdrop');
+    if (bd) bd.classList.remove('hidden');
   }
   function closeUpdatePanel() {
     clearUpdateBadge();
@@ -631,7 +681,7 @@
       if (remote && (res.changed || isNewerVersion(remote, state.config.version))) {
         setAboutUpdateStatus('Nouvelle version ' + remote + ' disponible.', 'Installez-la depuis le panneau de mise à jour ou depuis GitHub.', 100);
         const panel = $('#update-panel');
-        if (panel) panel.classList.remove('hidden');
+        if (panel) showUpdatePanel();
         showUpdateCta();
         try { if (window.CRSound && CRSound.updateDone) CRSound.updateDone(); } catch (e) {}
       } else {
@@ -647,7 +697,6 @@
   });
 
   function showUpdateCta() {
-    const cta = $('#btn-update-cta'), left = $('#btn-update-left');
     const pv = $('#update-panel-version');
     if (pv) pv.textContent = state.config.version ? '— v' + state.config.version : '';
     const apply = $('#up-apply');
@@ -658,17 +707,15 @@
       apply.textContent = nativeApp ? '✨ Installer la mise à jour v' + state.config.version : '🐙 Ouvrir GitHub pour télécharger v' + state.config.version;
     }
     if (nativeApp) setUpdState('Mise à jour requise — installation native', 0);
-    if (cta) cta.classList.remove('hidden');
-    if (left) left.classList.remove('hidden');
     const panel = $('#update-panel');
     // Le logo de mise à jour doit apparaître immédiatement à l'ouverture native.
-    if (panel) { panel.classList.remove('hidden'); panel.setAttribute('aria-live', 'polite'); }
+    if (panel) { showUpdatePanel(); panel.setAttribute('aria-live', 'polite'); }
     try { if (navigator.setAppBadge) navigator.setAppBadge(1); } catch (e) {}
   }
   const leftUpdate = $('#btn-update-left');
   if (leftUpdate) leftUpdate.addEventListener('click', () => {
     const panel = $('#update-panel');
-    if (panel) panel.classList.remove('hidden');
+    if (panel) showUpdatePanel();
   });
   async function startNativeUpdate() {
     if (updateInstallBusy) return true;
@@ -761,7 +808,7 @@
   const aboutAndroidInstall = $('#about-android-install');
   if (aboutAndroidInstall) aboutAndroidInstall.addEventListener('click', async () => {
     const panel = $('#update-panel');
-    if (panel) panel.classList.remove('hidden');
+    if (panel) showUpdatePanel();
     showUpdateCta();
     const strict = $('#up-strict');
     if (strict) strict.classList.remove('hidden');
@@ -795,7 +842,7 @@
   const updateCta = $('#btn-update-cta');
   if (updateCta) updateCta.addEventListener('click', () => {
     const panel = $('#update-panel');
-    if (panel) panel.classList.remove('hidden');
+    if (panel) showUpdatePanel();
     showUpdateCta();
     toast('Mise à jour disponible — téléchargez-la depuis le panneau.');
   });
@@ -3011,7 +3058,7 @@
   function renderAdmin() {
     const panel = $('#admin-panel');
     if (!state.you || !state.you.admin) { panel.classList.add('hidden'); return; }
-    panel.classList.remove('hidden');
+    showUpdatePanel();
     const rows = state.members.filter(m => !m.admin).map(m => {
       const lv = Number(m.level || 0);
       return `<div class="admin-row"><b>${esc(m.nick)} <span class="pill">${rankLabel(lv)}</span></b><span class="spacer"></span>
@@ -4108,7 +4155,7 @@
     const pre = $('#rect-coords');
     if (pre) pre.textContent = text;
     const panel = $('#rect-panel');
-    if (panel) panel.classList.remove('hidden');
+    if (panel) showUpdatePanel();
     cancelRectSelect();
     toast(`Zone capturée : ${payload.page.width}×${payload.page.height} px à x=${payload.page.x}, y=${payload.page.y}.`);
   }

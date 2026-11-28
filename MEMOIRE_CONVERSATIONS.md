@@ -1349,3 +1349,11 @@ Aucun deploiement ni resynchronisation deploy_ready n'a ete effectue.
 28 novembre 2026 - UX de mise a jour GitHub Releases et renommage The Golden Beast
 
 L'utilisateur a demande d'appliquer exactement le mecanisme de ses applications de reference : GitHub Releases comme serveur de distribution, verification stable et SHA-256, bouton de verification manuelle avec barre de progression, et binaire nomme The Golden Beast. Regle 148 ajoutee ; cartes et bouton implementes ; convention de nommage du binaire corrigee ; checks verts. Le endpoint public `/download/app.apk` est conserve pour compatibilite.
+
+28 novembre 2026 - Correction critique de la mise a jour native The Golden Beast
+
+L'utilisateur a signale une erreur d'installation apres telechargement, une barre de pourcentage qui se remplissait sans installer, et un lien GitHub qui ne repondait pas. Le pont natif Android enregistrait le nom de fichier demande alors que DownloadManager pouvait choisir un autre nom; le lien GitHub passait par `window.open`, sans effet dans la WebView; le panneau de mise a jour n'etait pas affiche systematiquement a l'ouverture. Le chemin reel du fichier telecharge est desormais recupere via `COLUMN_LOCAL_URI`, le lien GitHub passe par le pont natif, et le panneau s'affiche des l'ouverture quand une version superieure est detectee. La version 2.2.23 / build 108 avec un APK reconstruit permet enfin une vraie mise a jour en place. La regle 149 impose des suggestions cochables a chaque tache. Le endpoint public `/download/app.apk` est conserve pour compatibilite.
+
+28 novembre 2026 - Refonte UI mise a jour unique et suggestions cochables
+
+L'utilisateur a signale deux fenetres rouges dupliquees et des icones mal alignees sur Android. Les deux boutons ont ete supprimes, un fond dedie ajoute derriere le panneau unique, les icones recentrees, et des suggestions professionnelles cochables ont ete ajoutees dans l'application et les regles. Version 2.2.24 build 109.
