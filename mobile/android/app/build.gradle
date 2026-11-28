@@ -29,8 +29,8 @@ android {
         applicationId 'com.youssef.clashintel'
         minSdk 21
         targetSdk 35
-        versionCode 106
-        versionName '2.2.21'
+        versionCode 107
+        versionName '2.2.22'
     }
 
     sourceSets {

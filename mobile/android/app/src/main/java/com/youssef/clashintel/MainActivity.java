@@ -146,10 +146,10 @@ public class MainActivity extends Activity {
 
         // Aucune permission n'est demandee au demarrage : le micro est demande
         // uniquement quand l'utilisateur envoie une note vocale (onPermissionRequest).
-        // Départ hors ligne : les assets embarqués suffisent à afficher l'interface.
-        // L'interface, les styles, les scripts et les icônes sont embarqués : ouverture instantanée.
-        // Les données (membres, chat, tournois, maintenance) se synchronisent ensuite avec le serveur distant.
-        web.loadUrl("file:///android_asset/index.html");
+        // Départ en ligne : charger le site public pour que les mises à jour de l'interface
+        // soient visibles sans réinstaller l'APK. Les assets embarqués restent le filet
+        // de sécurité hors ligne via onReceivedError plus bas.
+        web.loadUrl(REMOTE_URL);
     }
 
     private void createNotificationChannel() {
@@ -336,7 +336,7 @@ public class MainActivity extends Activity {
             o.put("version", BuildConfig.VERSION_NAME);
             o.put("maintenance", false);
             o.put("offline", !networkAvailable());
-            o.put("serverUrl", prefs.getString("serverUrl", "http://127.0.0.1:5001"));
+            o.put("serverUrl", prefs.getString("serverUrl", "https://the-black-beast.onrender.com"));
             o.put("token", prefs.getString("token", ""));
             o.put("nick", prefs.getString("nick", ""));
             return o.toString();

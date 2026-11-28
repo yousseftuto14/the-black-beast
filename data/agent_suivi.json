@@ -1,8 +1,8 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.2.20",
-  "build": 105,
+  "version_projet": "2.2.21",
+  "build": 106,
   "regle": 147,
   "entrees": [
     {
@@ -824,6 +824,58 @@
         "navigateur 0 erreur console, 0 debordement horizontal",
         "test natif AndroidBridge.call downloadUpdate/downloadStatus/installUpdate reussi",
         "boutons About GitHub vers releases/latest verifies"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Deploiement autorise v2.2.21 - message de mise a jour strict et boutons About",
+      "statut": "deploiement_effectue",
+      "version": "2.2.21",
+      "build": 106,
+      "regle": 147,
+      "modules": [
+        "mobile/www/index.html",
+        "mobile/www/js/app.js",
+        "mobile/www/version.json",
+        "mobile/www/sw.js",
+        "downloads/app.apk"
+      ],
+      "verifications": [
+        "node --check JS OK",
+        "py_compile backend/scripts OK",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT SAIN",
+        "146 regles MD uniques",
+        "version local/Render 2.2.21/106 et notice identique",
+        "APK SHA-256 b9ebb2179e344976bf4586c7290886c346359a48afef678ac7f65a9f0468ea19",
+        "GitHub release v2.2.21-b106 id 461356279 avec asset verifie",
+        "Render /api/live/status synced true et hash APK public identique"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "autorise_et_effectue"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Diagnostic mise a jour APK natif et correctif remote-first local",
+      "statut": "termine_local_verifie",
+      "version": "2.2.21",
+      "build": 106,
+      "regle": 147,
+      "modules": [
+        "mobile/android/app/src/main/java/com/youssef/clashintel/MainActivity.java",
+        "mobile/www/js/app.js",
+        "mobile/www/travail_live.json",
+        "DOCUMENTATION_SUIVI_AGENT.md",
+        "MEMOIRE_CONVERSATIONS.md"
+      ],
+      "verifications": [
+        "node --check app.js",
+        "py_compile backend/scripts",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT SAIN",
+        "146 regles MD uniques"
       ],
       "secrets_modifies": false,
       "deploiement": "aucun"

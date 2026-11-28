@@ -467,3 +467,24 @@ Contrôles : `node --check` sur 13 fichiers JS, `py_compile`, 71 pytest verts, `
 - Verification navigateur : stations et prefs proteges inchanges (topbar 740x117, nom/couronne x273 y34, meta-right x297 y4, nav basse x185 y762), `overflow=0`, 0 erreur console.
 - Verifications locales : `node --check app.js`, `py_compile` backend/scripts, `npm run check` et `npm run verify` exit 0 avec RESULTAT: SAIN, 71 pytest verts, 146 regles MD uniques, version locale/Render 2.2.20/build 105, notice identique, deploy_ready propre, sauvegarde OK, identite OK, compte a rebours robuste OK, mise a jour arriere-plan OK, quality OK.
 - Travail strictement local pour cette demande : aucun git push, Render, APK final, publication ni resynchronisation deploy_ready.
+
+## 34. Deploiement autorise v2.2.21 build 106 - message strict et boutons About
+
+- Version publiee : 2.2.21 / build 106, noticeId `2026-11-28-v2.2.21-b106`.
+- Correctif decrit : message de mise a jour strict pour les applications deja installees, avec installation native directe via `AndroidBridge.call('downloadUpdate'...)`, `downloadStatus` et `installUpdate`.
+- About Android : `#about-android-install` declenche l'installation native, `#about-android-github` ouvre la page GitHub des versions. About iOS : `#about-ios-github` ouvre la meme page GitHub.
+- Regle 147 : navigateur Edge personnel prioritaire pour toute tache web ou connexion a un compte ; aucunes identifiants capturees ou stockees.
+- Encodage UTF-8 propre, `node --check` sur tous les JS, `py_compile`, `npm run check` et `npm run verify` au vert : RESULTAT SAIN, 71 pytest, 146 regles MD uniques, version locale/Render 2.2.21/106, notice identique, deploy_ready propre, sauvegarde OK, identite et controles de qualite OK.
+- APK : `ClashIntelligence-v2.2.21-b106.apk`, 38 788 681 octets, SHA-256 `b9ebb2179e344976bf4586c7290886c346359a48afef678ac7f65a9f0468ea19`, copie dans `downloads/app.apk` et `deploy_ready/downloads/app.apk`, hashes identiques.
+- GitHub : release `v2.2.21-b106` id `461356279` avec asset APK verifie ; catalogue du profil mis a jour et verifie.
+- Render : `/api/version` 2.2.21/106, `/api/live/status` synced true, hash APK public identique au local.
+- Aucun git push hors `deploy_ready`, aucun build iOS (Windows sans macOS/Xcode/signature Apple), aucun secret ni URL distante/token affiche ou modifie.
+
+
+## 35. Diagnostic de mise a jour native - 28 novembre 2026
+
+- Probleme : une mise a jour en ligne (Render/GitHub) n'apparaissait pas dans l'APK deja installe.
+- Cause : `mobile/android/app/src/main/java/com/youssef/clashintel/MainActivity.java` demarrait WebView sur `file:///android_asset/index.html` au lieu du site en ligne ; l'APK utilisait donc ses assets embarques figes (ancienne interface et ancien `version.json`).
+- Correctif local : demarrage remote-first via `web.loadUrl(REMOTE_URL)`, repli hors ligne conserve par `onReceivedError` vers les assets locaux, serveur public par defaut dans `getConfig()`, et `serverBase()` JS ignore les adresses locales en mode `file://`.
+- Verifications : `node --check` app.js OK, `py_compile` backend/scripts OK, `npm run check` et `npm run verify` RESULTAT SAIN, 71 pytest verts, 146 regles MD uniques, version locale/Render 2.2.21/106 et notice identiques.
+- Aucun deploiement : correctif local uniquement ; un nouvel APK doit etre compile/signe puis approuve pour que le telephone recoit le demarrage remote-first.

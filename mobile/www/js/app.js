@@ -13,8 +13,8 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.21', maintenance: false,
-      serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
+      version: '2.2.22', maintenance: false,
+      serverUrl: localStorage.getItem('cr_server') || 'https://the-black-beast.onrender.com',
       token: localStorage.getItem('cr_token') || ''
     },
     nickname: localStorage.getItem('cr_nick') || '',
@@ -1939,7 +1939,9 @@
     // utiliser l'origine courante évite les anciennes adresses restées en mémoire
     // et les erreurs « Failed to fetch » (notamment sur DELETE).
     if (/^https?:$/i.test(location.protocol)) return location.origin;
-    return state.config.serverUrl || localStorage.getItem('cr_server') || 'http://127.0.0.1:5000';
+    const stored = state.config.serverUrl || localStorage.getItem('cr_server') || '';
+    if (stored && !/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?/i.test(stored)) return stored.replace(/\/$/, '');
+    return 'https://the-black-beast.onrender.com';
   }
   async function api(path, options) {
     const opts = Object.assign({}, options || {});

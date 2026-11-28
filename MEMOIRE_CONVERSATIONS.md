@@ -1321,3 +1321,19 @@ Aucun deploiement ni resynchronisation deploy_ready n'a ete effectue.
 - Actions : regle 147 ajoutee apres 146 avant `## SOMMAIRE` ; message strict `#up-strict` ajoute ; boutons About Android natif/GitHub et iOS GitHub ajoutes ; handlers JS implementes sans toucher aux regles de qualite ni aux zones protegees.
 - Verifications : navigateur 0 erreur console, 0 debordement horizontal, stations et prefs proteges inchanges ; test avec stub `AndroidBridge.call` complet : `downloadUpdate`, `downloadStatus`, `installUpdate`, statut final `Installation lancée` ; boutons GitHub ouvrent `releases/latest` ; `node --check`, `py_compile`, `npm run check` et `npm run verify` RESULTAT SAIN (71 pytest, 146 regles MD uniques, version locale/Render 2.2.20/105).
 - Deploiement : aucun pour cette demande locale ; aucun secret, URL distante ni token affiche ou modifie.
+
+## 28 novembre 2026 - Deploiement autorise v2.2.21 build 106
+
+- Analyse : l'utilisateur a choisi `Déployer la mise à jour, Nettoyer GitHub, Tester sur Android`. Le correctif local de la regle 147 devait etre publie, l'APK signe, GitHub nettoye et les etapes de test Android fournies.
+- Actions : version 2.2.21/build 106 publiee, APK signe et copie, deploy_ready synchronise puis pousse sur origin/main, Render verifie, release GitHub `v2.2.21-b106` creee avec APK et catalogue mis a jour, notes ajoutees.
+- Verifications : RESULTAT SAIN sur `npm run check` et `npm run verify`, 71 pytest, 146 regles MD uniques, version locale/Render et notice identiques, deploy_ready propre, sauvegarde OK.
+- Deploiement : autorise et execute sur Render, Git deploy_ready, APK signe et GitHub. Aucun secret, URL distante ni token affiche ou modifie. Aucun build iOS ni publication du depot racine dans cet environnement Windows.
+
+
+## 28 novembre 2026 - Diagnostic de mise a jour APK natif
+
+- Analyse : l'utilisateur a signale qu'une mise a jour en ligne n'apparaissait pas dans l'APK installe.
+- Cause : l'APK demarrait sur les assets locaux embarques, pas sur le site en ligne ; les deploiements Render/GitHub ne modifiaient donc pas l'ancien bundle installe.
+- Actions : correctif local remote-first dans `MainActivity.java` et `mobile/www/js/app.js`, avec repli hors ligne conserve et serveur public par defaut.
+- Verifications : RESULTAT SAIN sur `npm run check` et `npm run verify`, 71 pytest, 146 regles MD uniques, version locale/Render 2.2.21/106, notice identique.
+- Deploiement : aucun. Aucun secret, URL distante ni token affiche ou modifie. Aucun build iOS (Windows sans macOS/Xcode/signature Apple).

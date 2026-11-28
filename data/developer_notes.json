@@ -1,10 +1,9 @@
 {
-  "title": "Message de mise a jour strict pour les utilisateurs deja installes : installation native directe via AndroidBridge",
+  "title": "Correctif APK : demarrage en ligne pour voir les mises a jour sans reinstaller",
   "notes": [
-    "Message de mise a jour strict pour les utilisateurs deja installes : installation native directe via AndroidBridge",
-    "About Android : bouton Installer la mise a jour native et bouton Telecharger sur GitHub",
-    "About iOS : bouton Voir sur GitHub vers la page des versions",
-    "Regle 147 : navigateur Edge personnel prioritaire pour toute tache web ou connexion a un compte",
+    "Correctif APK : demarrage en ligne pour voir les mises a jour sans reinstaller",
+    "Secours hors-ligne conserve via les assets locaux embarques",
+    "Serveur public par defaut et verification de version corrigee dans l APK",
     "Parametres, positions et zones critiques preservés"
   ]
 }

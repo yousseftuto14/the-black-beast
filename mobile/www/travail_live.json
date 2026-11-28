@@ -1,18 +1,18 @@
 {
-  "titre": "Deploiement v2.2.21 et nettoyage GitHub - v2.2.21",
-  "tache": "Etape 5 - Synchronisation deploy_ready et GitHub - 0%",
-  "detail": "APK signe 2.2.21 build 106 compile. Synchronisation Git, release GitHub et verification Render en cours.",
+  "titre": "Deploiement correctif APK distant - v2.2.22",
+  "tache": "Etape 3 - Verification locale et APK signe - 0%",
+  "detail": "Version 2.2.22 build 107 publiee, syntaxes vertes. Signature APK en cours, puis synchronisation GitHub et verification Render.",
   "statut": "en_cours_local",
-  "version": "2.2.21",
-  "build": 106,
+  "version": "2.2.22",
+  "build": 107,
   "steps": [
     "Etape 1 - Flux direct et choix valides - 100% (termine)",
-    "Etape 2 - Version 2.2.21 et notes publiees - 100% (termine)",
-    "Etape 3 - Syntaxes et tests locaux - 100% (termine)",
-    "Etape 4 - APK signe 2.2.21 build 106 - 100% (termine)",
-    "Etape 5 - deploy_ready, release GitHub et catalogue - 0% (en cours)",
-    "Etape 6 - Verification Render et APK public - 0% (en attente)",
-    "Etape 7 - Notes, sauvegarde miroir et rapport - 0% (en attente)",
-    "Etape 8 - Tests Android guides - 0% (en attente)"
+    "Etape 2 - Version 2.2.22 et notes - 100% (termine)",
+    "Etape 3 - Checks locaux et APK signe - 0% (en cours)",
+    "Etape 4 - deploy_ready commit/push - 0% (en attente)",
+    "Etape 5 - Verification Render et APK public - 0% (en attente)",
+    "Etape 6 - GitHub release v2.2.22-b107 et catalogue - 0% (en attente)",
+    "Etape 7 - Notes GitHub/SEO et sauvegarde - 0% (en attente)",
+    "Etape 8 - Compte-rendu francais - 0% (en attente)"
   ]
 }

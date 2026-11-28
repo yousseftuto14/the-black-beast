@@ -899,5 +899,15 @@
       "Regle 147 : navigateur Edge personnel prioritaire pour toute tache web ou connexion a un compte",
       "Parametres, positions et zones critiques preservés"
     ]
+  },
+  {
+    "version": "2.2.22",
+    "date": "2026-11-28",
+    "notes": [
+      "Correctif APK : demarrage en ligne pour voir les mises a jour sans reinstaller",
+      "Secours hors-ligne conserve via les assets locaux embarques",
+      "Serveur public par defaut et verification de version corrigee dans l APK",
+      "Parametres, positions et zones critiques preservés"
+    ]
   }
 ]

@@ -1,6 +1,6 @@
 {
-  "at": "2026-11-28 08:09:30",
-  "ok": true,
+  "at": "2026-11-28 10:01:40",
+  "ok": false,
   "checks": [
     {
       "name": "icon_check.py",
@@ -9,8 +9,8 @@
     },
     {
       "name": "boot_check.py",
-      "ok": true,
-      "detail": "RESULTAT: SAIN"
+      "ok": false,
+      "detail": "RESULTAT: A VERIFIER"
     },
     {
       "name": "Règles MD uniques",
