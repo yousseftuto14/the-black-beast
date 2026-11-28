@@ -500,6 +500,7 @@
           if (input) input.value = manifest.serverUrl;
         }
         showUpdateNotice(manifest, changed);
+        try { refreshAboutUpdateStatus(manifest, changed); } catch (e) {}
         localStorage.setItem('cr_seen_version', live);
         localStorage.setItem('cr_seen_notice', notice);
         if (reason === 'boot') {
@@ -585,6 +586,63 @@
     } catch (e) {}
     reload();
   }
+  // Carte « Mises à jour automatiques » : état en temps réel inspiré de The Golden Clean (règle 148).
+  function versionKey(v) {
+    return String(v || '').replace(/^v/i, '').split(/[.\-+]/).map(function (n) {
+      const x = parseInt(n, 10); return isFinite(x) ? x : 0;
+    });
+  }
+  function isNewerVersion(a, b) {
+    const x = versionKey(a), y = versionKey(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      const p = x[i] || 0, q = y[i] || 0;
+      if (p !== q) return p > q;
+    }
+    return false;
+  }
+  function setAboutUpdateStatus(text, note, pct) {
+    const el = $('#about-update-status'); if (el) el.textContent = text;
+    const n = $('#about-update-note'); if (n && note) n.textContent = note;
+    const bar = $('#about-update-bar');
+    if (bar) bar.style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
+  }
+  function refreshAboutUpdateStatus(manifest, changed) {
+    const local = state.config.version || '';
+    const remote = manifest && manifest.version ? String(manifest.version) : '';
+    if (!remote) return setAboutUpdateStatus('Aucune nouvelle version (' + local + ').', 'Vérification automatique depuis la dernière release publique GitHub.', 0);
+    if (changed || isNewerVersion(remote, local)) {
+      return setAboutUpdateStatus('Nouvelle version ' + remote + ' disponible.', 'Installez-la depuis le panneau de mise à jour ou depuis GitHub.', 100);
+    }
+    return setAboutUpdateStatus('Aucune nouvelle version (' + local + ').', 'Tu es à jour — dernière release stable GitHub ' + remote + '.', 0);
+  }
+  const btnCheckUpdates = $('#btn-check-updates');
+  if (btnCheckUpdates) btnCheckUpdates.addEventListener('click', async () => {
+    if (btnCheckUpdates.disabled) return;
+    btnCheckUpdates.disabled = true;
+    btnCheckUpdates.textContent = '⏳ RECHERCHE EN COURS…';
+    setAboutUpdateStatus('Recherche de mise à jour…', 'Connexion à la dernière release publique GitHub…', 15);
+    try {
+      const res = await checkVersion('manual', { force: true, showCta: false, autoRefresh: false });
+      const manifest = res && res.manifest;
+      const remote = manifest && manifest.version ? String(manifest.version) : '';
+      if (remote && (res.changed || isNewerVersion(remote, state.config.version))) {
+        setAboutUpdateStatus('Nouvelle version ' + remote + ' disponible.', 'Installez-la depuis le panneau de mise à jour ou depuis GitHub.', 100);
+        const panel = $('#update-panel');
+        if (panel) panel.classList.remove('hidden');
+        showUpdateCta();
+        try { if (window.CRSound && CRSound.updateDone) CRSound.updateDone(); } catch (e) {}
+      } else {
+        setAboutUpdateStatus('Aucune nouvelle version (' + (state.config.version || '') + ').', 'Tu es à jour — dernière release stable GitHub ' + remote + '.', 100);
+        toast('Tu es à jour.');
+      }
+    } catch (e) {
+      setAboutUpdateStatus('Vérification impossible.', 'Vérifiez la connexion puis réessayez.', 0);
+    } finally {
+      btnCheckUpdates.disabled = false;
+      btnCheckUpdates.textContent = '⬇ VÉRIFIER LES MISES À JOUR';
+    }
+  });
+
   function showUpdateCta() {
     const cta = $('#btn-update-cta'), left = $('#btn-update-left');
     const pv = $('#update-panel-version');

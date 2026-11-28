@@ -1064,6 +1064,16 @@ body.on-decks .deck-builder { position: sticky; top: var(--deck-sticky-top, 128p
 .about-hero h2 { font-size: 30px; margin: 10px 0 4px; }
 .about-card { max-width: 620px; margin-left: auto; margin-right: auto; }
 .about-card p { margin: 6px 0 10px; }
+/* Carte « Mises à jour automatiques » — règle 148 (inspiré de The Golden Clean). */
+.about-update-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 10px; font-size: 12px; line-height: 1.5; }
+.about-update-icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; font-size: 14px;
+  background: linear-gradient(135deg, #7a5200, #ffdf7e 55%, #a97605); box-shadow: 0 2px 8px rgba(169,118,5,.25); }
+.about-update-card .up-track { margin: 4px 0 6px; }
+#about-update-bar { display: block; }
+.about-update-note { font-size: 10px; line-height: 1.5; color: var(--muted); }
+.about-check-btn { margin: 4px 0 2px; letter-spacing: .4px; }
+#btn-check-updates:disabled { opacity: .65; cursor: progress; filter: grayscale(.25); }
+@media (max-width: 420px) { .about-update-row { gap: 8px; } .about-check-btn { font-size: 11px; letter-spacing: 0; } }
 #about-technical { margin-top: 12px; }
 .about-hero p { color: var(--muted); font-size: 11px; }
 .about-card p { font-size: 12px; line-height: 1.6; color: var(--text); }

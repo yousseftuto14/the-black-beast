@@ -1337,3 +1337,15 @@ Aucun deploiement ni resynchronisation deploy_ready n'a ete effectue.
 - Actions : correctif local remote-first dans `MainActivity.java` et `mobile/www/js/app.js`, avec repli hors ligne conserve et serveur public par defaut.
 - Verifications : RESULTAT SAIN sur `npm run check` et `npm run verify`, 71 pytest, 146 regles MD uniques, version locale/Render 2.2.21/106, notice identique.
 - Deploiement : aucun. Aucun secret, URL distante ni token affiche ou modifie. Aucun build iOS (Windows sans macOS/Xcode/signature Apple).
+
+## 28 novembre 2026 - Deploiement du correctif APK remote-first
+
+- Analyse : l'utilisateur a signale qu'une mise a jour en ligne n'apparaissait pas dans l'APK installe. La cause etait le demarrage sur les assets embarques au lieu du site en ligne.
+- Actions : correctif remote-first dans `MainActivity.java` et `mobile/www/js/app.js`, version 2.2.22/build 107, APK signe, push `deploy_ready`, verification Render, release GitHub et catalogue README.
+- Verifications : RESULTAT SAIN sur `npm run check` et `npm run verify`, 71 pytest, 146 regles MD uniques, version local/Render 2.2.22/107 et notice identiques, hash APK public identique au local.
+- Deploiement : autorise et effectue sur Render, `deploy_ready` et GitHub release; depot racine non touche; aucun secret, URL distante ni token affiche ou modifie; aucun build iOS.
+
+
+28 novembre 2026 - UX de mise a jour GitHub Releases et renommage The Golden Beast
+
+L'utilisateur a demande d'appliquer exactement le mecanisme de ses applications de reference : GitHub Releases comme serveur de distribution, verification stable et SHA-256, bouton de verification manuelle avec barre de progression, et binaire nomme The Golden Beast. Regle 148 ajoutee ; cartes et bouton implementes ; convention de nommage du binaire corrigee ; checks verts. Le endpoint public `/download/app.apk` est conserve pour compatibilite.

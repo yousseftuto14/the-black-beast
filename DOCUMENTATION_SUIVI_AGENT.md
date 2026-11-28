@@ -488,3 +488,26 @@ Contrôles : `node --check` sur 13 fichiers JS, `py_compile`, 71 pytest verts, `
 - Correctif local : demarrage remote-first via `web.loadUrl(REMOTE_URL)`, repli hors ligne conserve par `onReceivedError` vers les assets locaux, serveur public par defaut dans `getConfig()`, et `serverBase()` JS ignore les adresses locales en mode `file://`.
 - Verifications : `node --check` app.js OK, `py_compile` backend/scripts OK, `npm run check` et `npm run verify` RESULTAT SAIN, 71 pytest verts, 146 regles MD uniques, version locale/Render 2.2.21/106 et notice identiques.
 - Aucun deploiement : correctif local uniquement ; un nouvel APK doit etre compile/signe puis approuve pour que le telephone recoit le demarrage remote-first.
+
+## 36. Deploiement du correctif APK remote-first - 28 novembre 2026
+
+- Version : The Golden Beast 2.2.22 / build 107, noticeId `2026-11-28-v2.2.22-b107`.
+- Cause corrigee : l'APK installé demarrait sur `file:///android_asset/index.html`; les deploiements Render/GitHub ne modifiaient pas le bundle deja installe.
+- Correctif : demarrage WebView distant via `REMOTE_URL`, repli hors ligne conserve via `onReceivedError`, serveur public par defaut dans `getConfig()`, `serverBase()` JS ignore les adresses locales en `file://`.
+- APK : `ClashIntelligence-v2.2.22-b107.apk`, 38 788 645 octets, SHA-256 `3633e8950a5be82a3ed68cdce061322691bd24773cd144cc9d5490108ee1c3b7`, copie dans `downloads/app.apk` et `deploy_ready/downloads/app.apk`.
+- Deploy : `deploy_ready` commit `Deploy v2.2.22 b107 - correctif demarrage APK distant` pousse sur `origin/main`, statut propre; depot racine non touche.
+- Public : `/api/version` 2.2.22/107, `/api/live/status` synced:true, `/download/app.apk` hash identique au fichier local.
+- GitHub : release `v2.2.22-b107` id `461402089` avec asset APK; catalogue du profil README mis a jour (14 260 caracteres, tag present).
+- Verifications : `node --check`, `py_compile`, `npm run check` et `npm run verify` RESULTAT SAIN, 71 pytest verts, 146 regles MD uniques, identite et invariants OK.
+- Regle 147 respectee : navigateur Edge personnel prioritaire pour toute tache web; aucun navigateur agent utilise pour ce deploiement.
+- Aucun secret, URL distante ni token affiche ou modifie. Aucun build iOS (Windows sans macOS/Xcode/signature Apple).
+
+
+## 37. Distribution GitHub Releases et UX de mise a jour The Golden Beast - 28 novembre 2026
+
+- Regle 148 ajoutee a `DOCUMENTATION_TOTALE.md` : GitHub Releases est le seul serveur de distribution ; stable uniquement ; comparaison de version ; verif taille et SHA-256 ; telechargement natif avec barre ; endpoint public `/download/app.apk` conserve.
+- Ecran A propos : cartes `MISES A JOUR AUTOMATIQUES` (etat en temps reel) et `RECHERCHER MANUELLEMENT` avec bouton `VERIFIER LES MISES A JOUR`.
+- `app.js` : `versionKey`, `isNewerVersion`, `setAboutUpdateStatus`, `refreshAboutUpdateStatus`, hook dans `checkVersion()`, gestionnaire du bouton manuel.
+- `app.css` : styles scopes des nouvelles cartes, sans decalage ni defilement horizontal.
+- Binaire renomme `TheGoldenBeast-v2.2.22-b107.apk` ; `scripts/build_apk.ps1` et `data/last_apk_build.json` adoptent la convention `TheGoldenBeast-vX.Y.Z-bN.apk`.
+- Checks locaux : `npm run check` et `npm run verify` exit 0, RESULTAT SAIN, 71 pytest, 147 regles MD uniques, identite et qualite OK.

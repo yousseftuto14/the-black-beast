@@ -1,9 +1,9 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.2.21",
-  "build": 106,
-  "regle": 147,
+  "version_projet": "2.2.22",
+  "build": 107,
+  "regle": 148,
   "entrees": [
     {
       "date": "2026-11-27",
@@ -879,6 +879,42 @@
       ],
       "secrets_modifies": false,
       "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Deploiement correctif APK remote-first v2.2.22 build 107",
+      "statut": "deploiement_effectue",
+      "version": "2.2.22",
+      "build": 107,
+      "regle": 147,
+      "modules": [
+        "mobile/android/app/src/main/java/com/youssef/clashintel/MainActivity.java",
+        "mobile/www/js/app.js",
+        "mobile/www/version.json"
+      ],
+      "verifications": [
+        "node --check OK",
+        "py_compile OK",
+        "71 pytest verts",
+        "npm run check RESULTAT SAIN",
+        "npm run verify RESULTAT SAIN",
+        "146 regles MD uniques",
+        "Render version 2.2.22/107 et notice identique",
+        "APK public hash identique au local",
+        "GitHub release v2.2.22-b107 id 461402089"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "autorise_et_effectue"
+    }
+  ],
+  "entre": [
+    {
+      "date": "2026-11-28",
+      "version": "2.2.22",
+      "build": 107,
+      "regle": 148,
+      "statut": "ux_github_releases_terminee",
+      "detail": "Regle 148, cartes mises a jour, verification manuelle, renommage TheGoldenBeast-v2.2.22-b107.apk, checks SAIN."
     }
   ]
 }

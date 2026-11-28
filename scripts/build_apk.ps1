@@ -1,5 +1,5 @@
 <#
-  Compile l'APK Clash Intelligence depuis les outils Android téléchargés.
+  Compile l'APK The Golden Beast depuis les outils Android téléchargés.
   Usage : powershell -ExecutionPolicy Bypass -File scripts\build_apk.ps1
   Verif sans compilation : ... -File scripts\build_apk.ps1 -DryRun
   Le build de mobile/www/version.json est propage dans versionCode avant Gradle.
@@ -105,7 +105,7 @@ if ($LASTEXITCODE -ne 0) { throw "Compilation Gradle a echoue (code $LASTEXITCOD
 $apk = Join-Path $root 'mobile\android\app\build\outputs\apk\release\app-release.apk'
 if (-not (Test-Path $apk)) { throw "APK introuvable : $apk" }
 
-$final = Join-Path $root ("ClashIntelligence-v{0}-b{1}.apk" -f $version, $build)
+$final = Join-Path $root ("TheGoldenBeast-v{0}-b{1}.apk" -f $version, $build)
 Copy-Item $apk $final -Force
 $sha = (Get-FileHash $final -Algorithm SHA256).Hash.ToLower()
 $meta = @{
