@@ -34,10 +34,26 @@ def main() -> int:
     for path in sources:
         py_compile.compile(str(path), doraise=True)
 
+    # La musique d'ambiance doit être embarquée dans les assets natifs : le
+    # projet Android inclut tout mobile/www via assets.srcDirs, donc aucun
+    # téléchargement réseau n'est nécessaire pendant la lecture (règle 128).
+    audio = ROOT / "mobile" / "www" / "audio" / "golden-beast-ambient.weba"
+    end_sound = ROOT / "mobile" / "www" / "audio" / "update-complete.wav"
+    gradle = ROOT / "mobile" / "android" / "app" / "build.gradle"
+    for local_audio, min_size in ((audio, 100_000), (end_sound, 1_000)):
+        if not local_audio.exists() or local_audio.stat().st_size < min_size:
+            print("Audio local manquant ou invalide : " + str(local_audio.relative_to(ROOT)))
+            return 1
+    if not gradle.exists() or "assets.srcDirs" not in gradle.read_text(encoding="utf-8", errors="replace"):
+        print("Assets Android non configurés pour embarquer mobile/www.")
+        return 1
+
     manifest = json.loads((ROOT / "mobile" / "www" / "version.json").read_text(encoding="utf-8"))
     print(
         f"OK build : {len(sources)} sources Python compilées, "
-        f"version {manifest.get('version')} build {manifest.get('build')}"
+        f"version {manifest.get('version')} build {manifest.get('build')}, "
+        f"audio local embarqué ({audio.stat().st_size} octets), "
+        f"son de fin local ({end_sound.stat().st_size} octets)"
     )
     return 0
 

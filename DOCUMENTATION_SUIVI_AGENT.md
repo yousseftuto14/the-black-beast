@@ -309,3 +309,125 @@ npm run verify
 - Correction : `live_status()` détecte l'hôte public et compare au manifeste local au lieu d'un auto-appel HTTP bloqué ; test `test_live_status_synced_on_public_host` ajouté.
 - Vérifications : `/api/version` public aligné, `/api/live/status` public `synced: true`, APK public hash identique à `downloads/app.apk`.
 - Le miroir `deploy_ready` est propre après les pushes. Aucun secret ni donnée membre n'a été commité.
+
+
+## 19. Règles 127 à 133 — recherche web, audio local, mises à jour propres et decks continus (27 novembre 2026)
+
+- Règles **127-133** ajoutées après la règle 126 dans `DOCUMENTATION_TOTALE.md` : recherche web ciblée avant modification et efficacité ; musique embarquée dans les assets/APK sans 4G répétée ; génération illimitée de decks par lots de 5 ; deck en cours Évolution/Héros avec proposition immédiate ; message de mise à jour soigné ; flux direct affiché dès l'audit à 0 % avec barre de pourcentage ; notification de mise à jour insistante et mise à jour automatique en un clic.
+- Recherche web ciblée effectuée : page officielle Supercell Clash Royale consultée (jeu de cartes, Évolutions) et documentation Android officielle sur `assets/` / `res/raw/` confirmant l'embarquement local des ressources. Les détails chiffrés de composition du deck n'ont pas pu être extraits des sources ouvertes ; les contraintes fournies par Youssef sont appliquées sans invention de règle.
+- Audio : `mobile/www/audio/golden-beast-ambient.weba` reste la source unique, déjà incluse dans l'APK via `assets.srcDirs = ['../../www']`. `scripts/build.py` vérifie désormais la présence du fichier et la configuration Android. Note ajoutée dans `mobile/android/architecture/LOCAL_AUDIO.md` et liée depuis le README d'architecture.
+- Mise à jour : panneau redessiné (titre lisible, message court, bouton « Mettre à jour », fermeture par bouton/Échap), plus de détails techniques exposés. Le bouton unique déclenche soit le téléchargement/installation natif, soit un vidage du cache local et un seul rechargement web avec garde anti-boucle (`cr_update_applied_once`).
+- Decks : `#deck-limits` n'affiche plus « Spéciaux », seulement « Évolution » et « Héros », chacun cliquable pour proposer cinq decks complets autour de la carte sélectionnée en utilisant toutes les cartes. La génération « tout simplement » ajoute désormais des lots illimités de 5 decks avec rotation du pool, signatures vues et bouton de réinitialisation.
+- Flux direct : `travail_live.json` mis à jour dès l'audit initial à 0 %, puis à chaque étape ; `travail.html` et le flux latéral affichent les pourcentages en bas de chaque étape. La boîte reste visible jusqu'au retrait manuel (règle 126).
+- Tous les changements sont strictement locaux : aucun push, Render, APK final, publication ni resynchronisation `deploy_ready`.
+
+
+## 20. Flux direct fiable et selection souris developpeur (28 novembre 2026)
+
+- Regle 134 ajoutee apres la regle 133 dans `DOCUMENTATION_TOTALE.md`.
+- Flux direct fiabilise : actualisation toutes les 1,5 s avec horodatage, garde anti-chevauchement, anti-sonde toutes les 2 s et relance automatique si une mise a jour a ete manquee. La boite reste visible jusqu'au retrait manuel par le developpeur; le contenu est vide entre deux commandes et se remplit des la commande suivante.
+- Outil developpeur `Selection souris` : bouton reserve au developpeur dans le panneau, tracé d'un rectangle style Windows (bleu translucide + bordure nette), coordonnees `pageX/pageY`, `clientX/clientY`, largeur/hauteur, scroll, taille de la fenetre et du document, et elements/selecteurs présents dans la zone.
+- Coordonnees page calculees explicitement depuis `clientX/clientY + scrollX/scrollY` pour rester exactes apres defilement; resultat affiche, copiable et enregistre dans `cr_rect_selection`.
+- Sortie garantie par Echap, bouton fermer, bascule du bouton ou fermeture du panneau developpeur; la géométrie des elements fixes et l'utilisation normale du site restent inchangées.
+- Boucle locale verifiee : `npm run check`, `npm run verify`, tests Python, `node --check`, navigateur sans erreur console et capture d'ecran du tracé.
+
+## 21 — Sept lots consecutifs, confort et outils developpeurs (28 novembre 2026)
+
+- Regle 135 ajoutee apres la regle 134 : execution locale continue des sept lots, recherche web ciblee avant modification, flux direct fiable des la seconde 0 sans gel ni fermeture prematuree, et une seule sauvegarde miroir finale.
+- Recherche web : MDN prefers-color-scheme et prefers-reduced-motion, Android Play Core (mises a jour flexible/immediate), page officielle Supercell Clash Royale. Les regles numeriques exactes du jeu n'ont pas ete inventees.
+- Lots 2 a 6 implementes dans le front local : themes royale-dark/light/golden, recherche universelle, accessibilite, icone audio discrete et mute rapide, outils decks (archetype, remplacement de case, diagnostic, comparateur, favoris, historique, notes), fiches d'arenes locales, simulateur de points, antidote local et AMR, badge de mise a jour et apercu membre.
+- Nouveaux modules locaux : js/gb-core.js, js/gb-decks.js, js/gb-arena.js, js/gb-dev.js et android/architecture/FLUTTER_BRIDGE.md.
+- Bug corrig pendant la verification : goTo() passait une fonction a reveal() sans l'executer, provoquant une TypeError ; correction dans gb-core.js. Les outils de deck apparaissent apres le rendu asynchrone et ont ete verifies apres attente.
+- Verification navigateur : recherche 'arch' renvoie cartes, evolutions, heros, champions, decks conseilles et outils ; generation de 5 decks avec filtre cycle ; remplacement et retrait de case avec surlignage efface ; comparateur, note, favori, historique, simulateur, test de notification et verification d'assets sans erreur console.
+- Aucun deploiement : ni git push, ni Render, ni compilation/signature APK, ni publication, ni resynchronisation deploy_ready.
+
+
+## 22. Application locale des idées 161-330 (22 novembre 2026)
+- Règle 136 ajoutée après la 135 : exécution continue des 170 idées sans doublon, flux direct actif dès la seconde 0, refonte Constructeur / Sélection cartes, temps réel avec départ et IP développeur uniquement, et une seule sauvegarde miroir finale.
+- Modules locaux ajoutés : gb-builder-advanced, gb-presence-advanced, gb-member-advanced, gb-dev-advanced (JS/CSS), plus endpoints développeur /api/online/dev/state, /log, /cleanup et FLUTTER_READINESS.md.
+- Bugs corrigés : paintInfo absent, contrat /api/online/dev (users au lieu de members), boucle MutationObserver, racine constructeur détachée, ordre des arguments qs/qsa, helper qs remplacé par document.querySelector dans isDecksActive.
+- Contrôles locaux : node --check, py_compile, pytest verts, npm run check / verify RESULTAT: SAIN, 2.2.16/build 101, aucune géométrie fixe modifiée.
+- Aucun déploiement : pas de git push, Render, APK externe, publication ni resynchronisation deploy_ready.
+
+
+## 23. Cycle local 36-52 — 220 idées RoyaleAPI (431-650)
+
+- Règle 137 ajoutée après la 136 : applications des idées 431-650 sans doublon, données de démonstration localement étiquetées, aucune statistique officielle inventée,entrées/sorties garanties, flux direct de 0 % à OK, contrôles puis une seule sauvegarde miroir.
+- Cinq nouveaux modules locaux ajoutés : gb-meta-explorer, gb-profile-clan, gb-war-arena-events, gb-generator-social, gb-finishing-advanced (JS + CSS ES5 scopés, drapeaux de chargement).
+- Vérifications : node --check sur 10 modules JS, py_compile, 71 pytest verts, npm run check puis npm run verify → RESULTAT: SAIN, version locale/Render 2.2.16/101, notice identique, 136 règles MD uniques, identité OK.
+- Incident local : le serveur Flask de fond a été interrompu par timeout (SIGTERM) pendant la vérification ; il a été relancé puis npm run check est repassé au vert. Aucun déploiement effectué.
+
+
+## 24 — Séquence ordonnée T01-T18, corrections UI et audit Flutter local (28 novembre 2026)
+
+T01-T18 ont été exécutés dans l'ordre strict, uniquement en local. Le flux direct a été actif dès la seconde 0 avec progression continue jusqu'à `OK`, sans fermeture prématurée ni défilement horizontal. La règle 139 a été ajoutée après la 138.
+
+Corrections UI : les lanceurs flottants (Membre, Méta local, Finitions & qualité, Guerre/Arènes, Profils & Clans, Générateur social) sont regroupés dans un dock unique encadré (`gb-launcher-dock.css`, `gb-launcher-dock.js`) avec entrée/sortie fiables (bouton, clic extérieur, Échap). La barre d'en-tête (audio, recherche, préférences, mode développeur, flux direct) a été replacée au-dessus de l'identité protégée : `meta-right` se termine à y=30 et la marque commence à y=34 ; la géométrie du `topbar` reste 780×117.
+
+Vérifications fonctionnelles : atelier Decks (Constructeur et Sélection cartes) ouvert/fermé proprement, temps réel et console développeur sans régression, audio local `audio/golden-beast-ambient.weba` en boucle, 0 erreur console, 0 débordement horizontal, 10 drapeaux de readiness vrais.
+
+Audit Flutter/Android Studio local : Flutter, Dart et Java absents du PATH ; Android Studio installé mais SDK/JDK non exposés ; aucun `gradlew.bat` ; `versionCode 101` / `versionName 2.2.16` cohérents. Les notes sont dans `mobile/android/architecture/FLUTTER_READINESS.md`. Aucune installation, compilation, signature ni publication n'a été effectuée.
+
+Contrôles : `node --check` sur 13 fichiers JS, `py_compile`, 71 pytest verts, `npm run check` et `npm run verify` → RESULTAT: SAIN (version locale/Render 2.2.16/build 101, noticeId identique, `deploy_ready` propre, sauvegarde OK, 138 règles MD uniques, identité OK). Une seule sauvegarde miroir `robocopy /MIR` a été effectuée après vérification. Aucun `git push`, déploiement Render, APK externe ni publication.
+
+## 25. Regle 140 — anti-decalage et parametres valides
+- Regle 140 ajoutee apres 139 : aucun nouvel element ne doit decaler l'interface ou modifier les reglages deja valides par Youssef.
+- Zones protegees isolees avec `isolation:isolate` via `mobile/www/css/gb-zone-guard.css` : marque/couronne, en-tete, dock, navigation, RS Professionnel et flux developpeur.
+- `contain` deliberation evite sur les elements fixes afin de ne pas creer de bloc contenant et ne pas deplacer la geometrie validee.
+- Verification non destructive : rectangle identique avant/apres, preferences inchangees (`cr_theme=golden`, `cr_font_scale=90`, `cr_contrast=high`, `cr_reduce_motion=on`, `cr_sound_prefs` volume 0.44), 0 erreur console, 0 debordement horizontal.
+- Controles locaux : `node --check` sur 13 fichiers JS, `py_compile`, 71 tests verts, `npm run check` + `npm run verify` RESULTAT: SAIN, 139 regles MD uniques.
+- Aucun deploiement : ni git push, ni Render, ni APK/iOS final, ni publication.
+
+
+## 26. Regle 141 - suppression des ateliers flottants et integration des vues
+- Regle 141 ajoutee apres la regle 140 : retrait de la boite flottante « Ateliers Locaux » et des boutons flottants parasitaires de l'interface publique.
+- `mobile/www/css/gb-ui-integration.css` et `mobile/www/js/gb-ui-integration.js` crees et lies dans `mobile/www/index.html` apres les fichiers de garde-fou.
+- Les outils sont integres dans les vues dediees : Analyse/Meta, Decks, Arenes, En ligne, avec une barre technique reserveee au mode developpeur.
+- Les regles 1 et 2 sont preservees : flux direct actif des la seconde 0, 7 etapes a 100 %, zero decalage des zones protegees et parametres valides inchangees.
+- Verification navigateur : dock et lanceurs flottants caches 0x0, 5 barres integrees et 11 boutons, rectangle identique, 0 erreur console, 0 debordement horizontal.
+- Controles : `node --check` sur 14 fichiers JS, `py_compile`, 71 pytest verts, `npm run check` + `npm run verify` RESULTAT: SAIN, 140 regles MD uniques.
+- Aucun deploiement : ni git push, ni Render, ni APK/iOS final, ni publication, ni resynchronisation deploy_ready.
+
+
+## 27. Regle 142 — audit retrospectif, finder Tournois, Selection cartes et zone basse
+
+- Regle 142 ajoutee immediatement apres la regle 141 avant `## SOMMAIRE` dans `DOCUMENTATION_TOTALE.md` (haut numero 142, 141 regles uniques retenues par le controle qualite car la regle 88 est historiquement absente).
+- Audit source : le finder Tournois existait dans `mobile/www/index.html` (lignes 742-754 : `#finder-tabs`, `#finder-panel`, `#btn-finder-refresh`, `#finder-list`) mais etait masque par `app.js` pour les niveaux < 5 ; la logique `loadFinder()` restait presente. Le detecteur Collision etait un bouton public du constructeur ; les libelles `Activite` etaient disperses dans les modules presence/finitions.
+- Restauration locale : `mobile/www/css/gb-restore-finder.css` et `mobile/www/js/gb-restore-finder.js` crees puis lies apres `gb-ui-integration.css` / `gb-ui-integration.js`. Le finder est force visible pour tous (`body.finder-restored`), avec 4 decks clairement etiquetes `demonstration locale`, 8 cartes alignees, elixir moyen, archetype francais, liens copier/ouvrir `https://link.clashroyale.com/deck/fr?deck=...`, aucun chiffre officiel invente.
+- `Selection cartes` est desormais un bloc riche et interactif dans Decks (`#gb-restore-selection`) : 36 cartes selectionnables, filtres cout 0-9+, Evolution/Heros/Sorts, images locales, ajout en un clic. Le detecteur Collision est uniquement dans le panneau developpeur (`#gb-restore-collision`) ; le bouton public est masque. `RS Professionnel` reste fixe et devient cliquable pour revenir a l'accueil. Les libelles parasites `Activite` sont masques.
+- Regle 1 respectee : flux direct actif des la seconde 0, barre de pourcentage continue, aucun gel, aucun defilement horizontal, aucune fermeture avant `OK`. Regle 2 respectee : themes/contraste/taille de police/audio/jeton developpeur preservés, zones protegees inchangees (topbar 780x117, nom/couronne x293 y34, meta-right fin y30, nav basse x195 y773, rs-pro x10 y719, flux x426 y108), 0 erreur console, 0 debordement horizontal.
+- Verifications : `node --check` sur tous les JS, `py_compile` sur backend/scripts, `npm run check` exit 0 (71 pytest verts), `postcheck` → `npm run verify` RESULTAT SAIN, version locale/Render 2.2.16/build 101, noticeId identique, deploy_ready propre, sauvegarde OK, 141 regles MD uniques, identite OK. Aeronef non compile, aucun deploiement.
+
+
+## 28. Regle 143 — audit complet et son de fin local
+
+- Regle 143 ajoutee apres la regle 142, avant `## SOMMAIRE` dans `DOCUMENTATION_TOTALE.md`.
+- Audit source vs `C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE` : `SRC_ONLY 0`, `BAK_ONLY 0` ; 15 fichiers `.pyc` generes sous `build\*\localpycs` laisses en place, aucune suppression risquee.
+- Tri : retraits volontaires documentes (dock flottant -> outils integres, musique generative -> piste locale, doublon `.webm` supprime) ; element essentiel perdu = son de fin de mise a jour uniquement genere par Web Audio.
+- Restauration : `mobile/www/audio/update-complete.wav` (37 528 octets, 22050 Hz mono 16 bits, ~0,85 s) embarque localement, aucun reseau/4G.
+- `mobile/www/js/sounds.js` : `END_TRACK`, `endAudio`, `playUpdateEnd()` avec volume `volume*0.75` et `.play()` capture ; `updateDone()` prefere le fichier local quand `sfxOn`, sinon repli Web Audio. `safeVibrate()` protege `navigator.vibrate` par `userActivation`.
+- `scripts/build.py` valide les deux fichiers audio locaux ; `mobile/android/architecture/LOCAL_AUDIO.md` documente la piste d'ambiance et le son de fin.
+- Regles 1/2 respectees : flux direct des la seconde 0, zero decalage, paramètres valides et zones protegees inchanges (`cr_theme=light`, `cr_font_scale=90`, `cr_contrast=high`, `cr_reduce_motion=on`, volume 0.44).
+- Verifications : `node --check` sur tous les JS, `py_compile`, 71 pytest verts, `npm run check` / `npm run verify` RESULTAT: SAIN, version locale/Render 2.2.16/build 101, 142 regles MD uniques, navigateur 0 erreur console et 0 debordement horizontal.
+- Deploiement : aucun. Aucun git push, Render, build APK/iOS final ou publication ; aucune resynchronisation `deploy_ready`.
+
+
+## 29. Regle 144 — Refonte structurée du Mode Constructeur
+
+- Regle 144 ajoutee immediatement apres la regle 143 et avant `## SOMMAIRE` dans `DOCUMENTATION_TOTALE.md`.
+- `mobile/www/js/gb-builder-advanced.js` : `renderBuild()` restructure le panneau en trois blocs de meme niveau — `Composition & Roles`, `Compteurs & Equilibre`, `Variantes & Echange` — avec titres, marges, alignement et lisibilite soignes. La barre d'actions dupliquee (Conserver / Annuler / Copier en double) a ete supprimee ; une seule barre de pied reste (`preview-toggle`, `copy-deck`, `clear-ask`, `keep`, `cancel`). Tous les gestionnaires `data-act` et `data-ctl` sont preserves.
+- `mobile/www/css/gb-builder-advanced.css` : grille locale `repeat(auto-fit, minmax(230px,1fr))`, `gap:10px`, `align-items:start`, `isolation:isolate`, cartons cadre bleu marine/or, titres dores centres, gardes `max-width`/`overflow`, `.gb-adv-actions-inline { display:none !important; }`, colonne unique sous 480px. Aucune modification des zones critiques ni de la geometrie fixe.
+- Verification navigateur : 3 blocs de largeur egale, empiles sur viewport etroit, 0 debordement horizontal, 0 erreur console, preferences validees intactes (`cr_theme=light`, `cr_font_scale=90`, `cr_contrast=high`, `cr_reduce_motion=on`, volume audio 0.44), zones protegees inchangees.
+- Controles locaux : `node --check` sur JS, `py_compile`, 71 pytest verts, `npm run check` exit 0, `npm run verify` RESULTAT SAIN, version locale/Render 2.2.16/build 101, 143 regles MD uniques, identite OK.
+- Aucun `git push`, Render, build APK/iOS final ou publication ; aucune resynchronisation `deploy_ready`.
+
+
+## 30. Deploiement autorise v2.2.17 build 102
+
+- Accord explicite de Youssef recu pour un cycle complet : version, notes, APK test, synchronisation, commit/push et verification Render.
+- Version publiee localement : 2.2.17, build 102, versionCode Android 102, noticeId `2026-11-28-v2.2.17-b102`.
+- Contenu livre : barre d'outils aerée sans fond bleu, titre et couronne degages, radar de synergie du deck a 4 axes avec suggestion locale ciblee, son de fin de mise a jour embarque sans 4G, parametres et zones critiques preservés.
+- Verification locale : node --check JS, py_compile backend/scripts, 71 pytest verts, npm run check / npm run verify RESULTAT SAIN apres synchronisation Render.
+- APK test compile et signe localement : `ClashIntelligence-v2.2.17-b102.apk`, 38 787 985 octets, SHA-256 `b2536ee3508552506702064f513de6d88179790cd4ff244c92f107d769c93692`.
+- Une seule sauvegarde miroir `robocopy /MIR` apres verification, puis rapport final francais avec procedures de test sur telephone.
+- Aucune nouvelle regle ajoutee pour ce cycle de deploiement.

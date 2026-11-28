@@ -723,3 +723,153 @@ def test_amr_admin_remove_and_reset(tmp_path, monkeypatch):
     state = reset.get_json()
     assert state["players"] == []
     assert c.get("/api/amr/state").get_json() == state
+
+
+# ---------------------------------------------------------------------------
+# Diagnostic développeur (idées 207-222, 271, 324)
+# ---------------------------------------------------------------------------
+
+def _dev_headers(c):
+    dev = c.post("/api/dev/unlock", json={"code": "Liban1998$"}).get_json()
+    return {"X-Admin-Token": dev["token"]}
+
+
+def test_dev_online_endpoints_require_admin_token(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    for path in ("/api/online/dev/state", "/api/online/dev/log", "/api/online/dev/cleanup"):
+        res = c.post(path, json={})
+        assert res.status_code == 403, path
+        assert "développeur" in res.get_json()["error"].lower()
+
+
+def test_dev_online_state_users_export_duplicates_and_private_ip(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    headers = _dev_headers(c)
+    for nick in ("Alice", "Bob"):
+        assert c.post("/api/member/register", json={"nick": nick, "password": "Secret123"}).status_code == 201
+    # Les deux connexions partagent la même IP publique (dernière valeur valide du XFF).
+    for nick in ("Alice", "Bob"):
+        res = c.get(
+            f"/api/online/state?nick={nick}&after=0",
+            headers={"X-Forwarded-For": "8.8.8.8, 10.0.0.1"},
+        )
+        assert res.status_code == 200
+
+    res = c.post("/api/online/dev/state", json={
+        "export": "json", "nick": "Alice", "privateIp": "192.168.1.20",
+    }, headers=headers)
+    assert res.status_code == 200, res.get_json()
+    data = res.get_json()
+    assert "at" in data and "users" in data and "export" in data and "duplicateIps" in data
+    assert "history" in data and "viewerIp" in data
+    assert data["count"] >= 2
+    users = {u["nick"]: u for u in data["users"]}
+    assert {"Alice", "Bob"}.issubset(users)
+    alice = users["Alice"]
+    assert alice["ipPublic"] == "8.8.8.8"
+    assert alice["ipPrivate"] == "192.168.1.20"
+    assert alice["ipPrivateType"] == "IPv4/private"
+    assert alice["ipType"] in ("IPv4/public", "IPv4/private", "IPv6/public", "IPv6/private")
+    assert users["Bob"]["ipPrivate"] == "absent"
+    for key in ("role", "state", "connectedAt", "lastSeen"):
+        assert key in alice
+    assert "8.8.8.8" in data["duplicateIps"]
+    assert '"nick": "Alice"' in data["export"]
+
+
+def test_dev_online_state_rejects_invalid_ips(tmp_path, monkeypatch):
+    import sqlite3
+    import time as _time
+
+    c = client(tmp_path, monkeypatch)
+    headers = _dev_headers(c)
+    c.get("/health")  # initialise la base avant l'accès sqlite direct
+    now = _time.time()
+    conn = sqlite3.connect(tmp_path / "community.db")
+    conn.execute(
+        "INSERT INTO presence(nick,last_seen,first_seen,ip) VALUES(?,?,?,?)",
+        ("BadIP", now, now, "not-an-ip"),
+    )
+    conn.commit()
+    conn.close()
+
+    res = c.post("/api/online/dev/state", json={
+        "nick": "BadIP", "privateIp": "999.999.999.999",
+    }, headers={
+        **headers,
+        "X-Forwarded-For": "999.999.999.999",
+        "X-Real-IP": "also-bad",
+    }, environ_base={"REMOTE_ADDR": "garbage"})
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["viewerIp"] == "absent"
+    bad = next(u for u in data["users"] if u["nick"] == "BadIP")
+    assert bad["ipPublic"] == "absent"
+    assert bad["ipPrivate"] == "absent"
+    assert bad["ipType"] == "absent"
+
+
+def test_dev_online_log_bounded_and_clear(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    headers = _dev_headers(c)
+    for i in range(105):
+        res = c.post("/api/online/dev/log", json={
+            "nick": f"User{i}", "event": "join" if i % 2 else "leave",
+            "reason": "test", "ip": "8.8.8.8" if i % 2 else "not-an-ip",
+        }, headers=headers)
+        assert res.status_code == 200
+    entries = res.get_json()["entries"]
+    assert len(entries) == 100
+    assert all(entry["ip"] != "not-an-ip" for entry in entries)
+    assert all("at" in entry and "event" in entry for entry in entries)
+
+    refused = c.post("/api/online/dev/log", json={"clear": True}, headers=headers)
+    assert refused.status_code == 400
+    cleared = c.post("/api/online/dev/log", json={
+        "clear": True, "confirm": True,
+    }, headers=headers)
+    assert cleared.status_code == 200 and cleared.get_json()["count"] == 0
+    assert c.post("/api/online/dev/state", json={}, headers=headers).get_json()["history"] == []
+
+
+def test_dev_online_cleanup_removes_stale_presence_and_orphans_idempotently(tmp_path, monkeypatch):
+    import sqlite3
+    import time as _time
+
+    c = client(tmp_path, monkeypatch)
+    headers = _dev_headers(c)
+    online_state(c, "Ami")
+    now = _time.time()
+    conn = sqlite3.connect(tmp_path / "community.db")
+    conn.execute(
+        "INSERT INTO presence(nick,last_seen,first_seen,ip) VALUES(?,?,?,?)",
+        ("Ghost", now - 90000, now - 90000, "8.8.8.8"),
+    )
+    conn.commit()
+    conn.close()
+    c.post("/api/online/dev/log", json={"nick": "Ami", "event": "join"}, headers=headers)
+    c.post("/api/online/dev/log", json={"nick": "Inconnu", "event": "join"}, headers=headers)
+
+    first = c.post("/api/online/dev/cleanup", json={}, headers=headers)
+    assert first.status_code == 200, first.get_json()
+    data = first.get_json()
+    assert data["presenceRemoved"] == 1 and data["logsRemoved"] == 1
+    assert data["removed"] == 2
+
+    again = c.post("/api/online/dev/cleanup", json={}, headers=headers)
+    assert again.status_code == 200
+    assert again.get_json()["removed"] == 0
+    history = c.post("/api/online/dev/state", json={}, headers=headers).get_json()["history"]
+    assert [entry["nick"] for entry in history] == ["Ami"]
+
+
+def test_public_online_state_never_exposes_dev_ip_fields(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch)
+    h = auth_headers(c, "PublicUser")
+    online_state(c, "PublicUser")
+    for headers in ({}, h):
+        data = c.get("/api/online/state?after=0", headers=headers).get_json()
+        assert "ipPublic" not in data and "ipPrivate" not in data
+        assert "duplicateIps" not in data and "history" not in data and "export" not in data
+        own = next(m for m in data["members"] if m["nick"] == "PublicUser")
+        assert "ipPublic" not in own and "ipPrivate" not in own

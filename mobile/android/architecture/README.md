@@ -24,6 +24,7 @@
 architecture/
 ├── README.md                     ← ce document
 ├── SYNC_CONTRACT.md              ← contrat maintenance / version / état live
+├── LOCAL_AUDIO.md                ← musique embarquée dans assets/, zéro 4G répétée
 ├── ../flutter_plan/              ← direction Flutter native (templates, hors build)
 ├── MIGRATION_PHASES.md           ← découpage du travail, sans compilation
 ├── app-core/                     ← conteneur DI, config, résultat d'erreur

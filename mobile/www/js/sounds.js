@@ -4,11 +4,12 @@
 (function () {
   const KEY = 'cr_sound_prefs';
   const TRACK = 'audio/golden-beast-ambient.weba';
+  const END_TRACK = 'audio/update-complete.wav'; /* son court de fin de mise à jour, embarqué localement */
   const TRACK_LEVEL = 0.62;          /* la musique reste douce derrière les clics */
   const RAMP_MS = 180;               /* montée/descente de volume fluide */
   let ctx = null, master = null;
   let sfxOn = true, musicOn = true, volume = 0.7;
-  let ambient = null, ambientRaf = 0, musicGen = 0, lastClickAt = 0;
+  let ambient = null, endAudio = null, ambientRaf = 0, musicGen = 0, lastClickAt = 0;
   let prefs = {};
 
   try {
@@ -129,8 +130,35 @@
     note(1760, 0.22, t + 0.085, 'sine', 0.085);
     note(2093, 0.30, t + 0.17, 'triangle', 0.03);
   }
+  /* Son de fin court et local : rien n'est téléchargé, aucun réglage n'est modifié. */
+  function playUpdateEnd() {
+    const AudioCtor = window.Audio || window.HTMLAudioElement;
+    if (!AudioCtor) return false;
+    try {
+      if (!endAudio) {
+        endAudio = new AudioCtor(END_TRACK);
+        endAudio.preload = 'auto';
+        try { endAudio.setAttribute('playsinline', ''); } catch (e) {}
+      }
+      endAudio.volume = Math.max(0, Math.min(1, volume * 0.75));
+      const p = endAudio.play();
+      if (p && p.catch) p.catch(() => {});
+      return true;
+    } catch (e) { return false; }
+  }
+  function safeVibrate(pattern) {
+    try {
+      if (!navigator.vibrate) return;
+      const active = navigator.userActivation ? navigator.userActivation.hasBeenActive : true;
+      if (active) navigator.vibrate(pattern);
+    } catch (e) {}
+  }
   function updateDone() {
     if (!sfxOn) return;
+    if (playUpdateEnd()) {
+      safeVibrate([200, 120, 200, 120, 320]);
+      return;
+    }
     const c = ensure(); if (!c) return;
     suspense();
     const base = c.currentTime + 0.5;
@@ -140,7 +168,7 @@
       note(1760, 0.20, t + 0.08, 'sine', 0.08);
       note(2093, 0.26, t + 0.16, 'triangle', 0.028);
     }
-    try { if (navigator.vibrate) navigator.vibrate([200, 120, 200, 120, 320]); } catch (e) {}
+    safeVibrate([200, 120, 200, 120, 320]);
   }
   function memberJoin() {
     if (!sfxOn) return;
@@ -224,7 +252,7 @@
     update, updateDone, memberJoin, toggleSfx, toggleMusic,
     setSfx, setMusic, setVolume, setAmbiance,
     isMusicOn: () => musicOn, isSfxOn: () => sfxOn, getVolume: () => volume,
-    getAmbiance: () => 'golden', getTrack: () => TRACK,
+    getAmbiance: () => 'golden', getTrack: () => TRACK, getEndTrack: () => END_TRACK,
     getAudioState: () => {
       const a = makeAmbient();
       if (!a) return null;

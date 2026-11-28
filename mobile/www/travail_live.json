@@ -1,16 +1,17 @@
 {
-  "titre": "Déploiement complet v2.2.16 - build 101",
-  "tache": "Publication terminée sur Render et APK",
-  "detail": "Version 2.2.16/build 101 en ligne : suivi synchronisé et APK public identique à la compilation signée.",
-  "statut": "termine_local",
-  "version": "2.2.16",
-  "build": 101,
+  "titre": "Cycle de deploiement autorise - v2.2.17",
+  "tache": "Etape 5 - Preparation de l'APK test - 0%",
+  "detail": "Version 2.2.17 build 102 publiee localement. Checks locaux verts sauf coherence Render encore ancienne (2.2.16/101), a corriger par le deploiement autorise. Aucune regeneration de regle.",
+  "statut": "en_cours_local",
+  "version": "2.2.17",
+  "build": 102,
   "steps": [
-    "Audit et préparation de la publication — terminé",
-    "Incrémentation version, build, noticeId et notes membres — terminé",
-    "Compilation et signature de l'APK v2.2.16-b101 — terminé",
-    "Synchronisation du miroir deploy_ready — terminé",
-    "Push GitHub et déploiement Render — terminé",
-    "Vérification local, Render, APK et sauvegarde finale — terminé"
+    "Etape 1 - Flux direct actif des la seconde 0 - 100% (termine)",
+    "Etape 2 - Audit reel git, outils, services et release - 100% (termine)",
+    "Etape 3 - Version 2.2.17 build 102 et notes publiees - 100% (termine)",
+    "Etape 4 - Verifications locales syntaxe et tests - 100% (termine)",
+    "Etape 5 - Compilation et signature APK test - 0% (en cours)",
+    "Etape 6 - Synchronisation deploy_ready, commit, push et verification Render - 0% (en attente)",
+    "Etape 7 - Sauvegarde miroir unique et rapport final - 0% (en attente)"
   ]
 }

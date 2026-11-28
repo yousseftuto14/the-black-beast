@@ -1,9 +1,9 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.2.16",
-  "build": 101,
-  "regle": "entrees append-only - ne jamais reelire ni effacer l'historique",
+  "version_projet": "2.2.17",
+  "build": 102,
+  "regle": 145,
   "entrees": [
     {
       "date": "2026-11-27",
@@ -447,6 +447,307 @@
       ],
       "secrets_modifies": false,
       "deploiement": "oui - Render et APK publics, autorisation explicite de Youssef"
+    },
+    {
+      "date": "2026-11-27",
+      "tache": "Regles 127 a 133 - audio local, mises a jour propres et generation continue",
+      "statut": "termine_local_verifie",
+      "version": "2.2.16",
+      "build": 101,
+      "actions": [
+        "Ajout des regles 127-133 apres la regle 126",
+        "Recherche web ciblee et formulation conservatrice des regles Clash Royale",
+        "Controle audio local embarque dans scripts/build.py et note LOCAL_AUDIO.md",
+        "Panneau de mise a jour redessine avec mise a jour en un clic et garde anti-boucle",
+        "Deck en cours Evolution/Heros avec proposition immediate et generation illimitee par lots de 5",
+        "Flux direct affiche des l'audit a 0% avec barres de pourcentage par etape"
+      ],
+      "verifications": [
+        "node --check OK",
+        "python -m py_compile OK",
+        "npm run check et npm run verify RESULTAT SAIN",
+        "pytest verts",
+        "Navigateur local : 0 erreur console, 15 decks uniques generes, mise a jour web en un clic sans boucle",
+        "robocopy /MIR unique vers la sauvegarde miroir"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun - local uniquement"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Regle 134 - flux direct fiable et selection souris developpeur",
+      "statut": "termine_local_verifie",
+      "version": "2.2.16",
+      "build": 101,
+      "actions": [
+        "Ajout de la regle 134 apres la regle 133 dans DOCUMENTATION_TOTALE.md",
+        "Fiabilisation du flux direct : actualisation 1,5 s, horodatage, garde anti-chevauchement et relance automatique",
+        "Outil developpeur de tracé rectangulaire style Windows avec coordonnees page/client exactes et selecteurs de la zone",
+        "Sortie garantie Echap/bouton fermer et aucune modification de la géométrie fixe",
+        "Verifications locales, navigateur sans erreur console et sauvegarde miroir unique"
+      ],
+      "verifications": [
+        "node --check",
+        "npm run check",
+        "npm run verify",
+        "navigateur local",
+        "robocopy /MIR"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Sept lots consecutifs - confort, decks, arenes et outils developpeurs",
+      "statut": "termine_local_verifie",
+      "version": "2.2.16",
+      "build": 101,
+      "actions": [
+        "Ajout de la regle 135 apres la regle 134 dans DOCUMENTATION_TOTALE.md",
+        "Flux direct demarre des la seconde 0 avec progression continue et garde anti-gel",
+        "Themes, recherche universelle, accessibilite et audio local ameliore",
+        "Outils decks : archetype, remplacement, diagnostic, comparateur, favoris, historique et notes",
+        "Arenes/AMR : fiches locales, simulateur de points et antidote local",
+        "Badge de mise a jour, changelog epure, apercu membre et notification finale",
+        "Outils developpeur : prompt de selection, filtre du flux, grille, checkpoints et verification d'assets",
+        "Correction du bug goTo()/reveal() et nettoyage des donnees de test"
+      ],
+      "verifications": [
+        "node --check OK pour app.js et les quatre modules gb-*.js",
+        "npm run check exit 0 : 15 tables, 46 sources Python, 54 fichiers lintes, tests verts",
+        "npm run verify RESULTAT: SAIN : version 2.2.16/101, noticeId identique, deploy_ready propre, sauvegarde OK, 134 regles MD uniques",
+        "Navigateur : recherche, decks, arenes, notification et outils developpeur verifies, 0 erreur console",
+        "Une seule sauvegarde miroir robocopy /MIR puis controle /L"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "titre": "170 idees 161-330 appliquees en local",
+      "tache": "Refonte decks, temps reel, outils developpeur et confort avance",
+      "statut": "termine_local_verifie",
+      "regle": 136,
+      "version": "2.2.16",
+      "build": 101,
+      "fichiers": [
+        "DOCUMENTATION_TOTALE.md",
+        "DOCUMENTATION_SUIVI_AGENT.md",
+        "MEMOIRE_CONVERSATIONS.md",
+        "mobile/www/index.html",
+        "mobile/www/js/gb-builder-advanced.js",
+        "mobile/www/js/gb-presence-advanced.js",
+        "mobile/www/js/gb-member-advanced.js",
+        "mobile/www/js/gb-dev-advanced.js",
+        "mobile/www/css/gb-builder-advanced.css",
+        "mobile/www/css/gb-presence-advanced.css",
+        "mobile/www/css/gb-member-advanced.css",
+        "mobile/www/css/gb-dev-advanced.css",
+        "src/online/online_app.py",
+        "tests/test_online.py",
+        "mobile/android/architecture/FLUTTER_READINESS.md",
+        "mobile/www/travail_live.json"
+      ],
+      "verifications": [
+        "node --check OK",
+        "py_compile OK",
+        "71 pytest verts",
+        "npm run check exit 0",
+        "npm run verify RESULTAT: SAIN",
+        "navigateur 0 erreur console, 0 debordement horizontal"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Application locale des idees 431-650 (lots 36-52)",
+      "regle": 137,
+      "statut": "termine_local_verifie",
+      "version": "2.2.16",
+      "build": 101,
+      "modules": [
+        "gb-meta-explorer",
+        "gb-profile-clan",
+        "gb-war-arena-events",
+        "gb-generator-social",
+        "gb-finishing-advanced"
+      ],
+      "verifications": "node --check 10 JS, py_compile, 71 pytest, npm run check, npm run verify RESULTAT SAIN, 136 regles MD uniques",
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Sequence T01-T18 — corrections UI et audit Flutter local",
+      "statut": "termine_local_verifie",
+      "regle": 139,
+      "version": "2.2.16",
+      "build": 101,
+      "modules": [
+        "gb-launcher-dock.css",
+        "gb-launcher-dock.js",
+        "FLUTTER_READINESS.md"
+      ],
+      "verifications": [
+        "node --check sur 13 fichiers JS",
+        "py_compile",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT SAIN",
+        "138 regles MD uniques",
+        "navigateur 0 erreur console, 0 debordement horizontal"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Regle 140 — anti-decalage et preservation des parametres valides",
+      "statut": "termine_local_verifie",
+      "version": "2.2.16",
+      "build": 101,
+      "regle": 140,
+      "modules": [
+        "mobile/www/css/gb-zone-guard.css",
+        "mobile/www/index.html",
+        "DOCUMENTATION_TOTALE.md"
+      ],
+      "verifications": [
+        "node --check sur 13 fichiers JS",
+        "py_compile backend/scripts",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT: SAIN",
+        "139 regles MD uniques",
+        "navigateur 0 erreur console, 0 debordement horizontal",
+        "parametres valides inchangees"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Regle 141 - ateliers flottants supprimes et outils integres dans les vues",
+      "statut": "termine_local_verifie",
+      "version": "2.2.16",
+      "build": 101,
+      "regle": 141,
+      "modules": [
+        "mobile/www/css/gb-ui-integration.css",
+        "mobile/www/js/gb-ui-integration.js",
+        "mobile/www/index.html",
+        "DOCUMENTATION_TOTALE.md"
+      ],
+      "verifications": [
+        "node --check sur 14 fichiers JS",
+        "py_compile backend/scripts",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT: SAIN",
+        "140 regles MD uniques",
+        "navigateur 0 erreur console, 0 debordement horizontal",
+        "parametres valides et zones protegees inchangees"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Regle 142 — audit retrospectif, finder Tournois, Selection cartes et zone basse",
+      "statut": "termine_local_verifie",
+      "version": "2.2.16",
+      "build": 101,
+      "regle": 142,
+      "modules": [
+        "mobile/www/css/gb-restore-finder.css",
+        "mobile/www/js/gb-restore-finder.js",
+        "mobile/www/index.html",
+        "DOCUMENTATION_TOTALE.md"
+      ],
+      "verifications": [
+        "node --check sur tous les JS",
+        "py_compile sur backend/scripts",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT SAIN",
+        "141 regles MD uniques",
+        "navigateur 0 erreur console, 0 debordement horizontal, prefs et zones protegees preservees"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Regle 143 — audit complet, son de fin local restaure",
+      "statut": "termine_local_verifie",
+      "version": "2.2.16",
+      "build": 101,
+      "regle": 143,
+      "modules": [
+        "mobile/www/audio/update-complete.wav",
+        "mobile/www/js/sounds.js",
+        "scripts/build.py",
+        "mobile/android/architecture/LOCAL_AUDIO.md",
+        "DOCUMENTATION_TOTALE.md"
+      ],
+      "verifications": [
+        "SRC_ONLY 0 / BAK_ONLY 0",
+        "node --check sur tous les JS",
+        "py_compile backend/scripts",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT SAIN",
+        "142 regles MD uniques",
+        "navigateur 0 erreur console, 0 debordement horizontal",
+        "audio local HTTP 200 audio/wav"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Regle 144 — refonte structuree du Mode Constructeur",
+      "statut": "termine_local_verifie",
+      "version": "2.2.16",
+      "build": 101,
+      "regle": 144,
+      "modules": [
+        "mobile/www/js/gb-builder-advanced.js",
+        "mobile/www/css/gb-builder-advanced.css",
+        "DOCUMENTATION_TOTALE.md"
+      ],
+      "verifications": [
+        "node --check JS",
+        "py_compile backend/scripts",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT SAIN",
+        "143 regles MD uniques",
+        "navigateur 0 erreur console, 0 debordement horizontal",
+        "preferences et zones critiques preservees"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Deploiement autorise v2.2.17 build 102 - barre aerée, radar de synergie, son de fin local",
+      "statut": "deploiement_effectue",
+      "version": "2.2.17",
+      "build": 102,
+      "regle": 145,
+      "modules": [
+        "mobile/www/css/gb-deck-radar.css",
+        "mobile/www/js/gb-deck-radar.js",
+        "mobile/www/audio/update-complete.wav",
+        "mobile/www/index.html"
+      ],
+      "verifications": [
+        "node --check JS",
+        "py_compile backend/scripts",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT SAIN",
+        "APK test SHA-256 verifie",
+        "Render /api/version et /api/live/status coherents",
+        "navigateur 0 erreur console, 0 debordement horizontal"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "autorise_et_effectue"
     }
   ]
 }

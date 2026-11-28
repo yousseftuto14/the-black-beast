@@ -1,0 +1,98 @@
+{
+  "players": [],
+  "matches": [
+    {
+      "id": "b1",
+      "round": "Barrages",
+      "a": null,
+      "b": null,
+      "winner": "",
+      "score": "",
+      "next": [
+        "q4",
+        "b"
+      ]
+    },
+    {
+      "id": "q1",
+      "round": "Quarts",
+      "a": null,
+      "b": null,
+      "winner": "",
+      "score": "",
+      "next": [
+        "s1",
+        "a"
+      ]
+    },
+    {
+      "id": "q2",
+      "round": "Quarts",
+      "a": null,
+      "b": null,
+      "winner": "",
+      "score": "",
+      "next": [
+        "s1",
+        "b"
+      ]
+    },
+    {
+      "id": "q3",
+      "round": "Quarts",
+      "a": null,
+      "b": null,
+      "winner": "",
+      "score": "",
+      "next": [
+        "s2",
+        "a"
+      ]
+    },
+    {
+      "id": "q4",
+      "round": "Quarts",
+      "a": null,
+      "b": "",
+      "winner": "",
+      "score": "",
+      "next": [
+        "s2",
+        "b"
+      ]
+    },
+    {
+      "id": "s1",
+      "round": "Demi-finales",
+      "a": "",
+      "b": "",
+      "winner": "",
+      "score": "",
+      "next": [
+        "f1",
+        "a"
+      ]
+    },
+    {
+      "id": "s2",
+      "round": "Demi-finales",
+      "a": "",
+      "b": "",
+      "winner": "",
+      "score": "",
+      "next": [
+        "f1",
+        "b"
+      ]
+    },
+    {
+      "id": "f1",
+      "round": "Finale 👑",
+      "a": "",
+      "b": "",
+      "winner": "",
+      "score": "",
+      "next": null
+    }
+  ]
+}

@@ -6,10 +6,14 @@
   const D = window.CR_DATA || {};
   const E = window.Engine;
 
+  // Outil développeur : sélection à la souris style Windows + coordonnées exactes.
+  const RECT_STORAGE_KEY = 'cr_rect_selection';
+  let rectMode = false, rectStart = null, rectCurrent = null, rectOverlay = null, rectBox = null;
+
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.16', maintenance: false,
+      version: '2.2.17', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -25,6 +29,9 @@
     locked: new Set(),
     excluded: new Set(),
     deckBuild: [],
+    lastPickedKey: '',
+    genBatch: 0,
+    seenDeckSigs: new Set(),
     seenOnline: null,
     wizard: [],
     wizardIndex: 0,
@@ -376,6 +383,7 @@
     }
     if (isNew) {
       toast('✨ Nouveautés ' + version + ' disponibles');
+      try { showUpdateCta(); } catch (e) {}
       if (window.CRSound) CRSound.update();
       const ov = $('#update-overlay');
       if (ov) {
@@ -527,6 +535,23 @@
     if (box) box.classList.add('hidden');
     if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
   }
+  /* Mise à jour web en un clic :-cache local vidé, une seule reload, aucun loop (règle 133). */
+  function applyWebUpdateOnce() {
+    try {
+      if (sessionStorage.getItem('cr_update_applied_once')) return;
+      sessionStorage.setItem('cr_update_applied_once', '1');
+      localStorage.setItem('cr_seen_version', state.config.version || localStorage.getItem('cr_seen_version') || '');
+    } catch (e) {}
+    try { if (window.__swReg && window.__swReg.unregister) window.__swReg.unregister(); } catch (e) {}
+    const reload = () => { try { location.reload(); } catch (e) {} };
+    try {
+      if (window.caches && caches.keys) {
+        caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).then(reload, reload);
+        return;
+      }
+    } catch (e) {}
+    reload();
+  }
   function showUpdateCta() {
     const cta = $('#btn-update-cta'), left = $('#btn-update-left');
     const pv = $('#update-panel-version');
@@ -546,7 +571,7 @@
     if (!window.AndroidBridge) {
       const panel = $('#update-panel');
       if (panel) panel.classList.remove('hidden');
-      toast('Sur ce navigateur, utilisez « Copier le lien de l’APK » puis installez depuis l’appareil.');
+      toast('La mise à jour est prête dans ce navigateur.');
       return false;
     }
     try {
@@ -587,6 +612,18 @@
   const upClose = $('#up-close');
   if (upClose) upClose.addEventListener('click', closeUpdatePanel);
 
+  const upApply = $('#up-apply');
+  if (upApply) upApply.addEventListener('click', async () => {
+    upApply.disabled = true;
+    const old = upApply.textContent;
+    upApply.textContent = 'Mise à jour en cours…';
+    if (window.AndroidBridge) {
+      const ok = await startNativeUpdate();
+      if (!ok) { upApply.disabled = false; upApply.textContent = old; }
+      return;
+    }
+    applyWebUpdateOnce();
+  });
   const upNow = $('#up-now');
   if (upNow) upNow.addEventListener('click', async () => {
     const ok = await startNativeUpdate();
@@ -1169,9 +1206,10 @@
     if (limits) {
       const e = cards.filter(c => c.form === 'Évolution').length;
       const h = cards.filter(c => c.form === 'Héros').length;
-      limits.innerHTML = `<span class="${e >= 2 ? 'full' : ''}">Évolutions ${e}/2</span>` +
-        `<span class="${h >= 2 ? 'full' : ''}">Héros ${h}/2</span>` +
-        `<span class="${e + h >= 3 ? 'full' : ''}">Spéciaux ${e + h}/3</span>`;
+      // Règle 130 : plus de « Spéciaux » dans le deck en cours, seulement
+      // Évolution et Héros, chacun cliquable pour proposer un deck complet.
+      limits.innerHTML = `<button type="button" class="limit-pill ${e >= 2 ? 'full' : ''}" data-form="evo" title="Avec la carte choisie, proposer un deck Évolution complet">Évolution ${e}/2</button>` +
+        `<button type="button" class="limit-pill ${h >= 2 ? 'full' : ''}" data-form="hero" title="Avec la carte choisie, proposer un deck Héros complet">Héros ${h}/2</button>`;
     }
     const slots = [];
     for (let i = 0; i < 8; i++) slots.push(cards[i] || null);
@@ -1345,6 +1383,7 @@
     const card = e.target.closest('.pick-card');
     if (!card) return;
     const k = card.dataset.k;
+    state.lastPickedKey = k;
     if (state.pickMode === 'build') {
       const at = state.deckBuild.indexOf(k);
       if (at >= 0) {
@@ -1638,8 +1677,8 @@
 
   /* Source des cartes pour la génération : collection réelle, catalogue complet
      ou cartes accessibles au niveau de tour du roi du joueur. */
-  function officialDeckPool() {
-    const source = ($('#gen-source') || {}).value || 'owned';
+  function officialDeckPool(sourceOverride) {
+    const source = sourceOverride || ($('#gen-source') || {}).value || 'owned';
     const owned = (D.player && D.player.cards) || [];
     const catalog = D.catalog || [];
     if (source === 'all') {
@@ -1700,29 +1739,136 @@
     return decks;
   }
 
+  /* Règle 130 : garder la forme demandée sur la carte choisie sans dépasser
+     les plafonds officiels (2 Évolutions, 2 Héros, 1 Champion, 3 spéciaux). */
+  function focusFormOn(decks, base, form) {
+    const icons = window.CR_ICONS || [];
+    const icon = icons.find(i => i.key === base);
+    const wanted = form === 'evo' ? '_evo' : '_hero';
+    const supported = form === 'evo' ? !!(icon && icon.evo) : !!(icon && icon.hero);
+    if (!base || !supported) return decks;
+    const rarityOf = k => ((D.catalog || []).find(c => E.key(c.name) === E.baseKey(k)) || {}).rarity || '';
+    (decks || []).forEach(d => {
+      const list = d.cards || [];
+      const target = list.find(c => E.baseKey(c.key || '') === E.baseKey(base));
+      if (!target) return;
+      const clear = c => { c.variant = ''; c.evo = false; c.hero = false; c.champion = false; };
+      const evos = list.filter(c => c.variant === '_evo');
+      const heroes = list.filter(c => c.variant === '_hero');
+      if (target.variant !== wanted) {
+        if (wanted === '_evo') {
+          while (evos.length >= 2) clear(evos.shift());
+        } else {
+          if (heroes.length >= 2 || evos.filter(c => c !== target).length + heroes.filter(c => c !== target).length >= 3) {
+            const victim = heroes.find(c => c !== target) || evos.find(c => c !== target);
+            if (victim) clear(victim);
+          }
+          if (rarityOf(base) === 'champion') {
+            const champ = heroes.find(c => c !== target && rarityOf(c.key) === 'champion');
+            if (champ) clear(champ);
+          }
+        }
+        clear(target);
+        target.variant = wanted;
+        target.evo = wanted === '_evo';
+        target.hero = wanted === '_hero';
+        target.champion = wanted === '_hero' && rarityOf(base) === 'champion';
+      }
+    });
+    return decks;
+  }
+
+  function proposeAroundSelected(form) {
+    let base = state.lastPickedKey || '';
+    if (!base && state.deckBuild.length) base = E.baseKey(state.deckBuild[state.deckBuild.length - 1]);
+    if (!base) { toast('Cliquez d’abord sur une carte dans la sélection.'); return; }
+    try {
+      const decks = focusFormOn(applyOfficialForms(E.generateDecks(officialDeckPool('all'), {
+        lock: [base], exclude: [], strategy: $('#strategy-select').value || '', count: 5
+      })), base, form);
+      if (!decks.length) { toast('Aucun deck possible autour de cette carte.'); return; }
+      state.generated = decks.concat(state.generated).slice(0, 40);
+      renderGenerated();
+      const box = $('#decks-results');
+      if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toast('Deck ' + (form === 'evo' ? 'Évolution' : 'Héros') + ' proposé autour de ' + cardLabel({ key: base }) + '.');
+    } catch (e) { toast('Proposition impossible : ' + e.message); }
+  }
+  const limitsBox = $('#deck-limits');
+  if (limitsBox) limitsBox.addEventListener('click', e => {
+    const pill = e.target.closest('[data-form]');
+    if (pill) proposeAroundSelected(pill.dataset.form);
+  });
+
+  /* Règle 129 : lots illimités de 5 decks, rotation du pool et signatures vues
+     pour ne jamais revenir sur les mêmes decks. */
+  const deckSig = d => (d.cards || []).map(c => E.baseKey(c.key || '')).sort().join('|');
+  function rotatedPool(pool, shift) {
+    const arr = Array.isArray(pool) ? pool.slice() : [];
+    if (!arr.length) return arr;
+    const s = Math.abs(shift) % arr.length;
+    return arr.slice(s).concat(arr.slice(0, s));
+  }
   function doGenerate() {
     const box = $('#decks-results');
-    box.innerHTML = '<div class="card"><span class="spinner"></span> Génération des decks…</div>';
+    if (!box) return;
+    if (!state.generated.length) box.innerHTML = '<div class="card"><span class="spinner"></span> Génération des decks…</div>';
     try {
       const source = ($('#gen-source') || {}).value || 'owned';
-      const decks = applyOfficialForms(E.generateDecks(officialDeckPool(), {
+      const pool = officialDeckPool();
+      const opts = {
         lock: splitList($('#lock-input').value),
         exclude: splitList($('#exclude-input').value),
-        strategy: $('#strategy-select').value,
-        count: 9
-      }));
+        /* Filtre d'archétype rapide (lot 3) : « all » conserve la stratégie avancée. */
+        strategy: (($('#gen-archetype') || {}).value && $('#gen-archetype').value !== 'all')
+          ? $('#gen-archetype').value : $('#strategy-select').value,
+        count: 5
+      };
+      const fresh = [];
+      let attempts = 0;
+      while (fresh.length < 5 && attempts < 14) {
+        attempts++;
+        const candidates = applyOfficialForms(E.generateDecks(rotatedPool(pool, state.genBatch * 7 + attempts * 3), opts));
+        candidates.forEach(d => {
+          const sig = deckSig(d);
+          if (fresh.length < 5 && !state.seenDeckSigs.has(sig)) {
+            state.seenDeckSigs.add(sig);
+            fresh.push(d);
+          }
+        });
+      }
+      state.genBatch++;
+      if (!fresh.length) { toast('Toutes les combinaisons disponibles ont déjà été générées.'); return; }
+      state.generated = fresh.concat(state.generated).slice(0, 60);
+      renderGenerated();
+      const count = $('#gen-count');
+      if (count) count.textContent = String(state.genBatch) + ' lot(s) · ' + state.generated.length + ' decks affichés';
+      const btn = $('#btn-generate');
+      if (btn) btn.textContent = '✨ Générer 5 autres decks';
       if (source === 'level') {
         const king = Number((D.player || {}).kingTowerLevel || 0);
         const note = $('#gen-note');
-        if (note) note.textContent = `Génération adaptée au niveau de tour ${king} : seules les cartes atteignables sont utilisées. 8 cartes, 2 évolutions maximum, 2 héros maximum (dont 1 champion) et 3 cartes spéciales maximum.`;
+        if (note) note.textContent = `Génération adaptée au niveau de tour ${king} : seules les cartes atteignables sont utilisées. Lots illimités de 5 decks variés, 8 cartes, 2 évolutions maximum, 2 héros maximum (dont 1 champion) et 3 cartes spéciales maximum.`;
       }
-      state.generated = decks;
-      renderGenerated();
     } catch (e) {
-      box.innerHTML = `<div class="card"><div class="advice"><i class="pill red">!</i>${esc(e.message)}</div></div>`;
+      if (!state.generated.length) box.innerHTML = `<div class="card"><div class="advice"><i class="pill red">!</i>${esc(e.message)}</div></div>`;
+      else toast('Génération impossible : ' + e.message);
     }
   }
   $('#btn-generate').addEventListener('click', doGenerate);
+  const genReset = $('#btn-generate-reset');
+  if (genReset) genReset.addEventListener('click', () => {
+    state.generated = [];
+    state.seenDeckSigs.clear();
+    state.genBatch = 0;
+    const box = $('#decks-results');
+    if (box) box.innerHTML = '';
+    const count = $('#gen-count');
+    if (count) count.textContent = '';
+    const btn = $('#btn-generate');
+    if (btn) btn.textContent = '✨ Générer 5 decks';
+    toast('Génération réinitialisée.');
+  });
   const genSource = $('#gen-source');
   if (genSource) genSource.addEventListener('change', () => {
     const labels = {
@@ -3544,7 +3690,7 @@
     if (back) back.classList.remove('hidden');
     syncFeedToggle();
   }
-  let devFeedLatestData = null, devFeedPolling = false;
+  let devFeedLatestData = null, devFeedPolling = false, devFeedLastOk = 0, devFeedWatchdog = null;
   const FEED_DELETED_KEY = 'cr_feed_deleted';
   const FEED_ARCHIVE_KEY = 'cr_feed_archive';
   function feedList(key) {
@@ -3676,16 +3822,23 @@
     if (devFeedPolling) return;
     devFeedPolling = true;
     try {
-      const res = await fetch('travail_live.json', { cache: 'no-store' });
+      const res = await fetch('travail_live.json?t=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) return;
-      renderDevFeed(await res.json());
-    } catch (e) { /* le prochain cycle réessaiera */ }
+      const data = await res.json();
+      devFeedLastOk = Date.now();
+      renderDevFeed(data);
+    } catch (e) { /* le watchdog et le prochain cycle réessaient */ }
     finally { devFeedPolling = false; }
   }
   function startDevFeed() {
     if (state.devFeedPoll) return;
     pollDevFeed();
     state.devFeedPoll = setInterval(pollDevFeed, 1500);
+    if (!devFeedWatchdog) devFeedWatchdog = setInterval(() => {
+      if (!isDevSurface() || devFeedPolling) return;
+      const running = /en_cours|en cours/i.test(String((devFeedLatestData && devFeedLatestData.statut) || ''));
+      if (Date.now() - devFeedLastOk > (running ? 4000 : 8000)) pollDevFeed();
+    }, 2000);
     window.addEventListener('cr-feed-update', () => pollDevFeed());
     window.addEventListener('focus', () => pollDevFeed());
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pollDevFeed(); });
@@ -3699,7 +3852,144 @@
     const feedToggle = $('#btn-dev-feed-toggle');
     if (feedToggle) feedToggle.classList.toggle('hidden', !on);
     document.body.classList.toggle('dev-visible', on);
-    if (!on) closeDevFeed();
+    if (!on) {
+      closeDevFeed();
+      const rectPanel = $('#rect-panel');
+      if (rectPanel) rectPanel.classList.add('hidden');
+      if (rectMode) cancelRectSelect();
+    }
+  }
+
+  // Outil développeur : tracé à la souris style Windows + coordonnées exactes.
+  function rectSelector(el) {
+    if (!el || el.nodeType !== 1) return '';
+    let s = String(el.tagName || '').toLowerCase();
+    if (!s) return '';
+    if (el.id) s += '#' + el.id;
+    const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 3) : [];
+    if (cls.length) s += '.' + cls.join('.');
+    return s;
+  }
+  function rectElementsIn(x1, y1, x2, y2) {
+    const left = Math.min(x1, x2), top = Math.min(y1, y2);
+    const right = Math.max(x1, x2), bottom = Math.max(y1, y2);
+    const xs = [left + 1, (left + right) / 2, right - 1];
+    const ys = [top + 1, (top + bottom) / 2, bottom - 1];
+    const found = [], seen = new Set();
+    for (const px of xs) {
+      for (const py of ys) {
+        const stack = document.elementsFromPoint(px, py) || [];
+        for (const el of stack) {
+          if (!el || el === rectOverlay || el === rectBox) continue;
+          if (el.closest && (el.closest('#rect-panel') || el.closest('#dev-feed') || el.closest('#dev-panel') || el.closest('#update-panel'))) continue;
+          const sel = rectSelector(el);
+          if (sel && !seen.has(sel)) { seen.add(sel); found.push(sel); }
+          if (found.length >= 12) break;
+        }
+        if (found.length >= 12) break;
+      }
+      if (found.length >= 12) break;
+    }
+    return found;
+  }
+  function ensureRectOverlay() {
+    if (rectOverlay) return rectOverlay;
+    rectOverlay = document.createElement('div');
+    rectOverlay.id = 'rect-overlay';
+    rectOverlay.className = 'rect-overlay hidden';
+    rectOverlay.innerHTML = '<div id="rect-box" class="rect-box"></div>';
+    document.body.appendChild(rectOverlay);
+    rectBox = rectOverlay.querySelector('#rect-box');
+    rectOverlay.addEventListener('pointerdown', onRectDown);
+    rectOverlay.addEventListener('pointermove', onRectMove);
+    rectOverlay.addEventListener('pointerup', onRectUp);
+    rectOverlay.addEventListener('pointercancel', cancelRectSelect);
+    rectOverlay.addEventListener('wheel', e => { if (rectMode) e.preventDefault(); }, { passive: false });
+    return rectOverlay;
+  }
+  function paintRect(e) {
+    if (!rectStart || !rectBox) return;
+    const clientLeft = Math.min(rectStart.clientX, e.clientX);
+    const clientTop = Math.min(rectStart.clientY, e.clientY);
+    const w = Math.abs(e.clientX - rectStart.clientX);
+    const h = Math.abs(e.clientY - rectStart.clientY);
+    const pageX = e.clientX + window.scrollX;
+    const pageY = e.clientY + window.scrollY;
+    rectBox.style.left = clientLeft + 'px';
+    rectBox.style.top = clientTop + 'px';
+    rectBox.style.width = w + 'px';
+    rectBox.style.height = h + 'px';
+    rectCurrent = {
+      client: { x: clientLeft, y: clientTop, width: w, height: h },
+      page: {
+        x: Math.min(rectStart.pageX, pageX),
+        y: Math.min(rectStart.pageY, pageY),
+        width: Math.abs(pageX - rectStart.pageX),
+        height: Math.abs(pageY - rectStart.pageY)
+      }
+    };
+  }
+  function startRectSelect() {
+    if (!isDevSurface()) { toast('Sélection réservée au développeur.'); return; }
+    if (rectMode) { cancelRectSelect(); return; }
+    rectMode = true;
+    rectStart = null;
+    rectCurrent = null;
+    const ov = ensureRectOverlay();
+    ov.classList.remove('hidden');
+    if (rectBox) rectBox.style.cssText = '';
+    document.body.classList.add('rect-selecting');
+    const btn = $('#dev-select-rect');
+    if (btn) btn.setAttribute('aria-pressed', 'true');
+    toast('Sélection active : tracez un rectangle. Échap pour annuler.');
+  }
+  function cancelRectSelect() {
+    rectMode = false;
+    rectStart = null;
+    rectCurrent = null;
+    if (rectOverlay) rectOverlay.classList.add('hidden');
+    if (rectBox) rectBox.style.cssText = '';
+    document.body.classList.remove('rect-selecting');
+    const btn = $('#dev-select-rect');
+    if (btn) btn.setAttribute('aria-pressed', 'false');
+  }
+  function onRectDown(e) {
+    if (!rectMode || e.button !== 0) return;
+    e.preventDefault();
+    rectStart = { clientX: e.clientX, clientY: e.clientY, pageX: e.clientX + window.scrollX, pageY: e.clientY + window.scrollY };
+    try { rectOverlay.setPointerCapture(e.pointerId); } catch (err) {}
+    paintRect(e);
+  }
+  function onRectMove(e) {
+    if (!rectMode || !rectStart) return;
+    e.preventDefault();
+    paintRect(e);
+  }
+  function onRectUp(e) {
+    if (!rectMode || !rectStart) return;
+    e.preventDefault();
+    paintRect(e);
+    try { rectOverlay.releasePointerCapture(e.pointerId); } catch (err) {}
+    const r = rectCurrent;
+    if (!r || r.client.width < 3 || r.client.height < 3) { cancelRectSelect(); return; }
+    const c = r.client, p = r.page;
+    const payload = {
+      at: new Date().toISOString(),
+      page: { x: Math.round(p.x), y: Math.round(p.y), width: Math.round(p.width), height: Math.round(p.height), right: Math.round(p.x + p.width), bottom: Math.round(p.y + p.height) },
+      client: { x: Math.round(c.x), y: Math.round(c.y), width: Math.round(c.width), height: Math.round(c.height) },
+      scroll: { x: Math.round(window.scrollX), y: Math.round(window.scrollY) },
+      viewport: { width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio || 1 },
+      document: { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight },
+      elements: rectElementsIn(c.x, c.y, c.x + c.width, c.y + c.height)
+    };
+    const text = JSON.stringify(payload, null, 2);
+    try { localStorage.setItem(RECT_STORAGE_KEY, text); } catch (err) {}
+    const pre = $('#rect-coords');
+    if (pre) pre.textContent = text;
+    const panel = $('#rect-panel');
+    if (panel) panel.classList.remove('hidden');
+    cancelRectSelect();
+    toast(`Zone capturée : ${payload.page.width}×${payload.page.height} px à x=${payload.page.x}, y=${payload.page.y}.`);
   }
   function setDevSession(res) {
     localStorage.setItem('cr_dev_token', res.token);
@@ -3948,6 +4238,9 @@
   // Une seule touche Échap ferme proprement toutes les surfaces ouvrables.
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    if (rectMode) { cancelRectSelect(); e.preventDefault(); return; }
+    const rectPanel = $('#rect-panel');
+    if (rectPanel && !rectPanel.classList.contains('hidden')) { rectPanel.classList.add('hidden'); e.preventDefault(); return; }
     if (!$('#swap-modal').classList.contains('hidden')) closeSwap();
     if (!$('#update-panel').classList.contains('hidden')) closeUpdatePanel();
     const archiveBox = $('#dev-feed-archive');
@@ -3970,6 +4263,19 @@
   });
   $('#dev-open-site').addEventListener('click', () => window.open(location.origin + '/mobile/', '_blank'));
   $('#dev-reload').addEventListener('click', () => location.reload());
+  const rectBtn = $('#dev-select-rect');
+  if (rectBtn) rectBtn.addEventListener('click', startRectSelect);
+  const rectClose = $('#rect-close');
+  if (rectClose) rectClose.addEventListener('click', () => {
+    const panel = $('#rect-panel');
+    if (panel) panel.classList.add('hidden');
+  });
+  const rectCopy = $('#rect-copy');
+  if (rectCopy) rectCopy.addEventListener('click', async () => {
+    const text = ($('#rect-coords') && $('#rect-coords').textContent) || '';
+    try { await navigator.clipboard.writeText(text); toast('Coordonnées copiées.'); }
+    catch (e) { toast('Coordonnées affichées dans le panneau.'); }
+  });
 
   $('#dev-permissions').addEventListener('change', async e => {
     const input = e.target.closest('input[data-perm]');
@@ -4334,6 +4640,32 @@
   }, { passive: true });
   window.addEventListener('touchstart', () => document.body.classList.remove('scrolled-down'), { passive: true });
 
-  window.App = { retry, go };
+  /* Pont en lecture seule pour les modules complémentaires (préférences, decks,
+     arènes, outils développeur). Aucune règle métier n'est déplacée ici. */
+  window.App = {
+    retry, go,
+    getGeneratedDecks: () => state.generated,
+    getDeckBuild: () => state.deckBuild.slice(),
+    renderGeneratedDecks: () => renderGenerated(),
+    deckLink: cards => deckLinkFor(cards),
+    replaceDeckCard: (oldKey, newKey) => {
+      if (!oldKey || !newKey) return false;
+      const at = state.deckBuild.indexOf(oldKey);
+      if (at < 0) return false;
+      removeFromDeck(oldKey);
+      if (!addToDeck(newKey)) { refreshDeckSuggestions(); syncPicks(); return false; }
+      refreshDeckSuggestions();
+      syncPicks();
+      return true;
+    },
+    removeDeckCard: key => {
+      if (!key || state.deckBuild.indexOf(key) < 0) return false;
+      removeFromDeck(key);
+      refreshDeckSuggestions();
+      syncPicks();
+      return true;
+    },
+    notify: msg => toast(msg)
+  };
   document.addEventListener('DOMContentLoaded', boot);
 })();

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -439,6 +440,65 @@ def _client_ip(req) -> str:
     return str(getattr(req, "remote_addr", "") or "")[:64]
 
 
+# --- Diagnostic développeur : IPs validées, journal borné et hygiène des sessions ---
+IP_ABSENT = "absent"
+
+
+def _valid_ip(value: Any) -> str:
+    """N'accepte qu'une IPv4/IPv6 valide (ipaddress) ; '' pour toute valeur invalide."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    try:
+        return str(ipaddress.ip_address(text))
+    except (ValueError, TypeError):
+        return ""
+
+
+def _ip_type(value: Any) -> str:
+    """Classe une IP validée en IPv4/IPv6 + privée/publique, sinon 'absent'."""
+    try:
+        addr = ipaddress.ip_address(str(value or "").strip())
+    except (ValueError, TypeError):
+        return IP_ABSENT
+    version = "IPv4" if addr.version == 4 else "IPv6"
+    return version + ("/private" if addr.is_private else "/public")
+
+
+def _header_ip(req) -> str:
+    """IP publique validée : X-Forwarded-For (1er valide), X-Real-IP, remote_addr."""
+    for part in str(req.headers.get("X-Forwarded-For", "") or "").split(","):
+        candidate = _valid_ip(part)
+        if candidate:
+            return candidate
+    candidate = _valid_ip(req.headers.get("X-Real-IP", ""))
+    if candidate:
+        return candidate
+    return _valid_ip(getattr(req, "remote_addr", "")) or IP_ABSENT
+
+
+def _dev_online_log_path() -> Path:
+    """Chemin résolu à l'appel pour suivre toujours le DATA_DIR courant (tests inclus)."""
+    return DATA_DIR / "dev_online_log.json"
+
+
+def _load_dev_online_log() -> list[dict[str, Any]]:
+    try:
+        data = json.loads(_dev_online_log_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if isinstance(data, dict):
+        data = data.get("entries", [])
+    return [e for e in data if isinstance(e, dict)][-100:]
+
+
+def _save_dev_online_log(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Persiste un journal borné à 100 entrées via la fusion atomique existante."""
+    bounded = [e for e in entries if isinstance(e, dict)][-100:]
+    _merge_json(_dev_online_log_path(), {"entries": bounded})
+    return bounded
+
+
 CHEF_PERMS_PATH = DATA_DIR / "chef_permissions.json"
 CHEF_SCOPES = ("file", "voice", "message")
 
@@ -820,7 +880,7 @@ def _version_manifest() -> dict[str, Any]:
     try:
         return json.loads(VERSION_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"version": "2.2.16", "build": 0}
+        return {"version": "2.2.17", "build": 0}
 
 
 def _require_admin(conn: sqlite3.Connection, admin: str) -> str | None:
@@ -2270,6 +2330,154 @@ def create_online_app() -> Any:
         conn.commit()
         conn.close()
         return jsonify({"ok": True, "removed": removed})
+
+    # --------------- vue développeur (jeton admin obligatoire, jamais publique)
+    @app.post("/api/online/dev/state")
+    def dev_online_state():
+        """Présence, IPs validées, doublons, historique et export (développeur seul)."""
+        if not _token_admin(request):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        payload = request.get_json(silent=True) or {}
+        now = time.time()
+        viewer_ip = _header_ip(request)
+        member_nick = _member_token_nick()
+        # Une IP privée n'est acceptée que pour le pseudo du membre authentifié,
+        # ou pour un pseudo connecté fourni par le développeur (valeur validée).
+        target_nick = member_nick or str(payload.get("nick", "")).strip()[:40]
+        private_ip = _valid_ip(payload.get("privateIp", ""))
+
+        conn = _db()
+        rows = conn.execute(
+            "SELECT p.nick,p.last_seen,p.first_seen,p.ip,COALESCE(a.is_demo,0) AS demo,"
+            "COALESCE(a.is_approved,0) AS approved "
+            "FROM presence p LEFT JOIN member_accounts a ON lower(a.nick)=lower(p.nick) "
+            "WHERE p.last_seen>? ORDER BY p.last_seen DESC LIMIT 100",
+            (now - PRESENCE_TTL,)
+        ).fetchall()
+        users: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        by_ip: dict[str, list[str]] = {}
+        for row in rows:
+            low = str(row["nick"]).lower()
+            if low in seen:
+                continue
+            seen.add(low)
+            last = float(row["last_seen"] or 0)
+            first = float(row["first_seen"] or last)
+            if now - last >= PRESENCE_TTL:
+                user_state = "offline"
+            else:
+                user_state = "idle" if (now - max(first, last)) > 120 else "online"
+            stored_ip = _valid_ip(row["ip"])
+            public_ip = stored_ip or viewer_ip
+            if public_ip != IP_ABSENT:
+                by_ip.setdefault(public_ip, []).append(str(row["nick"]))
+            own_private = private_ip if (private_ip and target_nick and low == target_nick.lower()) else ""
+            level = _role_level(str(row["nick"]))
+            users.append({
+                "nick": str(row["nick"]),
+                "role": level,
+                "level": level,
+                "demo": bool(row["demo"]),
+                "approved": bool(row["approved"]),
+                "state": user_state,
+                "connectedAt": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(first)),
+                "connectedAtTs": first,
+                "lastSeen": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(last)),
+                "lastSeenTs": last,
+                "ipPublic": public_ip,
+                "ipPrivate": own_private or IP_ABSENT,
+                "ipType": _ip_type(public_ip),
+                "ipPrivateType": _ip_type(own_private) if own_private else IP_ABSENT,
+            })
+        conn.close()
+
+        duplicate_ips = [ip for ip, nicks in by_ip.items() if len(nicks) > 1]
+        duplicate_details = [{"ip": ip, "nicks": nicks} for ip, nicks in by_ip.items() if len(nicks) > 1]
+        history = _load_dev_online_log()
+        mode = str(payload.get("export", "text")).strip().lower()
+        at_text = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))
+        if mode == "json":
+            export_text = json.dumps({"at": at_text, "users": users}, ensure_ascii=False, indent=2)
+        else:
+            lines = ["at | nick | role | state | ipPublic | ipPrivate | ipType"]
+            for user in users:
+                lines.append(" | ".join([
+                    at_text, user["nick"], str(user["role"]), user["state"],
+                    user["ipPublic"], user["ipPrivate"], user["ipType"],
+                ]))
+            export_text = "\n".join(lines)
+        return jsonify({
+            "at": at_text,
+            "atTs": now,
+            "viewerIp": viewer_ip,
+            "count": len(users),
+            "users": users,
+            "duplicateIps": duplicate_ips,
+            "duplicateDetails": duplicate_details,
+            "history": history,
+            "export": export_text,
+        })
+
+    @app.post("/api/online/dev/log")
+    def dev_online_log():
+        """Journal borné (100) des événements join/leave pour le diagnostic dev."""
+        if not _token_admin(request):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        payload = request.get_json(silent=True) or {}
+        if bool(payload.get("clear")):
+            if not bool(payload.get("confirm")):
+                return jsonify({"error": "Confirmation requise."}), 400
+            _save_dev_online_log([])
+            return jsonify({"ok": True, "cleared": True, "count": 0, "entries": []})
+        nick = str(payload.get("nick", "")).strip()[:40] or IP_ABSENT
+        event = str(payload.get("event", "")).strip()[:32] or "join"
+        reason = str(payload.get("reason", "")).strip()[:160]
+        ip = _valid_ip(payload.get("ip", "")) or _header_ip(request)
+        entries = _load_dev_online_log()
+        entries.append({
+            "at": time.time(),
+            "atText": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "nick": nick,
+            "event": event,
+            "reason": reason,
+            "ip": ip,
+            "ipType": _ip_type(ip),
+        })
+        saved = _save_dev_online_log(entries)
+        return jsonify({"ok": True, "count": len(saved), "entries": saved})
+
+    @app.post("/api/online/dev/cleanup")
+    def dev_online_cleanup():
+        """Retire les présences périmées et les entrées de journal orphelines (idempotent)."""
+        if not _token_admin(request):
+            return jsonify({"error": "Réservé au développeur."}), 403
+        payload = request.get_json(silent=True) or {}
+        try:
+            ttl = float(payload.get("ttl", PRESENCE_TTL))
+        except (ValueError, TypeError):
+            ttl = float(PRESENCE_TTL)
+        ttl = max(1.0, min(ttl, 24 * 3600.0))
+        cutoff = time.time() - ttl
+        conn = _db()
+        presence_removed = conn.execute(
+            "DELETE FROM presence WHERE last_seen<?", (cutoff,)
+        ).rowcount
+        live = {str(r[0]).lower() for r in conn.execute("SELECT nick FROM presence").fetchall()}
+        conn.commit()
+        conn.close()
+        entries = _load_dev_online_log()
+        kept = [e for e in entries if str(e.get("nick", "")).lower() in live]
+        logs_removed = len(entries) - len(kept)
+        if logs_removed:
+            _save_dev_online_log(kept)
+        return jsonify({
+            "ok": True,
+            "ttl": ttl,
+            "presenceRemoved": presence_removed,
+            "logsRemoved": logs_removed,
+            "removed": presence_removed + logs_removed,
+        })
 
     @app.get("/api/online/state")
     def state():

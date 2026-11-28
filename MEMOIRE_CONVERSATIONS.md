@@ -1203,3 +1203,95 @@ Les verifications locales sont au vert (`node --check`, JSON valide, `npm run ch
 ## 27 novembre 2026 — Déploiement complet v2.2.16 / build 101
 
 Youssef a explicitement autorisé le déploiement complet. La version 2.2.15/build 100 a été publiée avec les decks conformes, le flux vidé et le confort visuel ; la vérification a montré que le suivi public restait désynchronisé à cause d'un auto-appel bloqué sur Render. La correction a été appliquée dans la source (`live_status()` + test), puis la version 2.2.16/build 101 a été publiée. Deux commits ont été poussés ; Render est à jour, le suivi public affiche « Tout est synchronisé » et l'APK servi est identique à l'APK signé localement. Aucun secret ni donnée de membres n'a été publié.
+
+
+## 27 novembre 2026 — Règles 127 à 133, audio local et mises à jour en un clic
+
+Analyse : Youssef a demandé sept ajouts/optimisations avec recherche web systématique, exécution rapide, musique embarquée sans consommation 4G, message de mise à jour soigné, deck en cours limité à Évolution/Héros avec proposition immédiate, génération continue de decks, flux direct dès l'audit à 0 %, et notification de mise à jour en un clic. La page officielle Clash Royale et la documentation Android des ressources ont été consultées ; les détails chiffrés des règles de deck non vérifiés en ligne n'ont pas été inventés.
+
+Actions : règles 127-133 ajoutées ; contrôle audio local ajouté au build et note Android créée ; panneau de mise à jour redessiné avec bouton unique et garde anti-boucle ; limites du deck en cours remplacées par deux boutons Évolution/Héros avec proposition autour de la carte choisie ; génération illimitée par lots de 5 decks avec rotation et déduplication ; flux de travail mis à jour de 0 % à 100 % pendant l'audit et les étapes.
+
+Vérifications : `node --check`, `py_compile`, `npm run check`, `npm run verify`, pytest, navigation locale sur les deux onglets, ouverture/fermeture du panneau de mise à jour, mise à jour web en un clic sans boucle, génération de 15 decks uniques en trois clics, zéro erreur console. Aucun déploiement ni push ni APK final : toutes les modifications restent locales jusqu'à nouvel accord explicite.
+
+
+## 28 novembre 2026 — Flux direct fiable et selection souris developpeur
+
+L'utilisateur a demande un flux direct sans bug ni figeage, affiche des l'audit initial avec progression continue et conservation de la vue jusqu'a la fin, ainsi qu'un outil developpeur permettant de tracer un rectangle style Windows directement sur le site et de capturer les coordonnees exactes de la zone.
+
+La regle 134 a ete ajoutee apres la regle 133. Le flux a ete dote d'une actualisation rapide, d'un horodatage, d'une garde anti-chevauchement et d'une relance automatique; la boite ne se ferme plus automatiquement et son contenu reste vide entre deux commandes. L'outil de selection dessine un rectangle bleu translucide a bordure nette, calcule les coordonnees client et page (avec scroll), liste les selecteurs presents dans la zone, enregistre le resultat dans `cr_rect_selection`, le rend copiable et garantit sortie par Echap ou bouton fermer.
+
+Recherche web ciblee via MDN : `getBoundingClientRect()` est relatif au viewport et `MouseEvent.pageX/pageY` inclut le defilement; les coordonnees page sont neanmoins calculees explicitement pour rester fiables sur evenement synthetique comme sur souris reelle. Verifications locales au vert, sauvegarde miroir unique effectuee, aucun deploiement ni publication.
+
+## 28 novembre 2026 — Sept lots consecutifs et confort developpeur
+
+Analyse : execution des sept lots demandes en chaine, avec demarrage du flux direct des la seconde 0 et ajout de la regle 135. Recherche web ciblee sur les preferences systeme, les mises a jour Android et la page officielle Clash Royale ; les chiffres non verifies n'ont pas ete affirmes.
+
+Actions : themes et accessibilite, recherche universelle, audio local discret, outils de decks, arenes et AMR locaux, mise a jour soignee, outils developpeurs et notification finale. Ajout des modules gb-core.js, gb-decks.js, gb-arena.js, gb-dev.js et du document FLUTTER_BRIDGE.md. Correction du bug reveal()/goTo(). Nettoyage des donnees de test local.
+
+Verifications : node --check OK, npm run check et npm run verify au vert, RESULTAT: SAIN, version locale/Render 2.2.16/101, noticeId identique, deploy_ready propre, 134 regles MD uniques, identite OK. Navigateur : 0 erreur console, fonctions testees, aucun debordement horizontal. Une seule sauvegarde miroir robocopy /MIR effectuee.
+
+Deploiement : aucun.
+
+
+## 22 novembre 2026 — 170 idées appliquées en local
+Analyse : recherche web ciblée (MDN Page Visibility, RTCPeerConnection, Supercell), puis exécution parallèle de cinq modules locaux couvrant les idées 161-330.
+Actions : règle 136, modules avancés JS/CSS, endpoints développeur protégés, intégration dans index.html, corrections successives de paintInfo, du contrat API, de la boucle d’observation, de la racine détachée et de l’ordre des arguments qs/qsa.
+Vérifications : navigateur sans erreur console ni débordement horizontal, constructeur ouvert avec 8 slots, flux direct complet jusqu’à OK, npm run check/verify RESULTAT: SAIN.
+Décision :Strictement local. Aucun push, déploiement, APK externe ni publication sans accord explicite de Youssef.
+
+
+## 22 novembre 2026 — 220 idées RoyaleAPI appliquées en local
+
+- Analyse : aucune statistique live RoyaleAPI récupérable (403) ; les classements, taux et matchups sont des démonstrations locales clairement étiquetées, jamais présentées comme officielles.
+- Actions : 17 lots (36-52) enchaînés, règle 137, cinq modules supplémentaires intégrés, neuf modules actifs au total, flux direct maintenu de 0 % à OK avec barres de pourcentage.
+- Vérifications : 71 tests verts, RESULTAT: SAIN après relance du serveur local, sauvegarde miroir unique, aucun push/Render/APK/publication.
+
+
+### 28 novembre 2026 — Séquence T01-T18 et audit Flutter local
+
+Exécution ordonnée T01-T18 en local uniquement, avec flux direct dès la seconde 0 et barre de pourcentage continue. Dock structuré des lanceurs et barre d'en-tête protégeant « The Golden Beast » et sa couronne. Audit Flutter/Android Studio local sans installation ni compilation. Règle 139 ajoutée. Contrôles locaux au vert et sauvegarde miroir unique. Aucun déploiement.
+
+## 28 novembre 2026 — Regle 140, zero decalage et parametres preserves
+Analyse : apres la regle 139, priorite absolue a la regle 1 (flux direct des la seconde 0) et a la regle 2 (aucun decalage, aucun changement des reglages deja valides).
+Actions : ajout de la regle 140, creation de `css/gb-zone-guard.css` avec isolation des zones protegees, liaison dans `index.html`, verification navigateur avant/apres sans modification des preferences ni des rectangles.
+Verifications : `node --check` sur 13 JS, `py_compile`, 71 pytest verts, `npm run check` / `npm run verify` RESULTAT: SAIN, version 2.2.16/build 101, navigateur 0 erreur console et 0 debordement horizontal.
+Aucun deploiement ni resynchronisation deploy_ready n'a ete effectue.
+
+
+## 28 novembre 2026 - Regle 141, ateliers flottants supprimes et vues integrees
+Analyse : la priorite absolue restait la regle 1 (flux direct des la seconde 0) et la regle 2 (aucun decalage, parametres deja valides preserves).
+Actions : ajout de la regle 141, suppression de la boite flottante « Ateliers Locaux » et des boutons parasitaires, integration des outils dans les vues Analyse/Meta, Decks, Arenes et En ligne, controle technique reserve au mode developpeur.
+Verifications : `node --check` sur 14 JS, `py_compile`, 71 pytest verts, `npm run check` / `npm run verify` RESULTAT: SAIN, version 2.2.16/build 101, navigateur 0 erreur console et 0 debordement horizontal, zones protegees et preferences inchangees.
+Aucun deploiement ni resynchronisation deploy_ready n'a ete effectue.
+
+
+## 28 novembre 2026 — Regle 142, finder Tournois et zone basse reparee
+
+- Analyse : audit retrospectif du code source ; finder Tournois present mais masque pour les petits niveaux, Selection cartes pauvre, Collision mélange aux outils publics du deck, libelles Activite et RS Professionnel mal cadres.
+- Actions : cree `gb-restore-finder.css` et `gb-restore-finder.js`, lies dans `index.html` ; finder visible avec 4 decks de demonstration locale ; Selection cartes riche avec 36 cartes et filtres ; Collision dev-only ; RS Professionnel rendu cliquable ; libelles parasites masques.
+- Verifications : navigateur 0 erreur console, 0 debordement horizontal, prefs validees preservees (theme light, font 90, contraste high, mouvement reduit, audio volume 0.44), rectangles proteges inchanges ; node --check, py_compile, 71 pytest, npm run check/verify RESULTAT SAIN.
+- Deploiement : aucun. Aucun git push, Render, build APK final, build iOS ou publication ; aucune resynchronisation deploy_ready.
+
+
+## 28 novembre 2026 — Regle 143, audit complet et son de fin local
+
+- Analyse : comparaison source/miroir de sauvegarde, tri des fichiers inutiles/retires volontairement/perdus ; seul le son de fin de mise a jour etait degrade (Web Audio seul, aucun fichier local).
+- Actions : regle 143 ajoutee ; `mobile/www/audio/update-complete.wav` cree localement ; `sounds.js`, `scripts/build.py` et `mobile/android/architecture/LOCAL_AUDIO.md` mis a jour.`
+- Verifications : audio HTTP 200 `audio/wav`, `CRSound.getEndTrack()` correct, `updateDone()` sans erreur console, prefs et geometrie protegee inchanges, tests locaux au vert.
+- Deploiement : aucun. Aucun git push, Render, build APK/iOS final ou publication ; aucune resynchronisation deploy_ready.
+
+
+## 28 novembre 2026 — Regle 144, constructeur par categories
+
+- Analyse : le panneau Constructeur melangeait les zones et dupliquait les boutons d'action (Conserver/Annuler/Copier) entre le contenu et le pied.
+- Actions : regle 144 ajoutee ; panneau restructure en trois categories distinctes de meme niveau ; barre d'actions unique conservee ; styles scopes et non destructifs.
+- Verifications : navigateur 0 erreur console et 0 debordement horizontal ; preferences et zones critiques preservees ; `node --check`, `py_compile`, 71 pytest, `npm run check` et `npm run verify` au vert (RESULTAT SAIN).
+- Deploiement : aucun. Aucun git push, Render, build APK final, build iOS ou publication ; aucune resynchronisation deploy_ready.
+
+
+## 28 novembre 2026 - Deploiement autorise v2.2.17 build 102
+
+- Analyse : cycle de deploiement autorise par Youssef apres validation locale de la regle 145 (barre aerée, radar de synergie, son de fin local).
+- Actions : publication 2.2.17/build 102, generation notes/historique/notice, compilation APK test, synchronisation deploy_ready, commit/push, verification Render, sauvegarde miroir unique.
+- Verifications : syntaxe JS/Python, 71 pytest, npm run check / npm run verify RESULTAT SAIN, hash APK identique local/public, navigation navigateur sans erreur ni debordement.
+- Deploiement : autorise et execute ; aucun secret ni token affiche ou modifie.
