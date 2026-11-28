@@ -1,9 +1,9 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.2.24",
-  "build": 109,
-  "regle": 149,
+  "version_projet": "2.2.25",
+  "build": 110,
+  "regle": 255,
   "entrees": [
     {
       "date": "2026-11-27",
@@ -931,6 +931,13 @@
       "regle": 149,
       "statut": "refonte_ui_unique_suggestions_terminee",
       "detail": "Boutons dupliques supprimes, fond dedie, icones alignees, suggestions cochables in-app, regle capitale AGENTS.md."
+    },
+    {
+      "version": "2.2.25",
+      "build": 110,
+      "regle": 255,
+      "statut": "regles_maitres_ui_unique_terminee",
+      "detail": "Regles 1-255 integrees, bouton mise a jour gauche unique, panneau minimal direct+GitHub, suggestions forcees, analyse bornee, APK recompile."
     }
   ]
 }

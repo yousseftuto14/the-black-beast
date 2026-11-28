@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.24', maintenance: false,
+      version: '2.2.25', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'https://the-black-beast.onrender.com',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -213,7 +213,15 @@
     applyMaintenance(state.config);
     // Source unique pour la version : le manifeste distant vérifié par checkVersion().
     await checkVersion('boot');
-    try { renderSuggestions(); } catch (e) {}
+    try { renderSuggestions();
+    try {
+      var leftBtn = $('#btn-update-left');
+      if (leftBtn) leftBtn.addEventListener('click', function () { showUpdatePanel(); try { showUpdateCta(); } catch (e) {} });
+      document.querySelectorAll('#suggestions-list input[type=checkbox]').forEach(function (cb) {
+        cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      localStorage.setItem('cr_suggestions', JSON.stringify(Array.from(document.querySelectorAll('#suggestions-list input[type=checkbox]:checked')).map(function (x) { return x.value || x.id; })));
+    } catch (e) {} } catch (e) {}
 
     setProgress(72, 'Initialisation du moteur IA…');
     await new Promise(r => setTimeout(r, 350));
@@ -585,6 +593,7 @@
   }
   function closeUpdatePanel() {
     clearUpdateBadge();
+    var lb = $('#btn-update-left'); if (lb) lb.classList.add('hidden');
     const panel = $('#update-panel');
     if (panel) panel.classList.add('hidden');
     const box = $('#update-progress');
@@ -709,14 +718,10 @@
     if (nativeApp) setUpdState('Mise à jour requise — installation native', 0);
     const panel = $('#update-panel');
     // Le logo de mise à jour doit apparaître immédiatement à l'ouverture native.
-    if (panel) { showUpdatePanel(); panel.setAttribute('aria-live', 'polite'); }
+    if (panel) { showUpdatePanel();
+    var lb = $('#btn-update-left'); if (lb) lb.classList.remove('hidden'); panel.setAttribute('aria-live', 'polite'); }
     try { if (navigator.setAppBadge) navigator.setAppBadge(1); } catch (e) {}
   }
-  const leftUpdate = $('#btn-update-left');
-  if (leftUpdate) leftUpdate.addEventListener('click', () => {
-    const panel = $('#update-panel');
-    if (panel) showUpdatePanel();
-  });
   async function startNativeUpdate() {
     if (updateInstallBusy) return true;
     if (!window.AndroidBridge) {
@@ -999,7 +1004,7 @@
         const k = E.key(c && c.name);
         return `<div class="battle-icon"><img src="assets/cards/${k}.png" alt="${esc(tr(k))}"><span>${esc(tr(k))}</span></div>`;
       }).join('');
-      const battleRows = (battles || []).map((b, i) => {
+      const battleRows = (battles || []).slice(0, 30).map((b, i) => {
         const own = (b.team && b.team[0]) || {};
         const foe = (b.opponent && b.opponent[0]) || {};
         const ownCards = own.cards || own.deck || [];
@@ -3763,14 +3768,18 @@
       toast('Message publié pour la communauté.'); $('#dev-clan-text').value = ''; poll();
     } catch (e) { toast(e.message); }
   });
-  $('#btn-updates').addEventListener('click', () => {
-    $('#update-notice').classList.toggle('hidden');
+  var __bell = $('#btn-updates'); if (__bell) __bell.addEventListener('click', () => {
+    var __un = $('#update-notice'); if (__un) __un.classList.toggle('hidden');
     const badge = $('#update-count');
     if (badge) badge.classList.add('hidden');
   });
   const updateOverlay = $('#update-overlay');
   if (updateOverlay) updateOverlay.addEventListener('click', () => updateOverlay.classList.add('hidden'));
-  $('#update-close').addEventListener('click', () => $('#update-notice').classList.add('hidden'));
+    const updateClose = $('#update-close');
+  if (updateClose) updateClose.addEventListener('click', () => {
+    const notice = $('#update-notice');
+    if (notice) notice.classList.add('hidden');
+  });
 
   /* Sons : clic doux à la navigation, musique calme activable (règle 55). */
   document.addEventListener('click', (e) => {

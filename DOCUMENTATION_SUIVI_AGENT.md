@@ -531,3 +531,13 @@ Contrôles : `node --check` sur 13 fichiers JS, `py_compile`, 71 pytest verts, `
 - Regle 149 et regle capitale AGENTS.md renforcees : suggestions professionnelles multiples et cochables en fin de chaque projet.
 - Version 2.2.24 build 109, noticeId 2026-11-28-v2.2.24-b109, APK TheGoldenBeast-v2.2.24-b109.apk (5f80b83178787a438fa9e6cb7102500345cee15656dab6ca6501e4c9aa3bf845).
 - Checks locaux : generate/build/lint/pytest OK, 71 pytest, 148 regles MD uniques, identite/qualite OK.
+
+
+## 40. Regles maitres 1 a 255 et refonte UI unique - 28 novembre 2026
+
+- Regles maitres 1 a 255 integrees dans DOCUMENTATION_TOTALE.md et AGENTS.md, session unique, source de verite unique, controle Edge rule 251.
+- Version 2.2.25 build 110, noticeId 2026-11-28-v2.2.25-b110, APK TheGoldenBeast-v2.2.25-b110.apk SHA-256 5a2c3a583dafe504d1c21641bb3eb303be973a18653329c19cafedf556c383b4.
+- UI mise a jour unique : bouton gauche orthogonal, suppression de la cloche et du bouton rouge droite, panneau minimal avec telechargement direct et lien GitHub.
+- Suggestions professionnelles cochables appliquees et forcees dans l application (localStorage cr_suggestions).
+- Correctifs stabilite : analyse battlelog limitee a 30 entrees, gestionnaires DOM proteges, aucun gel au chargement.
+- Checks locaux : npm run check et npm run verify exit 0, RESULTAT SAIN, 71 pytest, 255 regles MD uniques.

@@ -106,12 +106,12 @@
           <span id="live-date" class="live-date" title="Date complète">—</span>
           <span id="device-badge" class="device-badge" title="Appareil connecté">📱</span>
           <button id="btn-refresh" class="refresh-button" title="Actualiser en temps réel">🔄</button>
+          <button id="btn-update-left" class="update-left hidden" title="Mise à jour disponible">⬆️ Mise à jour disponible</button>
         </div>
         <div class="meta-right">
           <button id="btn-sound" class="sound-button" title="Réglages des sons et de la musique">🎵</button>
           <button id="btn-search" class="sound-button gb-top-btn" title="Rechercher une carte, un deck, une arène ou un outil" aria-label="Ouvrir la recherche">🔎</button>
           <button id="btn-prefs" class="sound-button gb-top-btn" title="Préférences d'affichage" aria-label="Ouvrir les préférences">⚙️</button>
-          <button id="btn-updates" class="updates-bell" title="Nouveautés de la mise à jour">🔔<span id="update-count" class="update-count hidden">0</span></button>
           <button id="btn-dev" class="dev-button hidden">🔒 Mode développeur</button>
           <button id="btn-dev-feed-toggle" class="feed-toggle-button hidden" title="Ouvrir ou fermer le flux local en direct" aria-controls="dev-feed" aria-expanded="false">📡 Flux direct</button>
         </div>
@@ -213,15 +213,9 @@
       <div class="up-count" id="up-count">Nouvelle version détectée</div>
       <div class="up-actions">
         <button class="btn primary wide up-main" id="up-apply">✨ Installer la mise à jour</button>
-        <button class="btn wide" id="up-now">🔗 Ouvrir le lien APK</button>
-        <button class="btn wide" id="up-refresh">🔄 Actualiser l'affichage</button>
+        <button class="btn wide" id="up-github">🐙 GitHub — dernière release</button>
       </div>
       <div class="up-note">Si l'installation automatique n'est pas disponible, utilisez le lien APK : le téléchargement s'ouvre dans votre navigateur.</div>
-      <div class="up-menu">
-        <button id="up-github">🐙 Télécharger sur GitHub</button>
-        <button id="up-copy">🔗 Copier le lien</button>
-        <button id="up-settings">🧹 Gérer l'application</button>
-      </div>
     </div>
 
     <div id="dev-feed-backdrop" class="dev-feed-backdrop hidden"></div>
@@ -961,7 +955,7 @@
 
         <div class="card about-card about-update-card" data-no-i18n>
           <div class="section-title">MISES À JOUR AUTOMATIQUES</div>
-          <div class="about-update-row"><span class="about-update-icon">⬆️</span><span id="about-update-status">Aucune nouvelle version (v2.2.24).</span></div>
+          <div class="about-update-row"><span class="about-update-icon">⬆️</span><span id="about-update-status">Aucune nouvelle version (v2.2.25).</span></div>
           <div class="up-track"><i id="about-update-bar"></i></div>
           <div class="about-update-note" id="about-update-note">Vérification automatique depuis la dernière release publique GitHub.</div>
         </div>

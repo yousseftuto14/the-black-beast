@@ -478,6 +478,9 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
 /* Affichage de mise a jour unique : fondDedie + panneau center, sans doublon rouge. */
 .update-backdrop { position: fixed; inset: 0; z-index: 95; background: rgba(7,29,57,.46); backdrop-filter: blur(2px); }
 .update-backdrop.hidden { display: none; }
+.update-left { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid #b8860b; border-radius:99px; background:#fffaf0; color:#7a5200; font-size:11px; font-weight:800; padding:6px 12px; cursor:pointer; white-space:nowrap; }
+.update-left.hidden { display:none; }
+
 .update-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 96; width: min(400px, calc(100% - 28px)); padding: 18px 20px; border-radius: 18px; border: 2px solid var(--gold-2); background: #fffdf7; box-shadow: 0 20px 50px rgba(18,42,68,.32); }
 .update-panel.hidden { display: none; }
 .up-head { display: flex; align-items: center; gap: 8px; font: 700 16px Georgia,serif; color: var(--gold); margin-bottom: 8px; }

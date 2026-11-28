@@ -1357,3 +1357,7 @@ L'utilisateur a signale une erreur d'installation apres telechargement, une barr
 28 novembre 2026 - Refonte UI mise a jour unique et suggestions cochables
 
 L'utilisateur a signale deux fenetres rouges dupliquees et des icones mal alignees sur Android. Les deux boutons ont ete supprimes, un fond dedie ajoute derriere le panneau unique, les icones recentrees, et des suggestions professionnelles cochables ont ete ajoutees dans l'application et les regles. Version 2.2.24 build 109.
+
+
+28 novembre 2026 - Regles maitres 1 a 255 et refonte UI unique
+Regles maitres 1 a 255 integrees, sources de verite unifiees, controle Edge permanent. Version The Golden Beast 2.2.25 build 110, panneau de mise a jour minimal, four suggestions appliquees dans l application, analyse battlelog bornee, APK recompile et signe.

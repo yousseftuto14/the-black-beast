@@ -1,17 +1,17 @@
 {
-  "titre": "Refonte UI mise a jour unique et suggestions cochables - The Golden Beast",
-  "tache": "Etape 7 - Notes, sauvegarde et rapport francais - OK",
-  "detail": "Interface de mise a jour unique, fond dedie, icones alignees, suggestions cochables et regle capitale. Version 2.2.24 build 109.",
+  "titre": "Regles maitres et UI unique - The Golden Beast",
+  "tache": "Etape 7 - Checks, deploiement, sauvegarde et rapport - OK",
+  "detail": "Regles 1-255, version 2.2.25 build 110, panneau minimal direct+GitHub, suggestions appliquees, analyse bornee, APK signe.",
   "statut": "termine_local",
-  "version": "2.2.24",
-  "build": 109,
+  "version": "2.2.25",
+  "build": 110,
   "steps": [
-    "Etape 1 - Flux direct actif des la seconde 0 - 100% (termine)",
-    "Etape 2 - Suppression doublons et fond dedie - 100% (termine)",
-    "Etape 3 - Alignement des icones Android - 100% (termine)",
-    "Etape 4 - Suggestions cochables et regles - 100% (termine)",
-    "Etape 5 - Version 2.2.24 b109 et reconstruction APK - 100% (termine)",
-    "Etape 6 - Checks locaux et deploiement - 100% (termine)",
-    "Etape 7 - Notes, sauvegarde et rapport francais - 100% (termine)"
+    "Etape 1 - Flux direct actif des la seconde 0 - 100%",
+    "Etape 2 - Regles maitres 1 a 255 integrees - 100%",
+    "Etape 3 - UI mise a jour unique et bouton gauche - 100%",
+    "Etape 4 - Suggestions cochables appliquees - 100%",
+    "Etape 5 - Correctifs stabilite et freeze - 100%",
+    "Etape 6 - Version 2.2.25 b110 et APK recompile - 100%",
+    "Etape 7 - Checks, deploiement, sauvegarde et rapport - 100%"
   ]
 }
