@@ -1,6 +1,6 @@
 {
-  "at": "2026-11-28 05:29:31",
-  "ok": false,
+  "at": "2026-11-28 05:40:46",
+  "ok": true,
   "checks": [
     {
       "name": "icon_check.py",
@@ -9,8 +9,8 @@
     },
     {
       "name": "boot_check.py",
-      "ok": false,
-      "detail": "RESULTAT: A VERIFIER"
+      "ok": true,
+      "detail": "RESULTAT: SAIN"
     },
     {
       "name": "Règles MD uniques",
@@ -24,7 +24,7 @@
     },
     {
       "name": "Compte à rebours robuste",
-      "ok": false,
+      "ok": true,
       "detail": "progression réelle + badge + watchdogs"
     },
     {

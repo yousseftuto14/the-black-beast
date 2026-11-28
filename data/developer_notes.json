@@ -1,9 +1,9 @@
 {
-  "title": "Panneau de mise a jour refondu : un seul bouton Installer la mise a jour avec progression reelle et timeout",
+  "title": "Panneau de mise a jour : un seul bouton Installer la mise a jour avec progression reelle",
   "notes": [
-    "Panneau de mise a jour refondu : un seul bouton Installer la mise a jour avec progression reelle et timeout",
+    "Panneau de mise a jour : un seul bouton Installer la mise a jour avec progression reelle",
     "Fallback propre : Ouvrir le lien APK si le pont natif est absent ou en echec",
-    "Actualisation de l affichage separee de la vraie installation, plus de double rechargement",
+    "Correctif badge et compte a rebours apres refonte du panneau",
     "Parametres, positions et zones critiques preservés"
   ]
 }

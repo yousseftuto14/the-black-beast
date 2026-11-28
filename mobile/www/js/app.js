@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.18', maintenance: false,
+      version: '2.2.19', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -529,7 +529,11 @@
   // Panneau de mise à jour : une action claire, états explicites, fallback propre (règles 131/133).
   let updateTimer = null;
   let updateInstallBusy = false;
+  function clearUpdateBadge() {
+    try { if (navigator && typeof navigator.clearAppBadge === 'function') navigator.clearAppBadge(); } catch (e) {}
+  }
   function closeUpdatePanel() {
+    clearUpdateBadge();
     const panel = $('#update-panel');
     if (panel) panel.classList.add('hidden');
     const box = $('#update-progress');
