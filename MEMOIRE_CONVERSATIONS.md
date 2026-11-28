@@ -1303,3 +1303,21 @@ Aucun deploiement ni resynchronisation deploy_ready n'a ete effectue.
 - Actions : publication 2.2.19/build 104, nouveau panneau d'installation avec fallback APK, reconstruction APK, synchronisation et push deploy_ready, verification Render et APK public.
 - Verifications : syntaxe JS/Python, 71 pytest, npm run check / npm run verify RESULTAT SAIN, noticeId identique local/Render, hash APK identique, navigateur 0 erreur console et 0 debordement.
 - Deploiement : autorise et execute sur Render, Git deploy_ready et APK; aucun secret ni token affiche ou modifie; aucun build iOS ni publication depot racine dans cet environnement Windows.
+
+
+## 28 novembre 2026 - Option GitHub, release v2.2.20 et catégorisation du dépôt
+
+- Demande : fournir une option de téléchargement GitHub et classer l'application avec toutes ses mises à jour dans le compte GitHub, via le navigateur contrôlé.
+- Analyse : compte `yousseftuto14`, dépôt privé `the-black-beast`, sans description ni topics ni release au départ. `gh` absent et navigateur non connecté ; utilisation de l'API REST avec identifiant lu depuis la configuration Git sans affichage du secret.
+- Actions : bouton GitHub ajouté au panneau de mise à jour ; version 2.2.20/build 105 publiée ; APK signé et copié ; release `v2.2.20-b105` créée avec historique complet et asset APK ; description/topics du dépôt posés ; `deploy_ready` poussé ; Render et APK public vérifiés.
+- Vérifications : `npm run check` / `npm run verify` RESULTAT: SAIN, 71 pytest, 144 règles MD uniques, hash APK public identique au hash local, 0 erreur console navigateur.
+- Déploiement : autorisé et exécuté sur Render, Git `deploy_ready` et GitHub Release ; aucun secret ni token affiché ou modifié ; aucun build iOS ni publication du dépôt racine dans cet environnement Windows.
+
+
+## 28 novembre 2026 - Regle 147, Edge prioritaire et message de mise a jour strict
+
+- Demande : ajouter une regle prioritaire pour utiliser toujours le navigateur Edge personnel de Youssef pour toute tache web ou connexion a un compte, sans jamais utiliser le navigateur prive de l'agent ni capturer d'identifiants ; reparer le message de mise a jour des applications deja installees et les boutons d'installation Android/iOS de la page A propos.
+- Analyse : les ancres du panneau de mise a jour et de la page A propos ont ete utilisees ; le contrat natif est `AndroidBridge.call(method,payload)`, avec `downloadUpdate`, `downloadStatus` et `installUpdate` via DownloadManager. Le lien GitHub public sert de fallback propre.
+- Actions : regle 147 ajoutee apres 146 avant `## SOMMAIRE` ; message strict `#up-strict` ajoute ; boutons About Android natif/GitHub et iOS GitHub ajoutes ; handlers JS implementes sans toucher aux regles de qualite ni aux zones protegees.
+- Verifications : navigateur 0 erreur console, 0 debordement horizontal, stations et prefs proteges inchanges ; test avec stub `AndroidBridge.call` complet : `downloadUpdate`, `downloadStatus`, `installUpdate`, statut final `Installation lancée` ; boutons GitHub ouvrent `releases/latest` ; `node --check`, `py_compile`, `npm run check` et `npm run verify` RESULTAT SAIN (71 pytest, 146 regles MD uniques, version locale/Render 2.2.20/105).
+- Deploiement : aucun pour cette demande locale ; aucun secret, URL distante ni token affiche ou modifie.

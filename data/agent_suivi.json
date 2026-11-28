@@ -1,9 +1,9 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.2.19",
-  "build": 104,
-  "regle": 145,
+  "version_projet": "2.2.20",
+  "build": 105,
+  "regle": 147,
   "entrees": [
     {
       "date": "2026-11-27",
@@ -774,6 +774,59 @@
       ],
       "secrets_modifies": false,
       "deploiement": "autorise_et_effectue"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Option GitHub, release v2.2.20 b105 et categorisation du depot",
+      "statut": "deploiement_effectue",
+      "version": "2.2.20",
+      "build": 105,
+      "regle": 145,
+      "modules": [
+        "mobile/www/index.html",
+        "mobile/www/js/app.js",
+        "mobile/www/travail_live.json",
+        "data/update_history.json"
+      ],
+      "verifications": [
+        "node --check app.js et gb-core.js",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT SAIN",
+        "144 regles MD uniques",
+        "Render 2.2.20/105 et notice identique",
+        "APK public hash identique au hash local",
+        "release GitHub v2.2.20-b105 avec asset verifie",
+        "navigateur 0 erreur console, 0 debordement horizontal"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "autorise_et_effectue"
+    },
+    {
+      "date": "2026-11-28",
+      "tache": "Regle 147 Edge prioritaire, message de mise a jour strict et boutons About Android/iOS",
+      "statut": "termine_local_verifie",
+      "version": "2.2.20",
+      "build": 105,
+      "regle": 147,
+      "modules": [
+        "DOCUMENTATION_TOTALE.md",
+        "mobile/www/index.html",
+        "mobile/www/js/app.js",
+        "mobile/www/travail_live.json"
+      ],
+      "verifications": [
+        "node --check app.js",
+        "py_compile backend/scripts",
+        "71 pytest verts",
+        "npm run check / npm run verify RESULTAT SAIN",
+        "146 regles MD uniques",
+        "version locale/Render 2.2.20/105",
+        "navigateur 0 erreur console, 0 debordement horizontal",
+        "test natif AndroidBridge.call downloadUpdate/downloadStatus/installUpdate reussi",
+        "boutons About GitHub vers releases/latest verifies"
+      ],
+      "secrets_modifies": false,
+      "deploiement": "aucun"
     }
   ]
 }

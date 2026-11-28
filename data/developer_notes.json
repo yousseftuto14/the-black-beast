@@ -1,9 +1,10 @@
 {
-  "title": "Option de telechargement GitHub dans le panneau de mise a jour",
+  "title": "Message de mise a jour strict pour les utilisateurs deja installes : installation native directe via AndroidBridge",
   "notes": [
-    "Option de telechargement GitHub dans le panneau de mise a jour",
-    "Lien direct vers la page des versions du depot prive",
-    "Version 2.2.20 build 105 pour synchronisation Render et APK",
+    "Message de mise a jour strict pour les utilisateurs deja installes : installation native directe via AndroidBridge",
+    "About Android : bouton Installer la mise a jour native et bouton Telecharger sur GitHub",
+    "About iOS : bouton Voir sur GitHub vers la page des versions",
+    "Regle 147 : navigateur Edge personnel prioritaire pour toute tache web ou connexion a un compte",
     "Parametres, positions et zones critiques preservés"
   ]
 }

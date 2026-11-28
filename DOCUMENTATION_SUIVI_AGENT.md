@@ -444,3 +444,26 @@ Contrôles : `node --check` sur 13 fichiers JS, `py_compile`, 71 pytest verts, `
 - Verification Render : `/api/version` 2.2.19/104 avec notice correcte, `/api/live/status` synced:true, hash APK public identique au local.
 - Verification locale : node --check JS, py_compile backend/scripts, 71 pytest verts, npm run check / npm run verify RESULTAT SAIN, 144 regles MD uniques, identite OK, compte a rebours robuste OK, qualite OK.
 - Aucune nouvelle regle ajoutee pour ce cycle de deploiement.
+
+
+## 32. Cycle GitHub v2.2.20 build 105 — option de téléchargement et catégorisation
+
+- Version publiée localement puis sur Render : 2.2.20, build 105, noticeId `2026-11-28-v2.2.20-b105`.
+- Option ajoutée dans le panneau de mise à jour : bouton `🐙 Télécharger sur GitHub` (`#up-github`) ouvrant la page des versions GitHub via le pont natif Android, puis `window.open`, puis repli `location.href`. L'état du panneau et le toast restent propres.
+- APK signé : `ClashIntelligence-v2.2.20-b105.apk`, 38 788 326 octets, SHA-256 `fcbb1ccc6f6f5a016a18655927f5708041961c23e74060c97aad0dcd10f844d4`, copié dans `downloads/app.apk` et `deploy_ready/downloads/app.apk`; trois hashes identiques.
+- Release GitHub `v2.2.20-b105` créée (id `461306331`) avec corps complet reconstruit à partir de `data/update_history.json` (21 161 caractères) et asset APK vérifié une seule fois, taille 38 788 326, état `starter`.
+- Dépôt catégorisé : description mise à jour et topics `clash-royale`, `android`, `deck-builder`, `flask`, `mobile-app`, `the-golden-beast`.
+- `deploy_ready` synchronisé avec exclusions des secrets/artifacts, commit poussé sur `origin/main`, statut final propre. Aucune URL distante ni token affiché ou modifié.
+- Render vérifié : `/api/version` 2.2.20/105, `/api/live/status` synced true, hash de `/download/app.apk` identique à l'APK local (après attente de la prise en compte du push).
+- Contrôles locaux : `node --check`, `py_compile`, 71 pytest verts, `npm run check` et `npm run verify` → RESULTAT: SAIN, 144 règles MD uniques, identité OK, countdown robuste, background update OK, quality OK. Avertissement DEP0190 cosmétique.
+- Aucune nouvelle règle ajoutée pour ce cycle de déploiement. Aucun build iOS ni publication du dépôt racine dans cet environnement Windows.
+
+
+## 33. Regle 147 — Edge prioritaire et message de mise a jour strict (v2.2.20)
+
+- Regle 147 ajoutee apres 146 avant `## SOMMAIRE` : pour toute tache web ou connexion a un compte (YouTube, GitHub ou autre), ouvrir et utiliser le navigateur Edge personnel de Youssef, jamais le navigateur prive integre de l'agent, sans capturer ni stocker d'identifiants.
+- `mobile/www/index.html` : `#up-strict` ajoute au panneau de mise a jour ; boutons About `#about-android-install`, `#about-android-github`, `#about-ios-github` ajoutes pour l'installation native ou le lien GitHub.
+- `mobile/www/js/app.js` : `showUpdateCta()` affiche le message strict sur application deja installee et choisit le libelle d'action selon la presence du pont natif ; `closeUpdatePanel()` masque le message ; les boutons About declenchent soit `startNativeUpdate()` via `AndroidBridge.call(method,payload)` (`downloadUpdate` -> `downloadStatus` -> `installUpdate`), soit `openExternalUrl(githubReleasesUrl())`.
+- Verification navigateur : stations et prefs proteges inchanges (topbar 740x117, nom/couronne x273 y34, meta-right x297 y4, nav basse x185 y762), `overflow=0`, 0 erreur console.
+- Verifications locales : `node --check app.js`, `py_compile` backend/scripts, `npm run check` et `npm run verify` exit 0 avec RESULTAT: SAIN, 71 pytest verts, 146 regles MD uniques, version locale/Render 2.2.20/build 105, notice identique, deploy_ready propre, sauvegarde OK, identite OK, compte a rebours robuste OK, mise a jour arriere-plan OK, quality OK.
+- Travail strictement local pour cette demande : aucun git push, Render, APK final, publication ni resynchronisation deploy_ready.

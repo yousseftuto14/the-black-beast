@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-28 06:10:05",
+  "at": "2026-11-28 08:09:30",
   "ok": true,
   "checks": [
     {
@@ -15,7 +15,7 @@
     {
       "name": "Règles MD uniques",
       "ok": true,
-      "detail": "144 règles, doublons: []"
+      "detail": "146 règles, doublons: []"
     },
     {
       "name": "Identité affichée",

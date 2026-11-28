@@ -208,6 +208,7 @@
         <button id="up-close" class="up-close" aria-label="Fermer le panneau de mise à jour">✕</button>
       </div>
       <p class="up-lead">Une version plus récente est disponible. Installez-la en un clic — vos réglages et vos cartes restent en place.</p>
+      <div id="up-strict" class="up-note hidden" data-no-i18n>Mise à jour requise pour l'application déjà installée : utilisez l'installation native ci-dessous pour rester à jour.</div>
       <div id="up-changelog" class="up-changelog" data-no-i18n>Chargement des nouveautés…</div>
       <div class="up-track"><i id="up-bar"></i></div>
       <div class="up-count" id="up-count">Nouvelle version détectée</div>
@@ -966,12 +967,14 @@
             <div class="qr-item">
               <b>🤖 Android — APK</b>
               <img src="assets/qr-android.png" alt="QR code installation Android" class="about-qr">
-              <a class="btn tiny primary" href="/download/app.apk">Télécharger l'APK</a>
+              <button class="btn tiny primary" id="about-android-install">📥 Installer la mise à jour native</button>
+              <button class="btn tiny outline" id="about-android-github">🐙 Télécharger sur GitHub</button>
             </div>
             <div class="qr-item">
               <b>🍎 iPhone — PWA</b>
               <img src="assets/qr-iphone.png" alt="QR code installation iPhone" class="about-qr">
               <a class="btn tiny outline" href="/mobile/iphone/">Guide iPhone</a>
+              <button class="btn tiny outline" id="about-ios-github">🐙 Voir sur GitHub</button>
             </div>
           </div>
           <button class="btn tiny outline" id="btn-ios-install">📲 Voir les étapes d'installation</button>

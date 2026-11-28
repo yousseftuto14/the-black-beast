@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.20', maintenance: false,
+      version: '2.2.21', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'http://127.0.0.1:5001',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -542,6 +542,8 @@
     updateInstallBusy = false;
     const apply = $('#up-apply');
     if (apply) { apply.disabled = false; apply.textContent = '✨ Installer la mise à jour'; }
+    const strict = $('#up-strict');
+    if (strict) strict.classList.add('hidden');
     const bar = $('#up-bar'), count = $('#up-count');
     if (bar) bar.style.width = '0%';
     if (count) count.textContent = 'Nouvelle version détectée';
@@ -588,7 +590,13 @@
     const pv = $('#update-panel-version');
     if (pv) pv.textContent = state.config.version ? '— v' + state.config.version : '';
     const apply = $('#up-apply');
-    if (apply && state.config.version) apply.textContent = '✨ Installer la mise à jour v' + state.config.version;
+    const strict = $('#up-strict');
+    const nativeApp = !!window.AndroidBridge;
+    if (strict) strict.classList.toggle('hidden', !nativeApp);
+    if (apply && state.config.version) {
+      apply.textContent = nativeApp ? '✨ Installer la mise à jour v' + state.config.version : '🐙 Ouvrir GitHub pour télécharger v' + state.config.version;
+    }
+    if (nativeApp) setUpdState('Mise à jour requise — installation native', 0);
     if (cta) cta.classList.remove('hidden');
     if (left) left.classList.remove('hidden');
     const panel = $('#update-panel');
@@ -684,6 +692,28 @@
     setUpdState('Ouverture des téléchargements GitHub', 100);
     openExternalUrl(githubReleasesUrl());
     toast('Page GitHub des versions ouverte.');
+  });
+  const aboutAndroidInstall = $('#about-android-install');
+  if (aboutAndroidInstall) aboutAndroidInstall.addEventListener('click', async () => {
+    const panel = $('#update-panel');
+    if (panel) panel.classList.remove('hidden');
+    showUpdateCta();
+    const strict = $('#up-strict');
+    if (strict) strict.classList.remove('hidden');
+    setUpdState('Mise à jour requise — installation native', 0);
+    toast('Installation native lancée depuis les téléchargements du téléphone.');
+    await startNativeUpdate();
+  });
+  const aboutAndroidGithub = $('#about-android-github');
+  if (aboutAndroidGithub) aboutAndroidGithub.addEventListener('click', () => {
+    setUpdState('Téléchargement GitHub ouvert', 100);
+    openExternalUrl(githubReleasesUrl());
+    toast('Page GitHub des versions ouverte.');
+  });
+  const aboutIosGithub = $('#about-ios-github');
+  if (aboutIosGithub) aboutIosGithub.addEventListener('click', () => {
+    openExternalUrl(githubReleasesUrl());
+    toast('Page GitHub des versions ouverte pour iOS.');
   });
   const upCopy = $('#up-copy');
   if (upCopy) upCopy.addEventListener('click', async () => {

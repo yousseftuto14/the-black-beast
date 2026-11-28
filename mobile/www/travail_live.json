@@ -1,18 +1,18 @@
 {
-  "titre": "Mise a jour GitHub et option de telechargement - v2.2.20",
-  "tache": "Etape 5 - APK 2.2.20 et release GitHub - 0%",
-  "detail": "Version 2.2.20 build 105 publiee localement. Option GitHub ajoutee au panneau. Preparation APK, release GitHub et deploiement en cours, sans afficher d'URL ni de token.",
+  "titre": "Deploiement v2.2.21 et nettoyage GitHub - v2.2.21",
+  "tache": "Etape 5 - Synchronisation deploy_ready et GitHub - 0%",
+  "detail": "APK signe 2.2.21 build 106 compile. Synchronisation Git, release GitHub et verification Render en cours.",
   "statut": "en_cours_local",
-  "version": "2.2.20",
-  "build": 105,
+  "version": "2.2.21",
+  "build": 106,
   "steps": [
-    "Etape 1 - Flux direct actif des la seconde 0 - 100% (termine)",
-    "Etape 2 - Audit compte GitHub et depot - 100% (termine)",
-    "Etape 3 - Option GitHub dans panneau mise a jour - 100% (termine)",
-    "Etape 4 - Version 2.2.20 build 105 publiee - 100% (termine)",
-    "Etape 5 - APK 2.2.20 et notes de version - 0% (en cours)",
-    "Etape 6 - Release GitHub, categorisation et push - 0% (en attente)",
-    "Etape 7 - Verification Render/APK et checks finaux - 0% (en attente)",
-    "Etape 8 - Sauvegarde miroir et rapport - 0% (en attente)"
+    "Etape 1 - Flux direct et choix valides - 100% (termine)",
+    "Etape 2 - Version 2.2.21 et notes publiees - 100% (termine)",
+    "Etape 3 - Syntaxes et tests locaux - 100% (termine)",
+    "Etape 4 - APK signe 2.2.21 build 106 - 100% (termine)",
+    "Etape 5 - deploy_ready, release GitHub et catalogue - 0% (en cours)",
+    "Etape 6 - Verification Render et APK public - 0% (en attente)",
+    "Etape 7 - Notes, sauvegarde miroir et rapport - 0% (en attente)",
+    "Etape 8 - Tests Android guides - 0% (en attente)"
   ]
 }
