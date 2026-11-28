@@ -1,17 +1,17 @@
 {
-  "titre": "Distribution GitHub Releases The Golden Beast - v2.2.22",
-  "tache": "Etape 7 - Compte-rendu final et sauvegarde - OK",
-  "detail": "Regle 148, UX de mise a jour, verification manuelle, renommage APK, checks SAIN et publication.",
-  "statut": "termine_local",
-  "version": "2.2.22",
-  "build": 107,
+  "titre": "Correction critique mise a jour native - The Golden Beast",
+  "tache": "Etape 4 - Version/build superieurs et reconstruction APK - 0%",
+  "detail": "Reparation urgent : erreur installation, barre a 100% sans mise a jour, lien GitHub inactif, logo de mise a jour a l ouverture, regle 149 suggestions cochables. Correctifs JS et Java appliques, passage a 2.2.23/b108 en cours.",
+  "statut": "en_cours_local",
+  "version": "2.2.23",
+  "build": 108,
   "steps": [
     "Etape 1 - Flux direct actif des la seconde 0 - 100% (termine)",
-    "Etape 2 - Regle 148 ajoutee - 100% (termine)",
-    "Etape 3 - UX Mises a jour automatiques et verification GitHub - 100% (termine)",
-    "Etape 4 - Validation native taille/SHA-256 et installation - 100% (termine)",
-    "Etape 5 - Renommage APK TheGoldenBeast et release GitHub - 100% (termine)",
-    "Etape 6 - Checks locaux et sauvegarde miroir unique - 100% (termine)",
-    "Etape 7 - Rapport francais et tests Android - 100% (termine)"
+    "Etape 2 - Correctifs JS lien GitHub et logo mise a jour - 100% (termine)",
+    "Etape 3 - Correctifs Java downloadStatus/installUpdate - 100% (termine)",
+    "Etape 4 - Regle 149 suggestions cochables - 100% (termine)",
+    "Etape 5 - Version/build superieurs et reconstruction APK - 0% (en cours)",
+    "Etape 6 - Checks locaux et deploiement - 0% (en attente)",
+    "Etape 7 - Notes, sauvegarde et rapport francais - 0% (en attente)"
   ]
 }

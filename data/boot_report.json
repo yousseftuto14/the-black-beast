@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-26 19:10:54",
+  "at": "2026-11-28 12:14:49",
   "checks": [
     {
       "name": "Syntaxe Python",
@@ -9,17 +9,17 @@
     {
       "name": "Tests pytest",
       "ok": true,
-      "detail": "........................................                                 [100%]"
+      "detail": ".......................................................................  [100%]"
     },
     {
       "name": "Version local / Render",
       "ok": false,
-      "detail": "2.1.4/82 · 2.1.2/81"
+      "detail": "2.2.23/108 · 2.2.22/107 · notice 2026-11-28-v2.2.23-b108/2026-11-28-v2.2.22-b107"
     },
     {
       "name": "deploy_ready propre",
-      "ok": true,
-      "detail": ""
+      "ok": false,
+      "detail": "M downloads/app.apk"
     },
     {
       "name": "Sauvegarde Bureau",

@@ -880,7 +880,7 @@ def _version_manifest() -> dict[str, Any]:
     try:
         return json.loads(VERSION_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"version": "2.2.22", "build": 0}
+        return {"version": "2.2.23", "build": 0}
 
 
 def _require_admin(conn: sqlite3.Connection, admin: str) -> str | None:

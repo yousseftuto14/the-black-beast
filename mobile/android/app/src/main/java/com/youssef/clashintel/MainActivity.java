@@ -234,9 +234,16 @@ public class MainActivity extends Activity {
         private String downloadUpdate(JSONObject p) {
             try {
                 String url = p.optString("url", "https://the-black-beast.onrender.com/download/app.apk");
+                if (!url.startsWith("https://")) return "{\"error\":\"URL de téléchargement invalide\"}";
                 String fileName = p.optString("fileName", "TheGoldenBeast-update.apk");
                 fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
                 if (!fileName.toLowerCase().endsWith(".apk")) fileName = fileName + ".apk";
+                // Un ancien fichier du même nom ferait choisir un suffixe "-1" à DownloadManager :
+                // on le supprime pour que le nom enregistré soit toujours le bon.
+                java.io.File downloads = android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOWNLOADS);
+                java.io.File previous = new java.io.File(downloads, fileName);
+                if (previous.exists()) { try { previous.delete(); } catch (Exception ignored) {} }
                 DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
                 req.setTitle("The Golden Beast — mise à jour");
                 req.setDescription("Nouvelle version " + fileName + " prête à installer");
@@ -245,7 +252,8 @@ public class MainActivity extends Activity {
                 DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
                 if (dm == null) return "{\"error\":\"Gestionnaire de téléchargement indisponible\"}";
                 long id = dm.enqueue(req);
-                prefs.edit().putLong("updateDownloadId", id).putString("updateDownloadName", fileName).apply();
+                prefs.edit().putLong("updateDownloadId", id).putString("updateDownloadName", fileName)
+                        .putString("updateDownloadPath", "").apply();
                 return "{\"ok\":true,\"id\":" + id + ",\"fileName\":\"" + escape(fileName) + "\"}";
             } catch (Exception e) {
                 return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
@@ -269,8 +277,21 @@ public class MainActivity extends Activity {
                 int colTotal = c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
                 if (colDone >= 0) done = c.getLong(colDone);
                 if (colTotal >= 0) total = c.getLong(colTotal);
+                // Le gestionnaire peut renommer le fichier (ex. "-1.apk") : on enregistre le vrai chemin.
+                String localPath = "";
+                int colLocal = c.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI);
+                if (status == DownloadManager.STATUS_SUCCESSFUL && colLocal >= 0) {
+                    String localUri = c.getString(colLocal);
+                    if (localUri != null && localUri.startsWith("file://")) {
+                        try { localPath = new java.io.File(java.net.URI.create(localUri)).getAbsolutePath(); }
+                        catch (Exception ignored) { localPath = localUri.substring(7); }
+                    }
+                }
                 c.close();
-                if (status == DownloadManager.STATUS_SUCCESSFUL) return "{\"status\":2,\"done\":" + done + ",\"total\":" + total + "}";
+                if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    if (!localPath.isEmpty()) prefs.edit().putString("updateDownloadPath", localPath).apply();
+                    return "{\"status\":2,\"done\":" + done + ",\"total\":" + total + "}";
+                }
                 if (status == DownloadManager.STATUS_FAILED) return "{\"status\":-1}";
                 return "{\"status\":1,\"done\":" + done + ",\"total\":" + total + "}";
             } catch (Exception e) {
@@ -281,10 +302,39 @@ public class MainActivity extends Activity {
         /** Lance l'installation de l'APK téléchargé depuis l'application, sans navigateur. */
         private String installUpdate() {
             try {
-                String fileName = prefs.getString("updateDownloadName", "TheGoldenBeast-update.apk");
-                java.io.File file = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                        android.os.Environment.DIRECTORY_DOWNLOADS), fileName);
-                if (!file.exists()) return "{\"error\":\"APK introuvable\"}";
+                java.io.File file = null;
+                String savedPath = prefs.getString("updateDownloadPath", "");
+                if (savedPath != null && !savedPath.isEmpty()) {
+                    java.io.File candidate = new java.io.File(savedPath);
+                    if (candidate.exists()) file = candidate;
+                }
+                if (file == null) {
+                    String fileName = prefs.getString("updateDownloadName", "TheGoldenBeast-update.apk");
+                    java.io.File candidate = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_DOWNLOADS), fileName);
+                    if (candidate.exists()) file = candidate;
+                }
+                if (file == null) {
+                    long id = prefs.getLong("updateDownloadId", -1);
+                    if (id >= 0) {
+                        DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                        DownloadManager.Query q = new DownloadManager.Query();
+                        q.setFilterById(id);
+                        android.database.Cursor c = dm == null ? null : dm.query(q);
+                        if (c != null && c.moveToFirst()) {
+                            int col = c.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI);
+                            String uri = col >= 0 ? c.getString(col) : null;
+                            c.close();
+                            if (uri != null && uri.startsWith("file://")) {
+                                try {
+                                    java.io.File candidate = new java.io.File(java.net.URI.create(uri));
+                                    if (candidate.exists()) file = candidate;
+                                } catch (Exception ignored) {}
+                            }
+                        }
+                    }
+                }
+                if (file == null || !file.exists()) return "{\"error\":\"APK introuvable\"}";
                 Uri uri = androidx.core.content.FileProvider.getUriForFile(
                         MainActivity.this, getPackageName() + ".fileprovider", file);
                 Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);

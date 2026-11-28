@@ -909,5 +909,15 @@
       "Serveur public par defaut et verification de version corrigee dans l APK",
       "Parametres, positions et zones critiques preservés"
     ]
+  },
+  {
+    "version": "2.2.23",
+    "date": "2026-11-28",
+    "notes": [
+      "Correction critique : installation native reelle apres telechargement",
+      "Lien GitHub ouvre correctement la derniere release dans le navigateur",
+      "Logo de mise a jour affiche des l ouverture quand une version est disponible",
+      "Regle 149 : suggestions cochables pour ameliorer le site en continu"
+    ]
   }
 ]

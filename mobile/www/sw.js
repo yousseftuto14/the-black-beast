@@ -1,6 +1,6 @@
 /* Service worker de The Golden Beast : installation iPhone/Android et mode hors ligne. */
 importScripts('./sw-icons.js');
-const CACHE = 'blackbeast-v2.2.22';
+const CACHE = 'blackbeast-v2.2.23';
 const SHELL = [
   '/mobile/',
   '/mobile/index.html',

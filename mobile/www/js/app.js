@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.2.22', maintenance: false,
+      version: '2.2.23', maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || 'https://the-black-beast.onrender.com',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -557,14 +557,17 @@
   function apkUrl() { return serverBase().replace(/\/$/, '') + '/download/app.apk'; }
   function githubReleasesUrl() { return 'https://github.com/yousseftuto14/the-black-beast/releases/latest'; }
   function openExternalUrl(url) {
-    try {
-      if (window.AndroidBridge && typeof native === 'function') {
+    if (window.AndroidBridge && typeof native === 'function') {
+      try {
         const r = native('openExternal', { url: url });
-        if (r && r.error) throw new Error(r.error);
-        return true;
-      }
-    } catch (e) {}
-    try { window.open(url, '_blank', 'noopener'); return true; } catch (e) {}
+        if (r && !r.error) return true;
+        if (r && r.error) toast('Ouverture impossible : ' + r.error);
+      } catch (e) {}
+      // Dans la WebView native, window.open est un no-op silencieux : navigation directe.
+      try { location.href = url; return true; } catch (e) {}
+      return false;
+    }
+    try { const w = window.open(url, '_blank', 'noopener'); if (w) return true; } catch (e) {}
     try { location.href = url; return true; } catch (e) {}
     return false;
   }
@@ -658,7 +661,8 @@
     if (cta) cta.classList.remove('hidden');
     if (left) left.classList.remove('hidden');
     const panel = $('#update-panel');
-    if (panel) panel.setAttribute('aria-live', 'polite');
+    // Le logo de mise à jour doit apparaître immédiatement à l'ouverture native.
+    if (panel) { panel.classList.remove('hidden'); panel.setAttribute('aria-live', 'polite'); }
     try { if (navigator.setAppBadge) navigator.setAppBadge(1); } catch (e) {}
   }
   const leftUpdate = $('#btn-update-left');
@@ -697,8 +701,9 @@
             setUpdState('Prêt à installer', 100);
             const ins = native('installUpdate', {});
             if (ins && ins.error) {
-              setUpdState('Erreur — utilisez le lien APK', 100);
-              toast(ins.error);
+              setUpdState('Installation impossible — ouverture de GitHub', 100);
+              toast('Installation impossible : ' + ins.error + '. Ouverture de la release GitHub.');
+              try { openExternalUrl(githubReleasesUrl()); } catch (e) {}
             } else {
               setUpdState('Installation lancée', 100);
               toast('Installation lancée dans l’application.');
@@ -710,8 +715,9 @@
           };
           const fail = msg => {
             clearInterval(timer);
-            setUpdState('Erreur — utilisez le lien APK', 100);
-            toast(msg);
+            setUpdState('Échec — ouverture de GitHub', 100);
+            toast(msg + ' Ouverture de la release GitHub.');
+            try { openExternalUrl(githubReleasesUrl()); } catch (e) {}
             updateInstallBusy = false;
             if (apply) { apply.disabled = false; apply.textContent = '✨ Réessayer l’installation'; }
             resolve(false);
@@ -722,8 +728,9 @@
         }, 700);
       });
     } catch (e) {
-      setUpdState('Erreur — utilisez le lien APK', 100);
-      toast('Mise à jour impossible : ' + (e && e.message ? e.message : e));
+      setUpdState('Erreur — ouverture de GitHub', 100);
+      toast('Mise à jour impossible : ' + (e && e.message ? e.message : e) + '. Ouverture de la release GitHub.');
+      try { openExternalUrl(githubReleasesUrl()); } catch (e2) {}
       updateInstallBusy = false;
       if (apply) { apply.disabled = false; apply.textContent = '✨ Réessayer l’installation'; }
       return false;

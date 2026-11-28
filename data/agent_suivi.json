@@ -1,7 +1,7 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.2.22",
+  "version_projet": "2.2.23",
   "build": 107,
   "regle": 148,
   "entrees": [
