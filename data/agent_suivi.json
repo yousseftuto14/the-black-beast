@@ -1039,6 +1039,13 @@
       "regle": 257,
       "statut": "pont_json_natif_et_version_centralisee_termine",
       "detail": "Installation directe sans erreur undefined, versions installee/distante distinctes, release b116 avec SHA-256, site guide+rapport, controle quotidien actif."
+    },
+    {
+      "version": "2.3.6",
+      "build": 117,
+      "regle": 257,
+      "statut": "audit_global_et_deploiement_termine",
+      "detail": "Bug esc(installed) corrige, app live beast/ redirigee, feed/changelog/downloads complets, depot changelog et topics corriges, release b117 avec SHA-256, site synchronise."
     }
   ],
   "entre": [
