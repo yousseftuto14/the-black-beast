@@ -65,7 +65,7 @@
 
   const copyLink = $('#btn-copy-link');
   if (copyLink) copyLink.addEventListener('click', async () => {
-    const v = ($('#stream-link') || {}).value || 'https://the-black-beast.onrender.com/mobile/';
+    const v = ($('#stream-link') || {}).value || 'https://yousseftuto14.github.io/beast/index.html';
     try { await navigator.clipboard.writeText(v); toast('Lien copié'); }
     catch (e) { window.prompt('Copiez le lien :', v); }
   });
