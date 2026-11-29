@@ -1,6 +1,6 @@
 The Golden Beast — installation iPhone (PWA)
 
-https://the-black-beast.onrender.com/mobile/
+https://yousseftuto14.github.io/beast/index.html
 
 Envoyez ce lien sur WhatsApp. Sur iPhone : ouvrir dans Safari, Partager, puis « Sur l’écran d’accueil ».
-Page avec QR code : https://the-black-beast.onrender.com/mobile/iphone/
+Page avec QR code : https://yousseftuto14.github.io/beast/index.html
