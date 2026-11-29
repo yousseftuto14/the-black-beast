@@ -1,12 +1,12 @@
 {
-  "version": "2.3.3",
-  "build": 114,
+  "version": "2.3.4",
+  "build": 115,
   "maintenance": false,
   "maintenanceMessage": "",
   "serverUrl": "",
   "minSupportedVersion": "1.2.0",
   "releaseNotes": [
-    "The Golden Beast 2.3.3 : mise a jour directe dans A propos, sans Render ni maintenance",
+    "The Golden Beast 2.3.4 : option 2 via github.io, installation directe 0-100 %",
     "Mise a jour GitHub Releases avec asset APK obligatoire et verification SHA-256",
     "Identite visuelle et affichage conserves",
     "Lien de telechargement direct et fiable sur github.io",
@@ -19,8 +19,9 @@
     "Controle automatique de l'asset APK",
     "Verification SHA-256 native"
   ],
-  "noticeId": "2026-11-29-v2.3.3-b114",
-  "apkUrl": "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.3-b114/TheGoldenBeast-v2.3.3-b114.apk",
-  "apkSha256": "123fc9cc8c72a06d876cc8285e36a139c0147feaf7fe13b44dd0f8594ec050f0",
-  "apkTaille": 38793030
+  "noticeId": "2026-11-29-v2.3.4-b115",
+  "apkUrl": "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.4-b115/TheGoldenBeast-v2.3.4-b115.apk",
+  "apkSha256": "6ac06fe9581020b67edc008435ab921d078ef4041e5d9ef391116d2c1885eeae",
+  "apkTaille": 38793161,
+  "siteTelechargements": "https://yousseftuto14.github.io/golden-beast-downloads.html"
 }
