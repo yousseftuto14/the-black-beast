@@ -70,7 +70,7 @@ def test_live_status_synced_on_public_host(tmp_path, monkeypatch):
 
     c = client(tmp_path, monkeypatch)
     monkeypatch.setattr(
-        mod, "_public_server_base", lambda: "https://the-black-beast.onrender.com"
+        mod, "_public_server_base", lambda: "https://example.invalid"
     )
 
     def blocked(*args, **kwargs):
@@ -78,7 +78,7 @@ def test_live_status_synced_on_public_host(tmp_path, monkeypatch):
 
     monkeypatch.setattr(mod.urllib.request, "urlopen", blocked)
     data = c.get(
-        "/api/live/status", base_url="https://the-black-beast.onrender.com"
+        "/api/live/status", base_url="https://example.invalid"
     ).get_json()
     assert data["localVersion"]
     assert data["remoteVersion"] == data["localVersion"]
@@ -534,7 +534,7 @@ def test_external_apk_old_notice_id_resyncs_deletion_and_download(tmp_path, monk
 
     page = c.get("/mobile/install/")
     assert page.status_code == 200
-    assert b"/download/app.apk" in page.data
+    assert b"releases/latest" in page.data
     assert b"/mobile/version.json" in page.data
     assert c.get("/mobile/version.json").get_json()["version"] == version["version"]
 
