@@ -702,3 +702,21 @@ Corrections appliquees :
 - npm run generate puis npm run check : code 0 (72 pytest, RESULTAT SAIN).
 
 En attente externe : rotation du PAT par Youssef, fourniture d'une cle privee GPG pour le .asc (aucune signature inventee), test Android reel par Youssef. Aucun PAT affiche ni stocke. Historique append-only respecte.
+
+## 29 novembre 2026 - Audit global et deploiement 2.3.6-b117
+
+Demande de Youssef : analyse complete et approfondie du site, du profil GitHub, de The Golden Beast et des autres applications, puis application des suggestions validees, sans modification avant validation.
+
+Constat principal : ReferenceError dans mobile/www/js/app.js (esc(installed) sans variable declaree) avalee par checkVersion(), ce qui empechait refreshAboutUpdateStatus() et le bouton "Verifier les mises a jour". L'application live github.io/beast/ etait encore en 2.3.1/b112 avec message de maintenance. Le flux RSS etait en 5.9.0/3.14.0, le changelog et les telechargements omtaient b113/b114/b115, la description du depot changelog annoncait encore 2.2.23, le topic flask etait present sur the-black-beast et le depot The-Golden-Beast-API etait vide.
+
+Corrections appliquees :
+- app.js corrige : esc(state.installedVersion || state.config.version || '') ; state 2.3.6/117 ; aucun repli site sur l'option 1.
+- Versions centralisees dans VERSIONS_CENTRALES.json avec historique_installables [b116,b115,b114,b113,b108,b107] et versions_sans_apk.
+- APK signe : TheGoldenBeast-v2.3.6-b117.apk, 38 793 924 octets, SHA-256 f797d8ca1e2583b5bc86d53a9cf45e06fe21f4672c29dc6329be818055d56f08.
+- Release GitHub v2.3.6-b117 publiee avec asset verifie (digest conforme), b107/b108/b113/b114/b115/b116 conserves.
+- Site github.io : feed.xml, sitemap.xml, changelog.html, golden-beast-downloads.html, the-golden-beast.html, cv.html, roadmap.html, guides.html, comparateur.html, guide-statut.html, README profil, guide-publication.html et rapport-deploiement.html synchronises ; github.io/beast/index.html remplace par une redirection et beast/version.json mis a 2.3.6/b117 sans maintenance.
+- Pages v1 locales archivees dans 00_PILOTAGE/_ARCHIVE_V1/ et remplacees par des stubs non publicables.
+- Depots GitHub : description du depot changelog mise a jour, topic flask retire de the-black-beast, README du depot historique The-Golden-Beast-API ajoute et description corrigee.
+- npm run generate puis npm run check : code 0 (72 pytest, RESULTAT SAIN). verifier-chaine.ps1 : VERIFIER_CHAINE_OK.
+
+En attente externe : rotation du PAT par Youssef, fourniture d'une cle privee GPG pour le .asc (aucune signature inventee), test Android reel par Youssef. Aucun PAT affiche ni stocke. Historique append-only respecte.
