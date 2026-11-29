@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.3.4', build: 115, maintenance: false,
+      version: '2.3.5', build: 116, maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || '',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -134,7 +134,12 @@
   function native(method, payload) {
     try {
       if (window.AndroidBridge && typeof window.AndroidBridge.call === 'function') {
-        const r = window.AndroidBridge.call(method, payload || '{}');
+        // Le pont Java attend TOUJOURS une chaine JSON. Un objet JS transmis tel quel
+        // est converti en "undefined" cote WebView et casse JSONObject cote Java.
+        let arg = '{}';
+        if (typeof payload === 'string') arg = payload || '{}';
+        else if (payload !== undefined && payload !== null) arg = JSON.stringify(payload) || '{}';
+        const r = window.AndroidBridge.call(method, arg);
         return r ? JSON.parse(r) : null;
       }
     } catch (e) { console.warn('native error', method, e); }
@@ -189,6 +194,14 @@
     }
   }
 
+  function renderInstalledVersion() {
+    const v = state.installedVersion || state.config.version || '';
+    const b = Number(state.installedBuild || state.config.build || 0);
+    const badge = $('#version-badge'); if (badge) badge.textContent = 'v' + v;
+    const about = $('#about-version'); if (about) about.textContent = 'Version ' + v + (b ? ' (build ' + b + ')' : '');
+    const maint = $('#maint-version'); if (maint) maint.textContent = 'Version ' + v;
+  }
+
   async function boot() {
     setProgress(12, 'Chargement de la configuration…');
     let cfg = null;
@@ -198,14 +211,12 @@
     } catch (e) { /* fichier absent : valeurs par défaut */ }
     const fromNative = native('getConfig');
     state.config = Object.assign({}, state.config, cfg || {}, fromNative || {});
-    // La version installée vient du natif (BuildConfig), jamais de la release distante.
+    // Source unique : la version installee vient du natif (BuildConfig), jamais de la release distante.
     state.installedVersion = String((fromNative && fromNative.version) || (cfg && cfg.version) || state.config.version || '');
     state.installedBuild = Number((fromNative && fromNative.build) || (cfg && cfg.build) || state.config.build || 0);
     state.config.version = state.installedVersion;
     state.config.build = state.installedBuild;
-    $('#version-badge').textContent = 'v' + state.installedVersion;
-    $('#about-version').textContent = 'Version ' + state.installedVersion + ' (build ' + state.installedBuild + ')';
-    $('#maint-version').textContent = 'Version ' + state.installedVersion;
+    renderInstalledVersion();
     $('#server-input').value = state.config.serverUrl || '';
     $('#token-input').value = state.config.token || '';
     $('#btn-save-settings').addEventListener('click', () => {
@@ -407,9 +418,7 @@
     const version = String(manifest.version || '');
     if (!version) return;
     // La release distante ne remplace jamais la version installée affichée dans À propos.
-    const installed = state.installedVersion || state.config.version || '';
-    $('#about-version').textContent = 'Version ' + installed + ' (build ' + (state.installedBuild || 0) + ')';
-    $('#maint-version').textContent = 'Version ' + installed;
+    renderInstalledVersion();
     const seen = localStorage.getItem('cr_seen_version') || '';
     const dev = manifest.developerNotes || {};
     const devNotes = Array.isArray(dev.notes) ? dev.notes : [];
@@ -424,7 +433,7 @@
       html += (h.notes || []).map(n => `<li>${esc(n)}</li>`).join('');
     });
     $('#update-version').textContent = version;
-    $('#update-list').innerHTML = html || '<li>Aucune mise à jour.</li>';
+    $('#update-list').innerHTML = html || ('<li>Version installée : v' + esc(installed) + (state.installedBuild ? ' (build ' + state.installedBuild + ')' : '') + '</li><li>Version disponible : ' + esc(manifest.tag || version) + '</li>');
     $('#update-notice').classList.remove('hidden');
     clearTimeout(showUpdateNotice._noticeTimer);
     showUpdateNotice._noticeTimer = setTimeout(() => {
@@ -524,10 +533,29 @@
     if (state.maintCheckInFlight || Date.now() - state.lastMaintSync < 3000) return;
     checkMaintenance();
   }
+  function manifestFromVersionFile(file) {
+    if (!file || !file.version) return null;
+    const tag = file.tag || ('v' + file.version + '-b' + (file.build || 0));
+    return {
+      version: String(file.version), build: Number(file.build || 0), tag: tag,
+      noticeId: file.noticeId || tag,
+      releaseUrl: 'https://github.com/yousseftuto14/the-black-beast/releases/tag/' + tag,
+      apkUrl: file.apkUrl || '', apkName: file.apk || ('TheGoldenBeast-' + tag + '.apk'),
+      apkSize: Number(file.apkTaille || file.apkSize || 0),
+      apkSha256: String(file.apkSha256 || '').toLowerCase(), source: 'version.json'
+    };
+  }
   async function fetchVersionManifest() {
     try {
       const res = await fetch('https://api.github.com/repos/yousseftuto14/the-black-beast/releases/latest', { cache: 'no-store' });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        // Quota API epuise : la source de verite publique reste raw version.json.
+        try {
+          const raw = await fetch('https://raw.githubusercontent.com/yousseftuto14/the-black-beast/main/mobile/www/version.json?x=' + Date.now(), { cache: 'no-store' });
+          if (raw.ok) return manifestFromVersionFile(await raw.json());
+        } catch (e) {}
+        return null;
+      }
       const rel = await res.json();
       const tag = String(rel.tag_name || '');
       const m = tag.match(/v?(\d+)\.(\d+)\.(\d+)(?:-b(\d+))?/);
@@ -574,7 +602,7 @@
         const seenNotice = localStorage.getItem('cr_seen_notice') || '';
         const changed = !!options.force || !seenVersion || !seenNotice ||
           (!!remote && remote !== seenVersion) || (!!notice && notice !== seenNotice);
-        showUpdateNotice(manifest, changed);
+        showUpdateNotice(manifest, !!newer);
         try { refreshAboutUpdateStatus(manifest); } catch (e) {}
         localStorage.setItem('cr_seen_version', remote);
         localStorage.setItem('cr_seen_notice', notice);
@@ -633,7 +661,7 @@
     if (count) count.textContent = text;
     if (bar) bar.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
   }
-  function apkUrl() { return (state.config && state.config.apkUrl) || 'https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.4-b115/TheGoldenBeast-v2.3.4-b115.apk'; }
+  function apkUrl() { return (state.config && state.config.apkUrl) || 'https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.5-b116/TheGoldenBeast-v2.3.5-b116.apk'; }
   function githubReleasesUrl() { return 'https://github.com/yousseftuto14/the-black-beast/releases/latest'; }
   function releaseUrl() { return (state.latestManifest && state.latestManifest.releaseUrl) || githubReleasesUrl(); }
   function siteDownloadsUrl() { return (state.config && state.config.siteTelechargements) || 'https://yousseftuto14.github.io/golden-beast-downloads.html'; }
