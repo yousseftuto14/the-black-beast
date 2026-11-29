@@ -1015,6 +1015,23 @@
       "release": "https://github.com/yousseftuto14/the-black-beast/releases/tag/v2.3.4-b115",
       "site": "https://yousseftuto14.github.io/golden-beast-downloads.html",
       "validation": "npm run check code 0 ; verifier-chaine.ps1 OK"
+    },
+    {
+      "date": "2026-11-29",
+      "tache": "Derniere partie - onglet unique, test anti-regression, controle hebdo etendu, guide CDP",
+      "statut": "termine_verifie",
+      "details": [
+        "Un seul onglet Edge/CDP par defaut pour les operations GitHub",
+        "Test anti-regression: aucun repli site dans startDirectUpdate, option 2 via siteDownloadsUrl",
+        "Automation hebdomadaire etendue a la release GitHub et aux pages github.io",
+        "Guide de publication CDP et verification finale des 3 applications crees",
+        "CONTROLE_HEBDO_OK, npm run check code 0"
+      ],
+      "non_realise_par_l_agent": [
+        "Test Android reel (a faire par Youssef)",
+        "Signature GPG (en attente d'une cle privee)",
+        "Rotation du PAT (a faire par Youssef sur GitHub si souhaite)"
+      ]
     }
   ],
   "entre": [
