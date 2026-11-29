@@ -63,7 +63,7 @@ Observation faite le 26–27 novembre 2026 sur le site officiel. Ce n'est pas un
 
 - Titre **The Golden Beast** en calligraphie dorée métallisée : `#FFF3B0 → #F5C451 → #B87314`, contour `#1A1105`, ombre profonde, reflet `shimmer` doux.
 - Couronne stylisée propre au projet, au-dessus de l'avatar dans « À propos ».
-- Aucun identifiant technique ne change : chemin de sauvegarde `The Black Beast - SAUVEGARDE`, URL `the-black-beast.onrender.com`, clés `cr_*`, pseudo admin, code `Liban1998$`, `.env`.
+- Aucun identifiant technique ne change : chemin de sauvegarde `The Black Beast - SAUVEGARDE`, aucune URL de serveur externe, clés `cr_*`, pseudo admin, code `Liban1998$`, `.env`.
 
 ### 3.2 Palette
 
