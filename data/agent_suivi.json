@@ -1032,6 +1032,13 @@
         "Signature GPG (en attente d'une cle privee)",
         "Rotation du PAT (a faire par Youssef sur GitHub si souhaite)"
       ]
+    },
+    {
+      "version": "2.3.5",
+      "build": 116,
+      "regle": 257,
+      "statut": "pont_json_natif_et_version_centralisee_termine",
+      "detail": "Installation directe sans erreur undefined, versions installee/distante distinctes, release b116 avec SHA-256, site guide+rapport, controle quotidien actif."
     }
   ],
   "entre": [
