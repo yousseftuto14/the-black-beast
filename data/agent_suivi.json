@@ -1,8 +1,8 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.3.6",
-  "build": 117,
+  "version_projet": "2.3.7",
+  "build": 118,
   "regle": 258,
   "entrees": [
     {
@@ -1055,6 +1055,15 @@
       "details": "Formulaire interactif multiple:true obligatoire, jamais cases Markdown non cliquables. Choix: surveiller github.io/beast/ (applique dans controle_hebdo.ps1), cle GPG, rotation PAT, patch GPG/rotation non prioritaires, test Android reel b117. Version 2.3.6/117 inchangee.",
       "version_projet": "2.3.6",
       "build": 117
+    },
+    {
+      "date": "2026-11-29",
+      "tache": "Correctif bandeau Nouveautes et repli hors ligne - The Golden Beast 2.3.7 b118",
+      "statut": "termine_verifie",
+      "regle": 258,
+      "details": "Bandeau masque quand a jour, repli version locale hors ligne, libelle honnete, 2 tests anti-regression, 74 pytest verts, release v2.3.7-b118 avec asset SHA conforme, site github.io synchronise, b107-b117 conserves. Aucune suppression.",
+      "version_projet": "2.3.7",
+      "build": 118
     }
   ],
   "entre": [
