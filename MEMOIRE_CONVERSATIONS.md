@@ -1424,3 +1424,34 @@ Rendu live verifie : 5.9.0 / 3.18.0 / 2.3.2-b113, lien APK direct, pas de Render
 Audit Lighthouse sur la page d accueil : accessibilite 1, bonnes pratiques 1, SEO 1, aucun echec.
 Purge journalisee effectuee : 5 061 fichiers, 1 549 483 624 octets, JOURNAL_PURGE.csv.
 Signature GPG non publiee : aucune cle privee fournie (pas de .asc invente). Rotation du PAT a faire par Youssef.
+## 29 novembre 2026 - Mise a jour directe dans la section A propos (The Golden Beast 2.3.3-b114)
+
+Demande : le bouton Verifier les mises a jour doit comparer en temps reel la version installee
+(fournie par AndroidBridge) a la derniere release GitHub, afficher clairement "A jour" ou
+"Nouvelle version disponible", et proposer en bas de section deux options distinctes :
+Option 1 installation en direct avec progression 0-100 % puis installation native avec gestion
+des sources inconnues ; Option 2 telechargement sur GitHub.
+
+Cause de la redirection vers le site : startNativeUpdate() avait un repli systematique
+openExternalUrl(githubReleasesUrl()) sur TOUS les chemins d'erreur (fetch, asset absent,
+downloadStatus -1, timeout, installUpdate). checkVersion() ecrasait en plus state.config.version
+avec la version distante, ce qui rendait les libelles "a jour / nouvelle version" faux.
+La permission ACTION_MANAGE_UNKNOWN_APP_SOURCES n'etait pas demandee cote Java.
+
+Corrections : state.installedVersion/installedBuild separes de la version distante,
+fetchVersionManifest() renvoie tag/releaseUrl, checkVersion() compare a la version installee,
+refreshAboutUpdateStatus() affiche le statut et montre le bloc de deux options,
+startDirectUpdate() ne redirige plus jamais vers le site sur erreur, getConfig() renvoie build,
+ensureUnknownSources() + canRequestPackageInstalls() dans MainActivity.java, verification
+taille + SHA-256 conservee. Version 2.3.3 / build 114 partout.
+
+APK signe : TheGoldenBeast-v2.3.3-b114.apk, 38 793 030 octets, sha256
+123fc9cc8c72a06d876cc8285e36a139c0147feaf7fe13b44dd0f8594ec050f0. Release v2.3.3-b114
+publiee via Edge CDP 9223 avec asset verifie (digest distant conforme) ; b107, b108 et b113
+conserves. 15+1 fichiers sources pousses via cdp6.mjs replacefile2 (version.json, index.html,
+app.css, app.js, data.js, MainActivity.java, build.gradle, README.md du depot...), verification
+distale : version.json 2.3.3/114, maintenanceMessage vide, aucun onrender.com.
+README du profil YoussefTuto14 et pages github.io synchronises depuis VERSIONS_CENTRALES.json
+(21 pages comparees au distant, 11 deja identiques). npm run generate OK puis npm run check
+code 0 : 71 pytest, lint 54 fichiers, 257 regles MD, RESULTAT SAIN.
+Signature GPG toujours en attente d'une cle privee ; rotation du PAT a faire par Youssef.
