@@ -269,6 +269,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 
 257. **Synchronisation obligatoire profil GitHub et site a chaque mise a jour (v2.3.1)** : a chaque mise a jour d'application, l'agent doit mettre a jour simultanement le profil GitHub (README) ET le site yousseftuto14.github.io, verifier le rendu reel dans Microsoft Edge, et consigner la synchronisation dans DOCUMENTATION_SUIVI_AGENT.md, MEMOIRE_CONVERSATIONS.md et data/agent_suivi.json sans reecrire l'historique append-only. Cette regle est permanente.
 
+258. **Regle capitale 258 - suggestions reellement cochables** : en fin de tache, toute liste de suggestions professionnelles doit etre presentee via un formulaire interactif a selection multiple (cases reellement cochables, outil `question` avec `multiple: true`), jamais sous forme de cases Markdown `[ ]` non cliquables. L'utilisateur coche lui-meme ; aucune suggestion n'est imposee ni pre-cochee par l'agent. Les suggestions retenues sont appliquees puis consignees en append-only dans les six documents de suivi et les deux `data/agent_suivi.json`.
+
 ## SOMMAIRE
 
 - A_GARDER.md
@@ -2024,3 +2026,14 @@ Corrections appliquees :
 - npm run generate puis npm run check : code 0 (72 pytest, RESULTAT SAIN). verifier-chaine.ps1 : VERIFIER_CHAINE_OK.
 
 En attente externe : rotation du PAT par Youssef, fourniture d'une cle privee GPG pour le .asc (aucune signature inventee), test Android reel par Youssef. Aucun PAT affiche ni stocke. Historique append-only respecte.
+
+
+## REGLE 258 ET CHOIX UTILISATEUR — 2026-11-29
+
+- Regle capitale 258 ajoutee : les suggestions professionnelles en fin de tache doivent etre presentees via un formulaire interactif reellement cochable (`question`, `multiple: true`), jamais avec des cases Markdown `[ ]` non cliquables. L'utilisateur coche lui-meme ; aucune suggestion n'est imposee ni pre-cochee. Les choix retenus sont consignes en append-only dans les 6 documents de suivi et les 2 `data/agent_suivi.json`.
+- Choix retenus par Youssef le 2026-11-29 : Surveiller github.io/beast/ ; Cle privee GPG ; Rotation du PAT ; Patch GPG/rotation non prioritaires ; Test Android reel b117.
+- Surveillance appliquee : `00_PILOTAGE/outils/controle_hebdo.ps1` verifie desormais `beast/version.json` (version, build, maintenance false, SHA-256) et `beast/index.html` (redirection vers golden-beast-downloads.html et identite The Golden Beast). L'automation quotidienne deja active (`aut_2281387c00011kwfTrOpG5ajzE`) utilise ce script : aucune recreation necessaire.
+- Cle GPG et rotation du PAT : actions externes a Youssef, enregistrees comme non prioritaires ; aucun jeton ni cle n'est affiche, stocke ou invente par l'agent.
+- Test Android reel b117 : a effectuer par Youssef sur le telephone.
+- Site : regle 258 ajoutee au guide de publication et au README de profil (`build-site-v2.mjs`, `build-readme.mjs`); pages correspondantes a regenerer et publier.
+- Validation : `npm run generate` puis `npm run check` (code 0 obligatoire), version 2.3.6/build 117 inchangee, aucun APK modifie, aucune suppression.
