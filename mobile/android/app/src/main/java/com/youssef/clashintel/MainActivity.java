@@ -208,7 +208,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String call(String method, String payload) {
             try {
-                JSONObject p = new JSONObject(payload == null ? "{}" : payload);
+                String safe = (payload == null || payload.trim().isEmpty()
+                        || "undefined".equals(payload) || "[object Object]".equals(payload)) ? "{}" : payload.trim();
+                JSONObject p = new JSONObject(safe);
                 switch (method) {
                     case "getConfig": return getConfig();
                     case "isOnline": return isOnline();
@@ -234,7 +236,7 @@ public class MainActivity extends Activity {
         /** Télécharge l'APK via DownloadManager : le téléchargement continue même si l'application est fermée. */
         private String downloadUpdate(JSONObject p) {
             try {
-                String url = p.optString("url", "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.4-b115/TheGoldenBeast-v2.3.4-b115.apk");
+                String url = p.optString("url", "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.5-b116/TheGoldenBeast-v2.3.5-b116.apk");
                 if (!url.startsWith("https://")) return "{\"error\":\"URL de téléchargement invalide\"}";
                 String fileName = p.optString("fileName", "TheGoldenBeast-update.apk");
                 fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
