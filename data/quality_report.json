@@ -1,6 +1,6 @@
 {
-  "at": "2026-11-28 12:15:13",
-  "ok": false,
+  "at": "2026-11-28 19:32:42",
+  "ok": true,
   "checks": [
     {
       "name": "icon_check.py",
@@ -9,13 +9,13 @@
     },
     {
       "name": "boot_check.py",
-      "ok": false,
-      "detail": "RESULTAT: A VERIFIER"
+      "ok": true,
+      "detail": "RESULTAT: SAIN"
     },
     {
       "name": "Règles MD uniques",
       "ok": true,
-      "detail": "148 règles, doublons: []"
+      "detail": "256 règles, doublons: []"
     },
     {
       "name": "Identité affichée",

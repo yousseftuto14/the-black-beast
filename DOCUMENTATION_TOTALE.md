@@ -2,7 +2,7 @@
 
 Document unique regroupant tous les fichiers Markdown du projet. Chaque section garde le nom du fichier original et son contenu intégral.
 
-> **Version courante : 2.3.0 (build 111).**
+> **Version courante : 2.3.1 (build 112).**
 > Règle : à chaque modification ou amélioration, incrémenter le numéro de build dans `mobile/www/version.json`, et la version mineure quand la modification est importante. Mettre à jour aussi les autres déclarations de version (backend, application Windows, Android, données mobiles).
 > 
 > ⚠️ Divergence préalable corrigée : l'état réel du projet (code, version.json, Render, build.gradle) est en 2.1.6/build 84. L'annonce précédente de 2.1.12/build 94 ne correspondait pas à des modifications code effectives — cette divergence a été consignée dans le cahier des charges (CAHIER_DES_CHARGES.md) et corrigée ici pour refléter l'état réel.
@@ -265,6 +265,7 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 253. **Règle 253 : refondre README de profil, À propos, accueil et organisation des fichiers.**
 254. **Règle 254 : clôturer chaque cycle par un rapport structuré avec une seule prochaine étape.**
 255. **Règle 255 : respecter intégralement et simultanément les règles 1 à 255, sans oubli ni contradiction.**
+256. **Exécution séquentielle maîtrisée par lots, protection des modules validés et verrouillage local strict** : exécuter toutes les demandes par lots séquentiels, sans sauter ni casser une fonctionnalité déjà validée ; ne jamais déplacer, renommer ou corrompre un module déjà structuré et vérifié (corriger uniquement un défaut réel). Maintenir le flux direct actif dès la seconde 0 avec barre de pourcentage fluide, sans gel ni défilement horizontal, et garantir l'ouverture et la fermeture propres de chaque modale, tiroir, panneau et vue. Garder tout travail 100 % local, sans git push, déploiement Render ni publication externe avant validation explicite de Youssef ; terminer par un seul backup miroi robocopy ... /MIR vers C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE après réussite des contrôles locaux.
 
 ## SOMMAIRE
 

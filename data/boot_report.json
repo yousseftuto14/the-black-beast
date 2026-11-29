@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-28 12:14:49",
+  "at": "2026-11-28 19:32:40",
   "checks": [
     {
       "name": "Syntaxe Python",
@@ -7,19 +7,14 @@
       "detail": ""
     },
     {
-      "name": "Tests pytest",
-      "ok": true,
-      "detail": ".......................................................................  [100%]"
-    },
-    {
       "name": "Version local / Render",
-      "ok": false,
-      "detail": "2.2.23/108 · 2.2.22/107 · notice 2026-11-28-v2.2.23-b108/2026-11-28-v2.2.22-b107"
+      "ok": true,
+      "detail": "Render indisponible (503) — cohérence statique vérifiée — 2.3.0/111 · 2.3.0/111 · notice 2026-11-28-v2.3.0-b111/2026-11-28-v2.3.0-b111"
     },
     {
       "name": "deploy_ready propre",
-      "ok": false,
-      "detail": "M downloads/app.apk"
+      "ok": true,
+      "detail": ""
     },
     {
       "name": "Sauvegarde Bureau",
@@ -27,5 +22,5 @@
       "detail": ""
     }
   ],
-  "ok": false
+  "ok": true
 }

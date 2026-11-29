@@ -1,7 +1,7 @@
 # DOCUMENTATION_SUIVI_AGENT.md — The Golden Beast / The Black Beast
 
 Date de référence : **2026-11-27**
-Version courante du projet : **2.2.14** (build **99**, versionCode **99**, synchronisé depuis `version.json`)
+Version courante du projet : **2.3.0** (build **111**, versionCode **111**, synchronisé depuis `version.json`)
 Source de vérité : `C:\Users\youssef\Desktop\youssef clash royal api`
 
 Ce document consigne la configuration locale Ollama/OpenCode et la procédure de
@@ -550,3 +550,13 @@ Contrôles : `node --check` sur 13 fichiers JS, `py_compile`, 71 pytest verts, `
 - Bouton À propos « Vérifier les mises à jour » : téléchargement direct avec barre ou lien GitHub.
 - Ancien flux de mise a jour retire ; indicateur gauche unique conserve.
 - npm run check SAIN sans serveur manuel (boot_check auto-serveur + repli statique Render).
+
+## 42. Reconstruction native Flutter et APK veritable - 2026-11-28 17:44:12
+
+- Architecture propre creee : `flutter_app/` (Flutter 3.50.1 / Dart 3.14.0, Android v2 embedding), `backend_python/` (API Flask locale), `js_web/` (modules JS propres), `github_repo/` (README et .gitignore).
+- Aucune reference a Render dans les nouvelles sources ; backend local par defaut `http://127.0.0.1:5001`.
+- Depot GitHub dedie cree et verifie dans Microsoft Edge : `The-Golden-Beast-API` (Public, description avec lien retour profil/site). Aucun autre depot touche, aucun push effectue.
+- `flutter analyze` : No issues found (exit 0).
+- `flutter build apk --release` : succes, APK `TheGoldenBeast-Flutter-v2.3.0-b111.apk`, 45540685 octets, SHA-256 `400f63fc9b284bf932c3239d7b4fdb7b040b57e48eeadc77851b153c8f144a3e`.
+- Correctifs appliques : embedding v2 (`flutterEmbedding=2`), update_service dart (`response.stream`, `Uri.file`), http.dart nettoye, assets/.gitkeep, analysis_options.yaml, widget_test.dart, regeneration Android v2.
+- Verifications locales : py_compile OK, node --check 4/4, pytest 71/71, npm run check RESULTAT SAIN (255 regles MD), robocopy /MIR sauvegarde mise a jour.

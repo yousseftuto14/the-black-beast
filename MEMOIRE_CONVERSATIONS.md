@@ -1366,3 +1366,6 @@ Regles maitres 1 a 255 integrees, sources de verite unifiees, controle Edge perm
 28 novembre 2026 - Mise a jour majeure 2.3.0 b111 et source de version unique
 
 La version affichee est desormais forcee depuis le manifeste distant. Le bouton À propos « Vérifier les mises à jour » propose uniquement le telechargement direct avec pourcentage ou le lien GitHub. Ancien flux supprime, indicateur gauche unique conserve.
+
+2026-11-28 17:44:12 - Reconstruction native Flutter The Golden Beast
+Architecture propre flutter_app, backend_python, js_web, github_repo creee sans Render. Flutter 3.50.1 stable. APK Flutter veritable compile : TheGoldenBeast-Flutter-v2.3.0-b111.apk, SHA-256 400f63fc9b284bf932c3239d7b4fdb7b040b57e48eeadc77851b153c8f144a3e. Depot GitHub dedie The-Golden-Beast-API cree dans Microsoft Edge, aucun autre depot modifie, aucun push effectue.

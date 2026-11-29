@@ -1,17 +1,17 @@
 {
-  "titre": "Regles maitres et UI unique - The Golden Beast",
-  "tache": "Etape 7 - Mise a jour majeure 2.3.0 b111 - OK",
-  "detail": "Regles 1-255, version 2.2.25 build 110, panneau minimal direct+GitHub, suggestions appliquees, analyse bornee, APK signe.",
+  "titre": "Lots 1 a 7 - execution sequentielle et verrouillage local",
+  "tache": "Lot 7 - Checks locaux et sauvegarde - OK",
+  "detail": "Regle 256 appliquee, lots 1 a 6 verifies, corrections mineures UI, npm run check SAIN, sauvegarde miroirunique.",
   "statut": "termine_local",
   "version": "2.3.0",
   "build": 111,
   "steps": [
-    "Etape 1 - OK 100%",
-    "Etape 2 - OK 100%",
-    "Etape 3 - OK 100%",
-    "Etape 4 - OK 100%",
-    "Etape 5 - OK 100%",
-    "Etape 6 - OK 100%",
-    "Etape 7 - OK 100%"
+    "Lot 1 - Regle 256 et flux direct des la seconde 0 - 100%",
+    "Lot 2 - Navigation, themes, recherche et modales - 100%",
+    "Lot 3 - Deck builder et synchronisation grille - 100%",
+    "Lot 4 - Arenes, simulateur et Poison Antidote - 100%",
+    "Lot 5 - Audio local, notifications et apercu membre - 100%",
+    "Lot 6 - Outils dev et architecture Flutter - 100%",
+    "Lot 7 - Checks locaux et sauvegarde miroir - 100%"
   ]
 }

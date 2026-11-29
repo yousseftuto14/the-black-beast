@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
     private static final String API_BASE = "https://api.clashroyale.com/v1/";
     // L'APK final charge le site en ligne : les mises à jour de l'interface
     // sont visibles sur le téléphone sans réinstaller l'application.
-    private static final String REMOTE_URL = "https://the-black-beast.onrender.com/mobile/";
+    private static final String REMOTE_URL = "file:///android_asset/index.html";
 
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
@@ -233,7 +233,7 @@ public class MainActivity extends Activity {
         /** Télécharge l'APK via DownloadManager : le téléchargement continue même si l'application est fermée. */
         private String downloadUpdate(JSONObject p) {
             try {
-                String url = p.optString("url", "https://the-black-beast.onrender.com/download/app.apk");
+                String url = p.optString("url", "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.1-b112/TheGoldenBeast-v2.3.1-b112.apk");
                 if (!url.startsWith("https://")) return "{\"error\":\"URL de téléchargement invalide\"}";
                 String fileName = p.optString("fileName", "TheGoldenBeast-update.apk");
                 fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
@@ -386,7 +386,7 @@ public class MainActivity extends Activity {
             o.put("version", BuildConfig.VERSION_NAME);
             o.put("maintenance", false);
             o.put("offline", !networkAvailable());
-            o.put("serverUrl", prefs.getString("serverUrl", "https://the-black-beast.onrender.com"));
+            o.put("serverUrl", prefs.getString("serverUrl", ""));
             o.put("token", prefs.getString("token", ""));
             o.put("nick", prefs.getString("nick", ""));
             return o.toString();

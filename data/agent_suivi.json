@@ -1,9 +1,9 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.3.0",
-  "build": 111,
-  "regle": 255,
+  "version_projet": "2.3.1",
+  "build": 112,
+  "regle": 256,
   "entrees": [
     {
       "date": "2026-11-27",
@@ -945,6 +945,13 @@
       "regle": 255,
       "statut": "majeure_source_version_unique_terminee",
       "detail": "Version forcee depuis manifeste distant, bouton À propos deux options, check SAIN sans serveur manuel."
+    },
+    {
+      "version": "2.3.0",
+      "build": 111,
+      "regle": 255,
+      "statut": "reconstruction_flutter_native_terminee",
+      "detail": "flutter analyze OK, flutter build apk --release OK, APK Flutter veritable compile, depot The-Golden-Beast-API cree sans toucher aux autres."
     }
   ]
 }

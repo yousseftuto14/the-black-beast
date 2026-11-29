@@ -13,8 +13,8 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.3.0', maintenance: false,
-      serverUrl: localStorage.getItem('cr_server') || 'https://the-black-beast.onrender.com',
+      version: '2.3.1', maintenance: false,
+      serverUrl: localStorage.getItem('cr_server') || '',
       token: localStorage.getItem('cr_token') || ''
     },
     nickname: localStorage.getItem('cr_nick') || '',
@@ -526,9 +526,18 @@
     checkMaintenance();
   }
   async function fetchVersionManifest() {
-    const res = await fetch(serverBase().replace(/\/$/, '') + '/api/version', { cache: 'no-store' });
-    if (!res.ok) return null;
-    return await res.json();
+    try {
+      const res = await fetch('https://api.github.com/repos/yousseftuto14/the-black-beast/releases/latest', { cache: 'no-store' });
+      if (!res.ok) return null;
+      const rel = await res.json();
+      const tag = String(rel.tag_name || '');
+      const m = tag.match(/v?(\d+)\.(\d+)\.(\d+)(?:-b(\d+))?/);
+      if (!m) return null;
+      let apkUrl = '';
+      const assets = rel.assets || [];
+      for (const a of assets) { if (/\.apk$/i.test(a.name || '')) { apkUrl = a.browser_download_url || ''; break; } }
+      return { version: m[1] + '.' + m[2] + '.' + m[3], build: m[4] || '0', noticeId: tag, apkUrl: apkUrl, source: 'github' };
+    } catch (e) { return null; }
   }
   // Une seule vérification de version, avec garde anti-chevauchement.
   // reasons : boot | periodic | focus | reconnect | manual | reset
@@ -619,7 +628,7 @@
     if (count) count.textContent = text;
     if (bar) bar.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
   }
-  function apkUrl() { return serverBase().replace(/\/$/, '') + '/download/app.apk'; }
+  function apkUrl() { return (state.config && state.config.apkUrl) || 'https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.1-b112/TheGoldenBeast-v2.3.1-b112.apk'; }
   function githubReleasesUrl() { return 'https://github.com/yousseftuto14/the-black-beast/releases/latest'; }
   function openExternalUrl(url) {
     if (window.AndroidBridge && typeof native === 'function') {
@@ -740,12 +749,20 @@
     if (apply) { apply.disabled = true; apply.textContent = 'Installation en cours…'; }
     setUpdState('Téléchargement 0 %', 0);
     try {
-      const base = serverBase().replace(/\/$/, '');
-      const res = await fetch(base + '/api/version', { cache: 'no-store' });
-      const info = await res.json();
-      if (apply) apply.textContent = 'Installation v' + info.version + '…';
-      const fileName = 'TheGoldenBeast-v' + info.version + '-b' + info.build + '.apk';
-      const r = native('downloadUpdate', { url: base + '/download/app.apk', fileName });
+      const res = await fetch('https://api.github.com/repos/yousseftuto14/the-black-beast/releases/latest', { cache: 'no-store' });
+      if (!res.ok) throw new Error('GitHub indisponible (' + res.status + ')');
+      const rel = await res.json();
+      const tag = String(rel.tag_name || '');
+      const mm = tag.match(/v?(\d+)\.(\d+)\.(\d+)(?:-b(\d+))?/);
+      const v = mm ? (mm[1] + '.' + mm[2] + '.' + mm[3]) : (state.config.version || '2.3.1');
+      const b = mm && mm[4] ? mm[4] : (state.config.build || '112');
+      let downloadUrl = (state.config && state.config.apkUrl) || '';
+      const assets = rel.assets || [];
+      for (const a of assets) { if (/\.apk$/i.test(a.name || '')) { downloadUrl = a.browser_download_url || downloadUrl; break; } }
+      if (!downloadUrl) downloadUrl = 'https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.1-b112/TheGoldenBeast-v2.3.1-b112.apk';
+      if (apply) apply.textContent = 'Installation v' + v + '…';
+      const fileName = 'TheGoldenBeast-v' + v + '-b' + b + '.apk';
+      const r = native('downloadUpdate', { url: downloadUrl, fileName });
       if (!r || r.error) throw new Error((r && r.error) || 'Téléchargement indisponible.');
       const started = Date.now();
       return await new Promise(resolve => {
@@ -883,16 +900,6 @@
       }
     });
   }
-  function applyTheme(theme) {
-    document.body.dataset.theme = theme;
-    $$('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
-  }
-  applyTheme(localStorage.getItem('cr_theme') || 'ciel');
-  $$('.theme-btn').forEach(b => b.addEventListener('click', () => {
-    localStorage.setItem('cr_theme', b.dataset.theme);
-    applyTheme(b.dataset.theme);
-    toast('Thème ' + b.textContent.trim() + ' appliqué sur cet appareil.');
-  }));
   async function devSyncCheck() {
     const el = $('#dev-sync-status');
     if (!el) return;
@@ -1391,7 +1398,7 @@
     const slots = [];
     for (let i = 0; i < 8; i++) slots.push(cards[i] || null);
     box.innerHTML = slots.map((c, i) => c ? `
-      <div class="deck-cell" data-k="${esc(c.k)}" title="${esc(c.label)} — ${esc(c.code)} — cliquer pour retirer">
+      <div class="deck-cell" data-k="${esc(c.k)}" title="${esc(c.label)} — ${esc(c.code)} — cliquer pour remplacer">
         <img src="assets/cards/${c.k}.png" alt="${esc(c.label)}" onerror="this.style.display='none'">
         <b class="cell-name">${esc(c.label)}</b>
       </div>` : `<div class="deck-cell empty" title="Case vide"></div>`).join('');
@@ -2064,7 +2071,7 @@
     if (/^https?:$/i.test(location.protocol)) return location.origin;
     const stored = state.config.serverUrl || localStorage.getItem('cr_server') || '';
     if (stored && !/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?/i.test(stored)) return stored.replace(/\/$/, '');
-    return 'https://the-black-beast.onrender.com';
+    return '';
   }
   async function api(path, options) {
     const opts = Object.assign({}, options || {});
@@ -3578,7 +3585,7 @@
   if (rateLike) rateLike.addEventListener('click', () => sendRating('like'));
   if (rateDislike) rateDislike.addEventListener('click', () => sendRating('dislike'));
   const doShare = async () => {
-    const url = 'https://the-black-beast.onrender.com/mobile/';
+    const url = 'https://github.com/yousseftuto14/the-black-beast/releases/latest';
     try {
       if (navigator.share) {
         await navigator.share({ title: 'The Golden Beast', text: 'The Golden Beast — Clash Royale API', url });
