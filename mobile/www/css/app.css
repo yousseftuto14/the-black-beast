@@ -1074,6 +1074,15 @@ body.on-decks .deck-builder { position: sticky; top: var(--deck-sticky-top, 128p
 .about-update-note { font-size: 10px; line-height: 1.5; color: var(--muted); }
 .about-check-btn { margin: 4px 0 2px; letter-spacing: .4px; }
 #btn-check-updates:disabled { opacity: .65; cursor: progress; filter: grayscale(.25); }
+
+/* Options de mise à jour directe dans À propos. */
+.about-update-options { margin-top: 4px; border-color: rgba(217,154,9,.55); }
+.about-update-available { font-size: 12px; line-height: 1.5; margin: 6px 0 10px; color: var(--text); }
+.about-update-actions { display: flex; flex-direction: column; gap: 8px; }
+.about-update-actions .btn { width: 100%; font-size: 11px; letter-spacing: 0; }
+.about-update-progress { margin: 10px 0 6px; }
+#about-update-error { color: var(--red); font-weight: 600; }
+
 @media (max-width: 420px) { .about-update-row { gap: 8px; } .about-check-btn { font-size: 11px; letter-spacing: 0; } }
 #about-technical { margin-top: 12px; }
 .about-hero p { color: var(--muted); font-size: 11px; }
