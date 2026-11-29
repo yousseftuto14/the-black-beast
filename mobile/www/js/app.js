@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.3.5', build: 116, maintenance: false,
+      version: '2.3.6', build: 117, maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || '',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -433,7 +433,7 @@
       html += (h.notes || []).map(n => `<li>${esc(n)}</li>`).join('');
     });
     $('#update-version').textContent = version;
-    $('#update-list').innerHTML = html || ('<li>Version installée : v' + esc(installed) + (state.installedBuild ? ' (build ' + state.installedBuild + ')' : '') + '</li><li>Version disponible : ' + esc(manifest.tag || version) + '</li>');
+    $('#update-list').innerHTML = html || ('<li>Version installée : v' + esc(state.installedVersion || state.config.version || '') + (state.installedBuild ? ' (build ' + state.installedBuild + ')' : '') + '</li><li>Version disponible : ' + esc(manifest.tag || version) + '</li>');
     $('#update-notice').classList.remove('hidden');
     clearTimeout(showUpdateNotice._noticeTimer);
     showUpdateNotice._noticeTimer = setTimeout(() => {
@@ -661,7 +661,7 @@
     if (count) count.textContent = text;
     if (bar) bar.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
   }
-  function apkUrl() { return (state.config && state.config.apkUrl) || 'https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.5-b116/TheGoldenBeast-v2.3.5-b116.apk'; }
+  function apkUrl() { return (state.config && state.config.apkUrl) || 'https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.6-b117/TheGoldenBeast-v2.3.6-b117.apk'; }
   function githubReleasesUrl() { return 'https://github.com/yousseftuto14/the-black-beast/releases/latest'; }
   function releaseUrl() { return (state.latestManifest && state.latestManifest.releaseUrl) || githubReleasesUrl(); }
   function siteDownloadsUrl() { return (state.config && state.config.siteTelechargements) || 'https://yousseftuto14.github.io/golden-beast-downloads.html'; }
