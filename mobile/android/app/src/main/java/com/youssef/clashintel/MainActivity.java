@@ -233,11 +233,13 @@ public class MainActivity extends Activity {
         /** Télécharge l'APK via DownloadManager : le téléchargement continue même si l'application est fermée. */
         private String downloadUpdate(JSONObject p) {
             try {
-                String url = p.optString("url", "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.1-b112/TheGoldenBeast-v2.3.1-b112.apk");
+                String url = p.optString("url", "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.2-b113/TheGoldenBeast-v2.3.2-b113.apk");
                 if (!url.startsWith("https://")) return "{\"error\":\"URL de téléchargement invalide\"}";
                 String fileName = p.optString("fileName", "TheGoldenBeast-update.apk");
                 fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
                 if (!fileName.toLowerCase().endsWith(".apk")) fileName = fileName + ".apk";
+                String sha256 = p.optString("sha256", "").trim().toLowerCase();
+                long expectedSize = p.optLong("size", 0);
                 // Un ancien fichier du même nom ferait choisir un suffixe "-1" à DownloadManager :
                 // on le supprime pour que le nom enregistré soit toujours le bon.
                 java.io.File downloads = android.os.Environment.getExternalStoragePublicDirectory(
@@ -253,7 +255,8 @@ public class MainActivity extends Activity {
                 if (dm == null) return "{\"error\":\"Gestionnaire de téléchargement indisponible\"}";
                 long id = dm.enqueue(req);
                 prefs.edit().putLong("updateDownloadId", id).putString("updateDownloadName", fileName)
-                        .putString("updateDownloadPath", "").apply();
+                        .putString("updateDownloadPath", "").putString("updateExpectedSha256", sha256)
+                        .putLong("updateExpectedSize", expectedSize).apply();
                 return "{\"ok\":true,\"id\":" + id + ",\"fileName\":\"" + escape(fileName) + "\"}";
             } catch (Exception e) {
                 return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
@@ -289,6 +292,10 @@ public class MainActivity extends Activity {
                 }
                 c.close();
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    long expectedSize = prefs.getLong("updateExpectedSize", 0);
+                    if (expectedSize > 0 && done != expectedSize) {
+                        return "{\"status\":-1,\"error\":\"Taille APK invalide\"}";
+                    }
                     if (!localPath.isEmpty()) prefs.edit().putString("updateDownloadPath", localPath).apply();
                     return "{\"status\":2,\"done\":" + done + ",\"total\":" + total + "}";
                 }
@@ -335,6 +342,14 @@ public class MainActivity extends Activity {
                     }
                 }
                 if (file == null || !file.exists()) return "{\"error\":\"APK introuvable\"}";
+                String expected = prefs.getString("updateExpectedSha256", "");
+                if (expected != null && !expected.isEmpty()) {
+                    String actual = sha256File(file);
+                    if (actual == null || !actual.equalsIgnoreCase(expected)) {
+                        try { file.delete(); } catch (Exception ignored) {}
+                        return "{\"error\":\"Empreinte SHA-256 invalide - installation refusee\"}";
+                    }
+                }
                 Uri uri = androidx.core.content.FileProvider.getUriForFile(
                         MainActivity.this, getPackageName() + ".fileprovider", file);
                 Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
@@ -345,6 +360,24 @@ public class MainActivity extends Activity {
                 return "{\"ok\":true}";
             } catch (Exception e) {
                 return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
+            }
+        }
+
+        /** Empreinte SHA-256 d'un fichier : verification de l'APK avant installation. */
+        private String sha256File(java.io.File file) {
+            try {
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                java.io.FileInputStream in = new java.io.FileInputStream(file);
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) != -1) md.update(buf, 0, n);
+                in.close();
+                byte[] d = md.digest();
+                StringBuilder sb = new StringBuilder(d.length * 2);
+                for (byte b : d) sb.append(String.format("%02x", b & 0xff));
+                return sb.toString();
+            } catch (Exception e) {
+                return null;
             }
         }
 
