@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.3.3', build: 114, maintenance: false,
+      version: '2.3.4', build: 115, maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || '',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -633,9 +633,10 @@
     if (count) count.textContent = text;
     if (bar) bar.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
   }
-  function apkUrl() { return (state.config && state.config.apkUrl) || 'https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.3-b114/TheGoldenBeast-v2.3.3-b114.apk'; }
+  function apkUrl() { return (state.config && state.config.apkUrl) || 'https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.4-b115/TheGoldenBeast-v2.3.4-b115.apk'; }
   function githubReleasesUrl() { return 'https://github.com/yousseftuto14/the-black-beast/releases/latest'; }
   function releaseUrl() { return (state.latestManifest && state.latestManifest.releaseUrl) || githubReleasesUrl(); }
+  function siteDownloadsUrl() { return (state.config && state.config.siteTelechargements) || 'https://yousseftuto14.github.io/golden-beast-downloads.html'; }
   function openExternalUrl(url) {
     if (window.AndroidBridge && typeof native === 'function') {
       try {
@@ -753,7 +754,7 @@
     const nativeApp = !!window.AndroidBridge;
     if (strict) strict.classList.toggle('hidden', !nativeApp);
     if (apply && label) {
-      apply.textContent = nativeApp ? '⬇ Télécharger en direct v' + label : '🐙 Ouvrir GitHub pour télécharger v' + label;
+      apply.textContent = nativeApp ? '⬇ Télécharger en direct v' + label : '📄 Ouvrir mon site pour télécharger v' + label;
     }
     if (nativeApp) setUpdState('Mise à jour requise — installation native', 0);
     const panel = $('#update-panel');
@@ -877,9 +878,9 @@
   });
   const upGithub = $('#up-github');
   if (upGithub) upGithub.addEventListener('click', () => {
-    setUpdState('Ouverture des téléchargements GitHub', 100);
-    openExternalUrl(releaseUrl());
-    toast('Page GitHub des versions ouverte.');
+    setUpdState('Ouverture de github.io — téléchargements', 100);
+    openExternalUrl(siteDownloadsUrl());
+    toast('Page de téléchargements du site ouverte (lien GitHub inclus).');
   });
   const aboutAndroidInstall = $('#about-android-install');
   if (aboutAndroidInstall) aboutAndroidInstall.addEventListener('click', async () => {
@@ -891,20 +892,19 @@
   });
   const aboutUpdateGithub = $('#about-update-github');
   if (aboutUpdateGithub) aboutUpdateGithub.addEventListener('click', () => {
-    const url = (state.latestManifest && state.latestManifest.releaseUrl) || releaseUrl();
-    openExternalUrl(url);
-    toast('Page de la release GitHub ouverte.');
+    openExternalUrl(siteDownloadsUrl());
+    toast('Ouverture de github.io : téléchargez l’APK ou accédez à GitHub depuis le site.');
   });
   const aboutAndroidGithub = $('#about-android-github');
   if (aboutAndroidGithub) aboutAndroidGithub.addEventListener('click', () => {
-    setUpdState('Téléchargement GitHub ouvert', 100);
-    openExternalUrl(releaseUrl());
-    toast('Page GitHub des versions ouverte.');
+    setUpdState('Téléchargements sur github.io', 100);
+    openExternalUrl(siteDownloadsUrl());
+    toast('Page de téléchargements du site ouverte.');
   });
   const aboutIosGithub = $('#about-ios-github');
   if (aboutIosGithub) aboutIosGithub.addEventListener('click', () => {
-    openExternalUrl(releaseUrl());
-    toast('Page GitHub des versions ouverte pour iOS.');
+    openExternalUrl(siteDownloadsUrl());
+    toast('Page du site ouverte : guide iOS et lien GitHub.');
   });
   const upCopy = $('#up-copy');
   if (upCopy) upCopy.addEventListener('click', async () => {
