@@ -1961,3 +1961,17 @@ SÃ©lection multiple de Youssef apres la livraison de The Golden Beast 2.3.3-b1
 - [ ] Rotation du PAT (non retenue dans cette sÃ©lection ; Ã  faire par Youssef sur GitHub si souhaitÃ©).
 
 Ces Ã©tats sont consignÃ©s sans rÃ©Ã©criture de l'historique (append-only).
+
+## 29 novembre 2026 - Deploiement complet The Golden Beast 2.3.4-b115 (option 2 via github.io)
+
+Demande de Youssef : deploiement immediate, deux choix clairs pour la mise a jour depuis le telephone, chaine fiable apres chaque deploiement.
+
+- Version 2.3.4 / build 115, tag v2.3.4-b115. APK local signe : TheGoldenBeast-v2.3.4-b115.apk, 38 793 161 octets, sha256 6ac06fe9581020b67edc008435ab921d078ef4041e5d9ef391116d2c1885eeae.
+- Option 1 Installation en direct : telechargement APK dans l'application avec progression 0-100 %, verification taille + SHA-256 native, permission sources inconnues demandee puis installUpdate(). Aucun repli automatique vers le site sur erreur.
+- Option 2 Via mon site github.io : siteDownloadsUrl() ouvre https://yousseftuto14.github.io/golden-beast-downloads.html ; cette page contient le lien APK direct et le lien GitHub.
+- checkVersion() compare la version installee (natif) a la derniere release GitHub : affiche "A jour" ou "Nouvelle version disponible : vX-bN".
+- Release GitHub v2.3.4-b115 publiee avec asset APK (digest distant conforme). Les versions b107, b108 et b114 restent conservees.
+- Source GitHub poussee et verifiee identique au local ; site github.io publie (9 pages modifiees) et verifie identique au local ; README du profil et README du depot Beast a jour.
+- npm run generate puis npm run check : code 0 (71 pytest, lint 54 fichiers, 257 regles MD, RESULTAT SAIN).
+- verifier-chaine.ps1 : VERIFIER_CHAINE_OK (controles distants en WARN uniquement a cause du quota de l'API GitHub publique, deja verifies separement).
+- Consignation append-only. Aucune suppression de fichiers.
