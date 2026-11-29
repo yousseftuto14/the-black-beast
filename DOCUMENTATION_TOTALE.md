@@ -267,6 +267,8 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 255. **Règle 255 : respecter intégralement et simultanément les règles 1 à 255, sans oubli ni contradiction.**
 256. **Exécution séquentielle maîtrisée par lots, protection des modules validés et verrouillage local strict** : exécuter toutes les demandes par lots séquentiels, sans sauter ni casser une fonctionnalité déjà validée ; ne jamais déplacer, renommer ou corrompre un module déjà structuré et vérifié (corriger uniquement un défaut réel). Maintenir le flux direct actif dès la seconde 0 avec barre de pourcentage fluide, sans gel ni défilement horizontal, et garantir l'ouverture et la fermeture propres de chaque modale, tiroir, panneau et vue. Garder tout travail 100 % local, sans git push, déploiement Render ni publication externe avant validation explicite de Youssef ; terminer par un seul backup miroi robocopy ... /MIR vers C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE après réussite des contrôles locaux.
 
+257. **Synchronisation obligatoire profil GitHub et site a chaque mise a jour (v2.3.1)** : a chaque mise a jour d'application, l'agent doit mettre a jour simultanement le profil GitHub (README) ET le site yousseftuto14.github.io, verifier le rendu reel dans Microsoft Edge, et consigner la synchronisation dans DOCUMENTATION_SUIVI_AGENT.md, MEMOIRE_CONVERSATIONS.md et data/agent_suivi.json sans reecrire l'historique append-only. Cette regle est permanente.
+
 ## SOMMAIRE
 
 - A_GARDER.md
@@ -292,7 +294,7 @@ Document unique regroupant tous les fichiers Markdown du projet. Chaque section 
 ## 1. LE PLUS IMPORTANT : le dossier du projet
 
 **Dossier de travail (source) :**
-`C:\Users\youssef\Desktop\youssef clash royal api`
+`C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source`
 
 **Copie fixe (identique, pour clé USB) :**
 `C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE`
@@ -661,7 +663,7 @@ Le fichier `A_DEPLOYER.zip` (30 Mo), dans ce dossier, contient déjà exactement
 
 ## ÉTAPE 3 — Déposer les fichiers
 
-1. Sur ton Bureau, ouvre `C:\Users\youssef\Desktop\youssef clash royal api`.
+1. Sur ton Bureau, ouvre `C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source`.
 2. Fais un clic droit sur **`A_DEPLOYER.zip`** → **Extraire tout** → choisis un dossier sur le Bureau, par exemple `the-black-beast`.
 3. Sur la page GitHub de ton dépôt (vide), clique **uploading an existing file**.
 4. Sélectionne **tous les fichiers et dossiers extraits** et glisse-les dans la fenêtre.
@@ -1661,7 +1663,7 @@ Toujours le **même** dossier, sans date, pour pouvoir le copier telle quelle su
 - Ce dossier est **rafraîchi après chaque modification** du projet.
 - Il contient une copie complète : code, interface, `.env`, `data/`, `build/`, `dist/`, APK, tests, docs et ce fichier `REPRISE_DE_SESSION.md`.
 - Procédure USB : copier le dossier entier sur la clé, sans le renommer. En cas de panne du PC, recopier le dossier sur le Bureau d'un autre ordinateur et l'ouvrir comme dossier de travail.
-- Le projet de travail reste **toujours** `C:\Users\youssef\Desktop\youssef clash royal api`, sur le même Bureau et le même ordinateur.
+- Le projet de travail reste **toujours** `C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source`, sur le même Bureau et le même ordinateur.
 
 ---
 
@@ -1750,7 +1752,7 @@ Ne jamais lancer la publication, même technique, sans que l'utilisateur dise ex
 # PROMPT DE REPRISE — NOUVELLE SESSION OPENCODE
 
 Copier ce bloc dans une nouvelle session OpenCode ouverte dans
-`C:\Users\youssef\Desktop\youssef clash royal api` :
+`C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source` :
 
 > Tu reprends le projet **The Black Beast** (Clash Royale API). Lis d'abord
 > `DOCUMENTATION_TOTALE.md`, en particulier la section
@@ -1870,3 +1872,51 @@ Il corrige une divergence importante : **la documentation décrivait FastAPI/Web
 - Contrôles publics : `/api/version` = 2.2.16 / build 101, `noticeId` `2026-11-27-v2.2.16-b101`, notes professionnelles de version ; `/api/live/status` = `synced: true` ; `/download/app.apk` identique octet pour octet à l'APK signé `03c285212274b6791a96d2485cd0af7110a79215c79220b0434fad33173a6ade`.
 - Sécurité : `.env`, jetons, mots de passe, codes de réinitialisation, téléversements et base de données vivante ont été exclus du miroir `deploy_ready` avant chaque commit. Aucun secret n'a été publié.
 - La sauvegarde miroir unique a été rafraîchie après vérification finale.
+
+## 29 novembre 2026 - Centralisation du dossier unique et suggestions retenues
+
+Nouvelle organisation : tout le travail passe par `C:\Users\youssef\Desktop\dossier complet github`.
+Cinq blocs restructurÃ©s : `00_PILOTAGE` (sources de verite), `01_THE_GOLDEN_CLEAN`
+(v5.9.0 PC / 3.18.0+23 Android), `02_THE_GOLDEN_BEAST/source` (2.3.1/b112),
+`03_SITE_GITHUB` (ex-GITHUB CONFIG), `OUTILS/flutter_sdk` ; elements obsolescent
+isoles dans `_ARCHIVE` (snapshot 2.2.24/b109, Capacitor v1.0, brouillon 166 Mo).
+Aucune suppression effectuee. Chemins absolus propages dans 34 fichiers textes.
+PAT GitHub retire du remote de `deploy_ready` (rotation a faire cote GitHub).
+`npm run generate` puis `npm run check` : code de sortie 0, 71 pytest, regles 257 uniques.
+Suggestions professionnelles retenues (selection multiple, 8/8) : securite PAT/secrets,
+organisation GitHub, SEO du site, accessibilite, performance/artefacts, coherence
+identitaire, amelioration native, analyse reguliere. Details dans `SUGGESTIONS_PROFESSIONNELLES.md`.
+Prochaine etape : validation de la liste de purge des artefacts regenerables.
+## CORRECTIF 29 novembre 2026 - suppression totale de Render
+
+Les URLs `the-black-beast.onrender.com` mentionnees ci-dessus sont historiques et
+ne doivent plus etre utilisees. The Golden Beast 2.3.2 (build 113) est une
+application native autonome : l'interface est embarquee dans l'APK, la mise a
+jour est verifiee sur les GitHub Releases avec verification SHA-256, et le
+site de reference est https://yousseftuto14.github.io/the-golden-beast.html .
+Aucun serveur externe n'est requis au demarrage ni pour les mises a jour.
+## 29 novembre 2026 - The Golden Beast 2.3.2/b113 : APK natif, SHA-256, fin de Render
+
+Diagnostic : maintenance.json a true, Render en HTTP 503, release v2.3.1-b112 sans asset APK (repli 404).
+Corrections : maintenance false, Render supprime totalement (code, pages, docs, boot_check local),
+fetchVersionManifest exige un asset .apk, downloadUpdate/installUpdate verifient taille et SHA-256.
+Version 2.3.2 / build 113, tag v2.3.2-b113, APK 38 791 760 octets, SHA-256
+54639369b3846c06f2e6f04eb3ca83c8688f8c6e4ae741e994ae48bf9cbfa328, signe avec blackbeast-release.jks.
+Build Gradle 8.9 / JDK 17 / SDK 35 reussi en 27s. npm run generate OK, npm run check code 0
+(71 pytest, 54 fichiers lint, 257 regles, RESULTAT: SAIN). Commit local deploy_ready f54f5ba, sans push.
+Site : VERSIONS_CENTRALES.json est la source unique lue par build-site-v2.mjs et build-readme.mjs ;
+pages -v2, README profil, beast-readme.md et pages v1 corrigees, apercu verifie.
+Publication GitHub Releases et pages site pretes : en attente du jeton GitHub (jamais stocke) ou d'une
+session Edge authentifiee port 9223. Les versions v2.2.22-b107 et v2.2.23-b108 sont conservees.
+Suggestions professionnelles 8/8 reconduites et detaillees dans SUGGESTIONS_PROFESSIONNELLES.md.
+## 29 novembre 2026 - Publication reelle The Golden Beast 2.3.2-b113 et site synchronise
+
+Release GitHub v2.3.2-b113 publiee via session Edge authentifiee (CDP 9223) : asset
+TheGoldenBeast-v2.3.2-b113.apk, 38 791 760 octets, sha256 54639369b3846c06f2e6f04eb3ca83c8688f8c6e4ae741e994ae48bf9cbfa328
+(verifie par API GitHub : digest distant identique). Versions b107 et b108 conservees.
+README du depot the-black-beast cree ; README du profil YoussefTuto14 et 11 pages de
+yousseftuto14.github.io commitees depuis VERSIONS_CENTRALES.json (pages invariantes verifiees SAME).
+Rendu live verifie : 5.9.0 / 3.18.0 / 2.3.2-b113, lien APK direct, pas de Render ni de maintenance.
+Audit Lighthouse sur la page d accueil : accessibilite 1, bonnes pratiques 1, SEO 1, aucun echec.
+Purge journalisee effectuee : 5 061 fichiers, 1 549 483 624 octets, JOURNAL_PURGE.csv.
+Signature GPG non publiee : aucune cle privee fournie (pas de .asc invente). Rotation du PAT a faire par Youssef.
