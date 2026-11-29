@@ -236,7 +236,7 @@ public class MainActivity extends Activity {
         /** Télécharge l'APK via DownloadManager : le téléchargement continue même si l'application est fermée. */
         private String downloadUpdate(JSONObject p) {
             try {
-                String url = p.optString("url", "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.6-b117/TheGoldenBeast-v2.3.6-b117.apk");
+                String url = p.optString("url", "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.7-b118/TheGoldenBeast-v2.3.7-b118.apk");
                 if (!url.startsWith("https://")) return "{\"error\":\"URL de téléchargement invalide\"}";
                 String fileName = p.optString("fileName", "TheGoldenBeast-update.apk");
                 fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
