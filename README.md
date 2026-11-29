@@ -1,16 +1,16 @@
 # The Golden Beast — APK Android natif
 
-**Version stable : 2.3.5 (build 116)** · [Release officielle](https://github.com/yousseftuto14/the-black-beast/releases/tag/v2.3.5-b116)
+**Version stable : 2.3.6 (build 116)** · [Release officielle](https://github.com/yousseftuto14/the-black-beast/releases/tag/v2.3.6-b117)
 
 The Golden Beast est une application **Android native** dédiée à Clash Royale : decks intelligents, cartes et assets embarqués, interface fidèle à l'identité visuelle de la communauté. Elle fonctionne **entièrement hors ligne** : aucun serveur Render, aucun message de suspension ou de maintenance.
 
 ## ⬇️ Installation
 
-1. Téléchargez l'APK : [TheGoldenBeast-v2.3.5-b116.apk](https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.5-b116/TheGoldenBeast-v2.3.5-b116.apk) (38 793 792 octets).
+1. Téléchargez l'APK : [TheGoldenBeast-v2.3.6-b117.apk](https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.6-b117/TheGoldenBeast-v2.3.6-b117.apk) (38 793 924 octets).
 2. Autorisez l'installation d'applications inconnues pour ce fichier uniquement.
 3. Ouvrez l'APK, installez, puis lancez l'application.
 
-Empreinte SHA-256 : `e2e9003d03211274cf979b939e87a8d52a3ad547def5cdced806f705f3c505fa`. L'application vérifie cette empreinte avant toute installation de mise à jour. Les versions 2.2.22-b107, 2.2.23-b108, 2.3.3-b114 et 2.3.4-b115 restent disponibles dans les releases.
+Empreinte SHA-256 : `f797d8ca1e2583b5bc86d53a9cf45e06fe21f4672c29dc6329be818055d56f08`. L'application vérifie cette empreinte avant toute installation de mise à jour. Les versions 2.2.22-b107, 2.2.23-b108, 2.3.3-b114 et 2.3.4-b115 restent disponibles dans les releases.
 
 ## 🔄 Mises à jour
 
