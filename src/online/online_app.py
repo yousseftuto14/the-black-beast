@@ -1172,22 +1172,18 @@ def create_online_app() -> Any:
             local = json.loads(VERSION_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             pass
-        remote: dict[str, Any] = {}
         notice = ""
-        try:
-            with urllib.request.urlopen("https://the-black-beast.onrender.com/api/version", timeout=8) as response:
-                remote = json.loads(response.read().decode("utf-8"))
-        except Exception:
-            pass
         try:
             notice = json.loads(NOTICE_ID_PATH.read_text(encoding="utf-8")).get("id", "")
         except (OSError, ValueError):
             pass
 
-        lv, rv = str(local.get("version", "")), str(remote.get("version", ""))
-        lb, rb = local.get("build"), remote.get("build")
-        checks.append({"name": "Version locale / publique", "ok": bool(lv and lv == rv), "detail": lv + " / " + rv})
-        checks.append({"name": "Build local / public", "ok": bool(lb and lb == rb), "detail": str(lb) + " / " + str(rb)})
+        # Application autonome : aucune cible de serveur externe. Les références
+        # sont les sources de vérité locales et les GitHub Releases (vérifiées côté client).
+        lv = str(local.get("version", ""))
+        lb = local.get("build")
+        checks.append({"name": "Version locale / manifeste", "ok": bool(lv), "detail": lv})
+        checks.append({"name": "Build local / manifeste", "ok": lb is not None, "detail": str(lb)})
         checks.append({"name": "Signal de mise à jour", "ok": bool(notice and notice.endswith("b" + str(lb))), "detail": notice})
 
         try:
@@ -1288,12 +1284,9 @@ def create_online_app() -> Any:
         remote: dict[str, Any] = {}
         public_base = _public_server_base().strip().lower()
         request_base = request.host_url.rstrip("/").lower()
-        on_public_host = bool(public_base and request_base == public_base) or (
-            "onrender.com" in request_base
-        )
+        on_public_host = bool(public_base and request_base == public_base)
         if on_public_host:
-            # Sur l'hébergement public, un auto-appel HTTP peut être bloqué par
-            # le réseau Render : le manifeste local IS la version publique.
+            # Application autonome : le manifeste local est la version publique.
             remote = dict(local)
             remote["noticeId"] = _notice_id()
         else:
