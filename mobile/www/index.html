@@ -955,7 +955,7 @@
 
         <div class="card about-card about-update-card" data-no-i18n>
           <div class="section-title">MISES À JOUR AUTOMATIQUES</div>
-          <div class="about-update-row"><span class="about-update-icon">⬆️</span><span id="about-update-status">Aucune nouvelle version (v2.3.1).</span></div>
+          <div class="about-update-row"><span class="about-update-icon">⬆️</span><span id="about-update-status">Vérification de la version installée…</span></div>
           <div class="up-track"><i id="about-update-bar"></i></div>
           <div class="about-update-note" id="about-update-note">Vérification automatique depuis la dernière release publique GitHub.</div>
         </div>
@@ -979,7 +979,7 @@
             <div class="qr-item">
               <b>🤖 Android — APK</b>
               <img src="assets/qr-android.png" alt="QR code installation Android" class="about-qr">
-              <button class="btn tiny primary" id="about-android-install">📥 Installer la mise à jour native</button>
+              <button class="btn tiny primary" id="about-android-install">📥 Installation en direct</button>
               <button class="btn tiny outline" id="about-android-github">🐙 Télécharger sur GitHub</button>
             </div>
             <div class="qr-item">
@@ -991,6 +991,17 @@
           </div>
           <button class="btn tiny outline" id="btn-ios-install">📲 Voir les étapes d'installation</button>
           <a class="btn tiny outline" href="/mobile/install/">🧾 Page d'installation complète</a>
+        </div>
+
+        <div class="card about-card about-update-options hidden" id="about-update-options" data-no-i18n>
+          <div class="section-title">MISE À JOUR DISPONIBLE</div>
+          <div class="about-update-available" id="about-update-available"></div>
+          <div class="about-update-actions">
+            <button class="btn primary wide" id="about-update-direct">📥 Option 1 — Installation en direct <span id="about-update-percent">0 %</span></button>
+            <button class="btn outline wide" id="about-update-github">🐙 Option 2 — Télécharger sur GitHub</button>
+          </div>
+          <div class="up-track about-update-progress"><i id="about-update-progress"></i></div>
+          <div class="about-update-note" id="about-update-error" role="status"></div>
         </div>
 
         <div class="card about-card">
