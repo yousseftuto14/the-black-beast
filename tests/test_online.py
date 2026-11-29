@@ -873,3 +873,40 @@ def test_public_online_state_never_exposes_dev_ip_fields(tmp_path, monkeypatch):
         assert "duplicateIps" not in data and "history" not in data and "export" not in data
         own = next(m for m in data["members"] if m["nick"] == "PublicUser")
         assert "ipPublic" not in own and "ipPrivate" not in own
+
+
+
+def test_native_direct_update_never_falls_back_to_site(tmp_path, monkeypatch):
+    """Regression: option 1 stays inside the app; option 2 opens github.io first."""
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    js = (root / "mobile" / "www" / "js" / "app.js").read_text(encoding="utf-8")
+    html = (root / "mobile" / "www" / "index.html").read_text(encoding="utf-8")
+    java = (root / "mobile" / "android" / "app" / "src" / "main" / "java" /
+            "com" / "youssef" / "clashintel" / "MainActivity.java").read_text(encoding="utf-8")
+
+    start = js.index("async function startDirectUpdate(")
+    end = js.index("async function startNativeUpdate(", start)
+    body = js[start:end]
+    # The only allowed external link is the browser-only branch (no AndroidBridge).
+    assert body.count("openExternalUrl(") == 1
+    assert "if (!window.AndroidBridge)" in body
+    assert "openExternalUrl(url)" in body
+    assert "githubReleasesUrl()" not in body
+    assert "openApkLink()" not in body
+    assert "siteDownloadsUrl()" not in body
+    assert "downloadUpdate" in body
+    assert "downloadStatus" in body
+    assert "installUpdate" in body
+
+    for marker in ("upGithub", "aboutUpdateGithub", "aboutAndroidGithub", "aboutIosGithub"):
+        pos = js.index("const " + marker)
+        assert "siteDownloadsUrl()" in js[pos:pos + 420]
+
+    assert "siteTelechargements" in js
+    assert "golden-beast-downloads.html" in js
+    assert "about-update-direct" in html
+    assert "about-update-github" in html
+    assert "canRequestPackageInstalls" in java
+    assert "ACTION_MANAGE_UNKNOWN_APP_SOURCES" in java
