@@ -1975,3 +1975,16 @@ Demande de Youssef : deploiement immediate, deux choix clairs pour la mise a jou
 - npm run generate puis npm run check : code 0 (71 pytest, lint 54 fichiers, 257 regles MD, RESULTAT SAIN).
 - verifier-chaine.ps1 : VERIFIER_CHAINE_OK (controles distants en WARN uniquement a cause du quota de l'API GitHub publique, deja verifies separement).
 - Consignation append-only. Aucune suppression de fichiers.
+
+## 29 novembre 2026 - Derniere partie : onglets uniques, suggestions et chaine fiable
+
+Demande de Youssef : un seul onglet de navigateur par defaut, suggestions avec cases a cocher [ ], application de la derniere liste de suggestions et arret ensuite.
+
+- Un seul onglet Edge/CDP utilise pour les operations GitHub : cdp6.mjs navigue dans l'onglet existant (replacefile2/createfile2). Un second onglet n'est ouvert que si une verification doit rester visible pendant une edition, avec explication prealable.
+- Test automatique anti-regression ajoute dans tests/test_online.py : test_native_direct_update_never_falls_back_to_site verifie qu'aucun repli site n'existe dans startDirectUpdate() cote natif, que les quatre boutons GitHub passent par siteDownloadsUrl() et que les permissions sources inconnues sont demandees cote Java.
+- Controle hebdomadaire etendu : controle_hebdo.ps1 enchaine npm run check, verifier-chaine.ps1, les pages live github.io (downloads, cv, the-golden-beast), la page release live et un HEAD sur l'asset APK. Rapport append-only dans RAPPORT_CONTROLE_HEBDO.md. Nouvelle automation active aut_2280584e0001DesD8RaeAu80Gs, every 7 days, prochaine execution 06/12/2026.
+- Guide de publication CDP cree : 00_PILOTAGE/GUIDE_PUBLICATION_CDP.md (onglet unique, manifeste, build, site, release asset, push source et pages, verifications, depannage).
+- Verification finale des 3 applications consignee dans 00_PILOTAGE/VERIFICATION_FINALE_3_APPS.md : Beast 2.3.4/b115, Golden Clean Android 3.18.0, Nettoyeur PC 5.9.0, sources distales conformes et aucune dependance serveur.
+- Controle reel : CONTROLE_HEBDO_OK, verifier-chaine OK, 72 pytest, npm run check code 0.
+
+Cette section est ajoutee sans reecriture de l'historique (append-only).
