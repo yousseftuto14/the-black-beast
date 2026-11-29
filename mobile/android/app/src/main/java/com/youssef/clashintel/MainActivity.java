@@ -223,6 +223,7 @@ public class MainActivity extends Activity {
                     case "downloadUpdate": return downloadUpdate(p);
                     case "downloadStatus": return downloadStatus();
                     case "installUpdate": return installUpdate();
+                    case "ensureUnknownSources": return ensureUnknownSources();
                     default: return "{\"error\":\"Methode inconnue\"}";
                 }
             } catch (Exception e) {
@@ -233,7 +234,7 @@ public class MainActivity extends Activity {
         /** Télécharge l'APK via DownloadManager : le téléchargement continue même si l'application est fermée. */
         private String downloadUpdate(JSONObject p) {
             try {
-                String url = p.optString("url", "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.2-b113/TheGoldenBeast-v2.3.2-b113.apk");
+                String url = p.optString("url", "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.3-b114/TheGoldenBeast-v2.3.3-b114.apk");
                 if (!url.startsWith("https://")) return "{\"error\":\"URL de téléchargement invalide\"}";
                 String fileName = p.optString("fileName", "TheGoldenBeast-update.apk");
                 fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
@@ -309,6 +310,15 @@ public class MainActivity extends Activity {
         /** Lance l'installation de l'APK téléchargé depuis l'application, sans navigateur. */
         private String installUpdate() {
             try {
+                if (!getPackageManager().canRequestPackageInstalls()) {
+                    try {
+                        Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + getPackageName()));
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(intent);
+                    } catch (Exception ignored) {}
+                    return "{\"ok\":false,\"reason\":\"permission\"}";
+                }
                 java.io.File file = null;
                 String savedPath = prefs.getString("updateDownloadPath", "");
                 if (savedPath != null && !savedPath.isEmpty()) {
@@ -381,6 +391,20 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Vérifie et demande l'autorisation d'installer des APK hors Play Store. */
+        private String ensureUnknownSources() {
+            try {
+                if (getPackageManager().canRequestPackageInstalls()) return "{\"granted\":true}";
+                Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+                return "{\"granted\":false,\"pending\":true}";
+            } catch (Exception e) {
+                return "{\"granted\":false,\"error\":\"" + escape(e.getMessage()) + "\"}";
+            }
+        }
+
         /** Ouvre les réglages Android de l'application pour permettre de désinstaller un ancien doublon. */
         private String openAppSettings() {
             runOnUiThread(() -> {
@@ -417,6 +441,7 @@ public class MainActivity extends Activity {
         private String getConfig() throws Exception {
             JSONObject o = new JSONObject();
             o.put("version", BuildConfig.VERSION_NAME);
+            o.put("build", BuildConfig.VERSION_CODE);
             o.put("maintenance", false);
             o.put("offline", !networkAvailable());
             o.put("serverUrl", prefs.getString("serverUrl", ""));
