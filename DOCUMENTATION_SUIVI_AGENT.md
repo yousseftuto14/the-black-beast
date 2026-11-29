@@ -2,7 +2,7 @@
 
 Date de référence : **2026-11-27**
 Version courante du projet : **2.3.0** (build **111**, versionCode **111**, synchronisé depuis `version.json`)
-Source de vérité : `C:\Users\youssef\Desktop\youssef clash royal api`
+Source de vérité : `C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source`
 
 Ce document consigne la configuration locale Ollama/OpenCode et la procédure de
 vérification à appliquer à **chaque** demande de modification. Il complète
@@ -105,8 +105,8 @@ python scripts\boot_check.py
 6. **Sauvegarde unique en fin de lot**, une fois les fichiers stabilisés :
 
 ```powershell
-robocopy "C:\Users\youssef\Desktop\youssef clash royal api" "C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE" /MIR
-robocopy "C:\Users\youssef\Desktop\youssef clash royal api" "C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE" /L
+robocopy "C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source" "C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE" /MIR
+robocopy "C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source" "C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE" /L
 ```
 
 7. **Compte-rendu** court en français : modifications, état de la
@@ -560,3 +560,59 @@ Contrôles : `node --check` sur 13 fichiers JS, `py_compile`, 71 pytest verts, `
 - `flutter build apk --release` : succes, APK `TheGoldenBeast-Flutter-v2.3.0-b111.apk`, 45540685 octets, SHA-256 `400f63fc9b284bf932c3239d7b4fdb7b040b57e48eeadc77851b153c8f144a3e`.
 - Correctifs appliques : embedding v2 (`flutterEmbedding=2`), update_service dart (`response.stream`, `Uri.file`), http.dart nettoye, assets/.gitkeep, analysis_options.yaml, widget_test.dart, regeneration Android v2.
 - Verifications locales : py_compile OK, node --check 4/4, pytest 71/71, npm run check RESULTAT SAIN (255 regles MD), robocopy /MIR sauvegarde mise a jour.
+
+## 43. Version correctrice No-Render The Golden Beast - 29 novembre 2026
+- Abandon definitif de Render : plus aucun appel onrender.com dans app.js, version.json, MainActivity.java, online_app.py, boot_check.py ni les pages d installation (29/11/2026).
+- Distribution exclusivement via GitHub Releases API (manifest + asset APK) avec repli RAW.
+- Version 2.3.1 / build 112, notice 2026-11-29-v2.3.1-b112, APK TheGoldenBeast-v2.3.1-b112.apk.
+- SHA-256 : 941b1a86e092f0a9436fbb5ad14c6ed923fa0b8faadadb9899eee599e9995ade.
+- Release v2.3.1-b112 publiee ; asset APK non attache via CDP ( limite du navigateur ), a ajouter manuellement dans Edge.
+- npm run check : RESULTAT SAIN, 256 regles MD, 71 pytest.
+
+## 29 novembre 2026 - Centralisation du dossier unique et suggestions retenues
+
+Nouvelle organisation : tout le travail passe par `C:\Users\youssef\Desktop\dossier complet github`.
+Cinq blocs restructurÃ©s : `00_PILOTAGE` (sources de verite), `01_THE_GOLDEN_CLEAN`
+(v5.9.0 PC / 3.18.0+23 Android), `02_THE_GOLDEN_BEAST/source` (2.3.1/b112),
+`03_SITE_GITHUB` (ex-GITHUB CONFIG), `OUTILS/flutter_sdk` ; elements obsolescent
+isoles dans `_ARCHIVE` (snapshot 2.2.24/b109, Capacitor v1.0, brouillon 166 Mo).
+Aucune suppression effectuee. Chemins absolus propages dans 34 fichiers textes.
+PAT GitHub retire du remote de `deploy_ready` (rotation a faire cote GitHub).
+`npm run generate` puis `npm run check` : code de sortie 0, 71 pytest, regles 257 uniques.
+Suggestions professionnelles retenues (selection multiple, 8/8) : securite PAT/secrets,
+organisation GitHub, SEO du site, accessibilite, performance/artefacts, coherence
+identitaire, amelioration native, analyse reguliere. Details dans `SUGGESTIONS_PROFESSIONNELLES.md`.
+Prochaine etape : validation de la liste de purge des artefacts regenerables.
+## CORRECTIF 29 novembre 2026 - suppression totale de Render
+
+Les URLs `the-black-beast.onrender.com` mentionnees ci-dessus sont historiques et
+ne doivent plus etre utilisees. The Golden Beast 2.3.2 (build 113) est une
+application native autonome : l'interface est embarquee dans l'APK, la mise a
+jour est verifiee sur les GitHub Releases avec verification SHA-256, et le
+site de reference est https://yousseftuto14.github.io/the-golden-beast.html .
+Aucun serveur externe n'est requis au demarrage ni pour les mises a jour.
+## 29 novembre 2026 - The Golden Beast 2.3.2/b113 : APK natif, SHA-256, fin de Render
+
+Diagnostic : maintenance.json a true, Render en HTTP 503, release v2.3.1-b112 sans asset APK (repli 404).
+Corrections : maintenance false, Render supprime totalement (code, pages, docs, boot_check local),
+fetchVersionManifest exige un asset .apk, downloadUpdate/installUpdate verifient taille et SHA-256.
+Version 2.3.2 / build 113, tag v2.3.2-b113, APK 38 791 760 octets, SHA-256
+54639369b3846c06f2e6f04eb3ca83c8688f8c6e4ae741e994ae48bf9cbfa328, signe avec blackbeast-release.jks.
+Build Gradle 8.9 / JDK 17 / SDK 35 reussi en 27s. npm run generate OK, npm run check code 0
+(71 pytest, 54 fichiers lint, 257 regles, RESULTAT: SAIN). Commit local deploy_ready f54f5ba, sans push.
+Site : VERSIONS_CENTRALES.json est la source unique lue par build-site-v2.mjs et build-readme.mjs ;
+pages -v2, README profil, beast-readme.md et pages v1 corrigees, apercu verifie.
+Publication GitHub Releases et pages site pretes : en attente du jeton GitHub (jamais stocke) ou d'une
+session Edge authentifiee port 9223. Les versions v2.2.22-b107 et v2.2.23-b108 sont conservees.
+Suggestions professionnelles 8/8 reconduites et detaillees dans SUGGESTIONS_PROFESSIONNELLES.md.
+## 29 novembre 2026 - Publication reelle The Golden Beast 2.3.2-b113 et site synchronise
+
+Release GitHub v2.3.2-b113 publiee via session Edge authentifiee (CDP 9223) : asset
+TheGoldenBeast-v2.3.2-b113.apk, 38 791 760 octets, sha256 54639369b3846c06f2e6f04eb3ca83c8688f8c6e4ae741e994ae48bf9cbfa328
+(verifie par API GitHub : digest distant identique). Versions b107 et b108 conservees.
+README du depot the-black-beast cree ; README du profil YoussefTuto14 et 11 pages de
+yousseftuto14.github.io commitees depuis VERSIONS_CENTRALES.json (pages invariantes verifiees SAME).
+Rendu live verifie : 5.9.0 / 3.18.0 / 2.3.2-b113, lien APK direct, pas de Render ni de maintenance.
+Audit Lighthouse sur la page d accueil : accessibilite 1, bonnes pratiques 1, SEO 1, aucun echec.
+Purge journalisee effectuee : 5 061 fichiers, 1 549 483 624 octets, JOURNAL_PURGE.csv.
+Signature GPG non publiee : aucune cle privee fournie (pas de .asc invente). Rotation du PAT a faire par Youssef.
