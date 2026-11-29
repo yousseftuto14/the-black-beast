@@ -5,11 +5,11 @@ Il complète `DOCUMENTATION_TOTALE.md` (les 70 règles) et `MEMOIRE_CONVERSATION
 
 ## 1. Où est le projet
 
-- **Source unique** : `C:\Users\youssef\Desktop\youssef clash royal api`
+- **Source unique** : `C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source`
 - **Copie de déploiement** : `...\deploy_ready` (contient son propre `.git`)
 - **Sauvegarde** : `C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE`
 - **Dépôt** : `https://github.com/yousseftuto14/the-black-beast.git` (privé)
-- **Site public** : `https://the-black-beast.onrender.com/mobile/`
+- **Site public** : `https://yousseftuto14.github.io/beast/index.html`
 - **Site local** : `http://127.0.0.1:5001/mobile/`
 - **Console admin** : `http://127.0.0.1:5001/admin/`
 - **Tableau de travail** : `http://127.0.0.1:5001/mobile/travail.html`
@@ -40,7 +40,7 @@ Il complète `DOCUMENTATION_TOTALE.md` (les 70 règles) et `MEMOIRE_CONVERSATION
 4. Redémarrer le serveur local si le code Python a changé :
    ```powershell
    Stop-Process -Id (Get-NetTCPConnection -LocalPort 5001 -State Listen).OwningProcess -Force
-   Start-Process python -ArgumentList server_communaute.py -WorkingDirectory "C:\Users\youssef\Desktop\youssef clash royal api" -WindowStyle Hidden
+   Start-Process python -ArgumentList server_communaute.py -WorkingDirectory "C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source" -WindowStyle Hidden
    ```
 5. Synchroniser les fichiers modifiés vers `deploy_ready`.
 6. Déployer :
@@ -52,11 +52,11 @@ Il complète `DOCUMENTATION_TOTALE.md` (les 70 règles) et `MEMOIRE_CONVERSATION
 7. Vérifier que local et Render renvoient la même version :
    ```powershell
    curl.exe -s http://127.0.0.1:5001/api/version
-   curl.exe -s https://the-black-beast.onrender.com/api/version
+   curl.exe -s https://api.github.com/repos/yousseftuto14/the-black-beast/releases/latest
    ```
 8. **Une seule** sauvegarde, à la toute fin :
    ```powershell
-   robocopy "C:\Users\youssef\Desktop\youssef clash royal api" "C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE" /MIR
+   robocopy "C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source" "C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE" /MIR
    ```
    Ne jamais la faire deux fois, ne jamais copier un fichier à la main dans la sauvegarde.
 9. Écrire l'entrée dans `MEMOIRE_CONVERSATIONS.md` et vérifier la MD.
@@ -102,3 +102,12 @@ Interface propre, dispositions soignées, jamais de chevauchement, jamais de car
 ---
 
 Document créé pour garantir la continuité du projet même sans agent IA.
+
+## CORRECTIF 29 novembre 2026 - suppression totale de Render
+
+Les URLs `the-black-beast.onrender.com` mentionnees ci-dessus sont historiques et
+ne doivent plus etre utilisees. The Golden Beast 2.3.2 (build 113) est une
+application native autonome : l'interface est embarquee dans l'APK, la mise a
+jour est verifiee sur les GitHub Releases avec verification SHA-256, et le
+site de reference est https://yousseftuto14.github.io/the-golden-beast.html .
+Aucun serveur externe n'est requis au demarrage ni pour les mises a jour.
