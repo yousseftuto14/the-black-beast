@@ -1455,3 +1455,13 @@ README du profil YoussefTuto14 et pages github.io synchronises depuis VERSIONS_C
 (21 pages comparees au distant, 11 deja identiques). npm run generate OK puis npm run check
 code 0 : 71 pytest, lint 54 fichiers, 257 regles MD, RESULTAT SAIN.
 Signature GPG toujours en attente d'une cle privee ; rotation du PAT a faire par Youssef.
+## 29 novembre 2026 - Suggestions professionnelles retenues (mise a jour directe A propos)
+
+SÃ©lection multiple de Youssef apres la livraison de The Golden Beast 2.3.3-b114 :
+- [x] Test Android rÃ©el (Ã  faire par Youssef : installer l'APK v2.3.3-b114, vÃ©rifier l'absence de bandeau de maintenance, tester les deux options de mise Ã  jour depuis Ã€ propos).
+- [x] Signature GPG de l'APK Beast (en attente d'une clÃ© privÃ©e fournie par Youssef ; aucune signature inventÃ©e).
+- [x] ContrÃ´le rÃ©gulier automatique (dÃ©jÃ  actif : automation every 7 jours, npm run check, prochaine exÃ©cution 06/12/2026).
+- [x] Audit SEO/accessibilitÃ© (dÃ©jÃ  terminÃ© : Lighthouse site live accessibilitÃ© 1 / bonnes pratiques 1 / SEO 1, aucun Ã©chec).
+- [ ] Rotation du PAT (non retenue dans cette sÃ©lection ; Ã  faire par Youssef sur GitHub si souhaitÃ©).
+
+Ces Ã©tats sont consignÃ©s sans rÃ©Ã©criture de l'historique (append-only).
