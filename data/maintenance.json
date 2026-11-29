@@ -1,9 +1,9 @@
 {
   "maintenance": false,
   "full": false,
-  "message": "THE GOLDEN BEAST est en maintenance",
+  "message": "",
   "started_at": 0,
-  "estimate_minutes": 0,
+  "estimate_minutes": 0.0,
   "tasks": [],
-  "updated_at": 1795855291.313372
+  "updated_at": 0
 }
