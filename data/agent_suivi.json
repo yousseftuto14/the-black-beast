@@ -1053,6 +1053,18 @@
                         "cause_redirection":  "repli systematique openExternalUrl dans startNativeUpdate + ecrasement version installee + permission sources inconnues absente",
                         "signature_gpg":  "en attente cle privee",
                         "rotation_pat":  "a faire par Youssef"
+                    },
+                    {
+                        "date":  "2026-11-29",
+                        "tache":  "Suggestions professionnelles retenues - The Golden Beast 2.3.3-b114",
+                        "statut":  "consigne",
+                        "retenues":  [
+                                         "Test Android reel (a faire par Youssef)",
+                                         "Signature GPG (en attente cle privee)",
+                                         "Controle regulier actif (7 jours)",
+                                         "Audit SEO/accessibilite termine (1/1/1)"
+                                     ],
+                        "non_retenue":  "Rotation du PAT (a faire par Youssef sur GitHub si souhaite)"
                     }
                 ]
-}
+                            }
