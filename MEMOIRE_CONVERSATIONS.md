@@ -1539,3 +1539,15 @@ En attente externe : rotation du PAT par Youssef, fourniture d'une cle privee GP
 - Test Android reel b117 : a effectuer par Youssef sur le telephone.
 - Site : regle 258 ajoutee au guide de publication et au README de profil (`build-site-v2.mjs`, `build-readme.mjs`); pages correspondantes a regenerer et publier.
 - Validation : `npm run generate` puis `npm run check` (code 0 obligatoire), version 2.3.6/build 117 inchangee, aucun APK modifie, aucune suppression.
+
+
+## CORRECTIF BANDEAU ET REPLI HORS LIGNE — 2026-11-29 — v2.3.7-b118
+
+- Choix retenu par Youssef : corriger le bandeau « Nouveautés » affiché à tort à l'accueil et remplacer « Vérification impossible » par un repli hors ligne honnête dans la section À propos.
+- Cause : `showUpdateNotice(manifest, isNew)` affichait `#update-notice` même quand `isNew=false` ; `fetchVersionManifest()` renvoyait `null` si l'API GitHub et le repli raw échouaient (quota 403), ce qui affichait « Vérification impossible ». Les deux états coexistaient : bandeau d'une vérification réussie + message d'échec de la vérification manuelle.
+- Correction appliquée dans `mobile/www/js/app.js` : bandeau et compteur masqués quand `isNew=false` ; `manifestFromVersionFile(state.config, 'version-local-hors-ligne')` utilisé comme repli final ; libellé « Hors ligne : version locale vérifiée vX (build N) » dans l'À propos et le toast du bouton manuel. Le bouton « Vérifier les mises à jour » ne dit plus « impossible » sur un simple quota réseau.
+- Tests anti-régression ajoutés dans `tests/test_online.py` : `test_b118_bandeau_et_fallback_hors_ligne` et `test_b118_bouton_manuel_ne_dit_plus_impossible_sur_fallback`. Validation : `npm run generate` puis `npm run check` code 0, 74 pytest, 258 règles MD sans doublon, version 2.3.7/118, maintenance=False, aucun Render, RESULTAT SAIN.
+- APK signé : `TheGoldenBeast-v2.3.7-b118.apk`, 38 794 143 octets, SHA-256 `23315b047081185cff0321887bfa11fd256360c9363baea79dbcef7b12b19675`. Release GitHub v2.3.7-b118 publiée avec asset conforme (digest vérifié). Versions b107, b108, b113, b114, b115, b116 et b117 conservées.
+- Site github.io régénéré depuis `VERSIONS_CENTRALES.json` (source de vérité unique), pages À propos/téléchargements/changelog synchronisées, `beast/version.json` aligné 2.3.7/118 sans maintenance. Aucune suppression.
+- Comparaison compilation : Beast = WebView Android + Gradle signé `.jks` ; The Golden Clean Android = Flutter/Dart ; Nettoyeur PC = Python/PyInstaller. La logique de mise à jour est harmonisée (comparaison avant download, libellés explicites, SHA-256), mais les chaînes de compilation restent propres à chaque application.
+- Signature GPG : aucune clé privée trouvée dans le dossier, aucun `.asc` inventé ; Golden Clean PC/Android utilisent une signature manuelle avec clé publique, Beast reste signé Android `.jks` + SHA-256 natif jusqu'à fourniture d'une clé privée par Youssef.
