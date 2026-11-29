@@ -1492,3 +1492,21 @@ Demande de Youssef : un seul onglet de navigateur par defaut, suggestions avec c
 - Controle reel : CONTROLE_HEBDO_OK, verifier-chaine OK, 72 pytest, npm run check code 0.
 
 Cette section est ajoutee sans reecriture de l'historique (append-only).
+
+## 29 novembre 2026 - Correction pont natif et deploiement 2.3.5-b116
+
+Demande de Youssef : erreur "Value undefined of type java.lang.String cannot be converted to JSONObject" lors de l'installation directe, decalage de version affichee (v2.3.3 en haut, 2.3.4 a l'accueil), et chaine de mise a jour fiable pour les membres.
+
+Cause identifiee : native() dans mobile/www/js/app.js passait des objets JavaScript a AndroidBridge.call(String, String). Le WebView les convertissait en "undefined" ; new JSONObject("undefined") cote MainActivity.java levait une exception, renvoyait {"error": ...} et startDirectUpdate() abandonnait. Le badge haut affichait la version native installee tandis que l'accueil affichait la release distante ; checkVersion() passait "changed" au lieu de "newer" a showUpdateNotice(), d'ou le message incoherent "aucune mise a jour possible".
+
+Corrections appliquees :
+- native() serialise systematiquement le payload avec JSON.stringify ; MainActivity.java rejette defensivement null, vide, "undefined" et "[object Object]".
+- renderInstalledVersion() unique : version installee (natif) et derniere release (GitHub) sont distinctes et affichees ensemble ; repli manifeste via raw.githubusercontent.com si l'API GitHub renvoie 403.
+- Option 1 : installation directe dans l'application avec progression 0-100 % et verification taille + SHA-256 ; option 2 : passage par yousseftuto14.github.io puis GitHub, sans repli site sur les chemins d'erreur de l'option 1.
+- Version 2.3.5 / build 116 centralisee dans VERSIONS_CENTRALES.json, version.json, app.js, data.js, build.gradle et notice_id.json.
+- APK signe : TheGoldenBeast-v2.3.5-b116.apk, 38 793 792 octets, SHA-256 e2e9003d03211274cf979b939e87a8d52a3ad547def5cdced806f705f3c505fa.
+- Release GitHub v2.3.5-b116 publiee avec asset verifie ; b107, b108, b114 et b115 conserves.
+- Site github.io : pages guide-publication.html (guide + checklist avant publication) et rapport-deploiement.html (rapport dans "A propos") generees et liees ; controle automatique passe de hebdomadaire a quotidien (aut_2281387c00011kwfTrOpG5ajzE).
+- npm run generate puis npm run check : code 0 (72 pytest, RESULTAT SAIN).
+
+En attente externe : rotation du PAT par Youssef, fourniture d'une cle privee GPG pour le .asc (aucune signature inventee), test Android reel par Youssef. Aucun PAT affiche ni stocke. Historique append-only respecte.
