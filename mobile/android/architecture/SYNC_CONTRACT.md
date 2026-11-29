@@ -41,7 +41,7 @@ serveur. Le manifeste `/api/version` écrase ce champ avec l'état réel au dém
   "version": "2.2.14",
   "build": 99,
   "noticeId": "2026-11-27-v2.2.14-b99",
-  "serverUrl": "https://the-black-beast.onrender.com",
+  "serverUrl": "",
   "maintenance": false,
   "releaseNotes": ["..."],
   "updateHistory": [{"version": "2.2.14", "date": "...", "notes": ["..."]}],
