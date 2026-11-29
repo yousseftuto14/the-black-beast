@@ -1,4 +1,4 @@
-/* Contrôleur de l'application mobile Clash Intelligence. */
+/* Contrôleur de l'application mobile The Golden Beast (autonome, sans serveur externe). */
 (function () {
   'use strict';
   const $ = s => document.querySelector(s);
@@ -13,7 +13,7 @@
   const state = {
     mode: 'demo',
     config: {
-      version: '2.3.1', maintenance: false,
+      version: '2.3.2', build: 113, maintenance: false,
       serverUrl: localStorage.getItem('cr_server') || '',
       token: localStorage.getItem('cr_token') || ''
     },
@@ -505,19 +505,9 @@
     paintMaintenanceTiles();
   }
   async function checkMaintenance() {
-    if (state.maintCheckInFlight) return state.maintCheckInFlight;
-    state.lastMaintSync = Date.now();
-    state.maintCheckInFlight = (async () => {
-      try {
-        const res = await fetch(serverBase().replace(/\/$/, '') + '/api/maintenance', { cache: 'no-store' });
-        if (res.ok) applyMaintenance(await res.json());
-      } catch (e) {
-        /* serveur indisponible : on garde le dernier état connu */
-      } finally {
-        state.maintCheckInFlight = null;
-      }
-    })();
-    return state.maintCheckInFlight;
+    // Mode autonome : aucun serveur externe, aucun etat de maintenance distant.
+    applyMaintenance({ maintenance: false, full: false, message: '' });
+    return false;
   }
   // Le booléen renvoyé par /api/online/state est un indicateur rapide :
   // on ne réapplique jamais l'ancien payload, on demande la source de vérité.
@@ -533,10 +523,21 @@
       const tag = String(rel.tag_name || '');
       const m = tag.match(/v?(\d+)\.(\d+)\.(\d+)(?:-b(\d+))?/);
       if (!m) return null;
-      let apkUrl = '';
+      // Une release sans asset APK n'est pas installable : on l'ignore sans ouvrir le panneau.
       const assets = rel.assets || [];
-      for (const a of assets) { if (/\.apk$/i.test(a.name || '')) { apkUrl = a.browser_download_url || ''; break; } }
-      return { version: m[1] + '.' + m[2] + '.' + m[3], build: m[4] || '0', noticeId: tag, apkUrl: apkUrl, source: 'github' };
+      const apk = assets.find(a => /\.apk$/i.test(a.name || '') && a.browser_download_url);
+      if (!apk) return null;
+      const digest = String(apk.digest || '');
+      return {
+        version: m[1] + '.' + m[2] + '.' + m[3],
+        build: m[4] || '0',
+        noticeId: tag,
+        apkUrl: apk.browser_download_url,
+        apkName: apk.name,
+        apkSize: Number(apk.size || 0),
+        apkSha256: digest.startsWith('sha256:') ? digest.slice(7).toLowerCase() : '',
+        source: 'github'
+      };
     } catch (e) { return null; }
   }
   // Une seule vérification de version, avec garde anti-chevauchement.
@@ -628,7 +629,7 @@
     if (count) count.textContent = text;
     if (bar) bar.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
   }
-  function apkUrl() { return (state.config && state.config.apkUrl) || 'https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.1-b112/TheGoldenBeast-v2.3.1-b112.apk'; }
+  function apkUrl() { return (state.config && state.config.apkUrl) || 'https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.2-b113/TheGoldenBeast-v2.3.2-b113.apk'; }
   function githubReleasesUrl() { return 'https://github.com/yousseftuto14/the-black-beast/releases/latest'; }
   function openExternalUrl(url) {
     if (window.AndroidBridge && typeof native === 'function') {
@@ -754,15 +755,17 @@
       const rel = await res.json();
       const tag = String(rel.tag_name || '');
       const mm = tag.match(/v?(\d+)\.(\d+)\.(\d+)(?:-b(\d+))?/);
-      const v = mm ? (mm[1] + '.' + mm[2] + '.' + mm[3]) : (state.config.version || '2.3.1');
-      const b = mm && mm[4] ? mm[4] : (state.config.build || '112');
-      let downloadUrl = (state.config && state.config.apkUrl) || '';
+      const v = mm ? (mm[1] + '.' + mm[2] + '.' + mm[3]) : (state.config.version || '2.3.2');
+      const b = mm && mm[4] ? mm[4] : (state.config.build || '113');
       const assets = rel.assets || [];
-      for (const a of assets) { if (/\.apk$/i.test(a.name || '')) { downloadUrl = a.browser_download_url || downloadUrl; break; } }
-      if (!downloadUrl) downloadUrl = 'https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.1-b112/TheGoldenBeast-v2.3.1-b112.apk';
+      const apk = assets.find(a => /\.apk$/i.test(a.name || '') && a.browser_download_url);
+      if (!apk) throw new Error('Aucun APK dans la release GitHub.');
+      const downloadUrl = apk.browser_download_url;
+      const digest = String(apk.digest || '');
+      const sha256 = digest.startsWith('sha256:') ? digest.slice(7).toLowerCase() : (state.config.apkSha256 || '');
       if (apply) apply.textContent = 'Installation v' + v + '…';
-      const fileName = 'TheGoldenBeast-v' + v + '-b' + b + '.apk';
-      const r = native('downloadUpdate', { url: downloadUrl, fileName });
+      const fileName = String(apk.name || ('TheGoldenBeast-v' + v + '-b' + b + '.apk'));
+      const r = native('downloadUpdate', { url: downloadUrl, fileName, sha256, size: Number(apk.size || 0) });
       if (!r || r.error) throw new Error((r && r.error) || 'Téléchargement indisponible.');
       const started = Date.now();
       return await new Promise(resolve => {
