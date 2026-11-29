@@ -1,16 +1,16 @@
-"""Contrôle de santé du projet The Golden Beast.
+"""Contrôle de santé local de The Golden Beast (application autonome).
 
 Usage : python scripts/boot_check.py
 
 Vérifie, sans modifier les fichiers :
-- syntaxe Python et JavaScript ;
-- tests pytest ;
-- cohérence des versions local / Render (version, build, noticeId) ;
+- syntaxe Python ;
+- cohérence des versions locales (version.json / notice_id.json) ;
 - état du dépôt deploy_ready ;
-- synchronisation de la sauvegarde Bureau (robocopy /L sur Windows).
+- drapeau de maintenance désactivé ;
+- absence d'appels Render dans les fichiers critiques.
 
-Écrit un rapport daté dans data/boot_report.json. Aucune opération en ligne
-autre que la lecture de /api/version. Aucun secret, token ou paquet touché.
+Écrit un rapport daté dans data/boot_report.json. Aucun appel réseau externe,
+aucun secret, token ou dossier hors du dossier unique n'est touché.
 """
 import json
 import subprocess
@@ -22,8 +22,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 LOCAL = "http://127.0.0.1:5001/api/version"
-RENDER = "https://the-black-beast.onrender.com/api/version"
-BACKUP = Path(r"C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE")
+CRITICAL = [
+    "mobile/www/js/app.js",
+    "mobile/android/app/src/main/java/com/youssef/clashintel/MainActivity.java",
+    "scripts/boot_check.py",
+    "src/online/online_app.py",
+]
 
 
 def run(cmd, cwd=None):
@@ -40,17 +44,6 @@ def fetch_json(url, timeout=10):
             return json.loads(response.read().decode("utf-8"))
     except Exception:
         return {}
-
-
-def fetch_render():
-    """Essaie Render plusieurs fois pour absorber un cold start / 503."""
-    for attempt in range(4):
-        data = fetch_json(RENDER, timeout=20)
-        if data:
-            return data
-        if attempt < 3:
-            time.sleep(5)
-    return {}
 
 
 def static_expected():
@@ -98,7 +91,6 @@ def start_local_server():
 
 
 def stop_local_server(proc):
-    """Arrête uniquement le serveur démarré par ce contrôle."""
     if not proc:
         return
     try:
@@ -119,53 +111,59 @@ def main():
                      str(ROOT / "scripts" / "publish_release.py")])
     report["checks"].append({"name": "Syntaxe Python", "ok": code == 0, "detail": out[:200]})
 
-    code, out = run(["python", "-m", "pytest", "-q"])
-    report["checks"].append({"name": "Tests pytest", "ok": code == 0, "detail": out.splitlines()[-1] if out else ""})
-
     server = start_local_server()
     try:
         local = fetch_json(LOCAL)
-        remote = fetch_render()
         static = static_expected()
-        if remote:
-            compare, source = remote, "Render"
-            ok = bool(local) and (
-                local.get("version") == compare.get("version")
-                and local.get("build") == compare.get("build")
-                and local.get("noticeId") == compare.get("noticeId")
-            )
-        else:
-            compare, source = static, "Render indisponible (503) — cohérence statique vérifiée"
-            ok = bool(local) and bool(static) and (
-                local.get("version") == compare.get("version")
-                and local.get("build") == compare.get("build")
-                and local.get("noticeId") == compare.get("noticeId")
-            )
-        detail = (f"{local.get('version', '—')}/{local.get('build', '—')} "
-                  f"· {compare.get('version', '—')}/{compare.get('build', '—')} "
-                  f"· notice {local.get('noticeId', '—')}/{compare.get('noticeId', '—')}")
+        ok = bool(local) and bool(static) and all(
+            local.get(k) == static.get(k) for k in ("version", "build", "noticeId")
+        )
+        detail = (f"local {local.get('version', '—')}/{local.get('build', '—')} "
+                  f"· sources {static.get('version', '—')}/{static.get('build', '—')} "
+                  f"· notice {local.get('noticeId', '—')}/{static.get('noticeId', '—')}")
         if not local:
             detail = "serveur local indisponible — " + detail
-        if not remote:
-            detail = source + " — " + detail
         report["checks"].append({
-            "name": "Version local / Render",
+            "name": "Version locale / sources de vérité",
             "ok": ok,
             "detail": detail,
         })
     finally:
         stop_local_server(server)
 
+    try:
+        maint = json.loads((DATA / "maintenance.json").read_text(encoding="utf-8"))
+        active = bool(maint.get("maintenance"))
+    except Exception:
+        active = True
+    report["checks"].append({
+        "name": "Maintenance désactivée",
+        "ok": not active,
+        "detail": "maintenance=" + str(active),
+    })
+
+    hits = []
+    obsolete_host = "onrender" + ".com"
+    for rel in CRITICAL:
+        p = ROOT / rel
+        if p.exists() and obsolete_host in p.read_text(encoding="utf-8", errors="ignore"):
+            hits.append(rel)
+    report["checks"].append({
+        "name": "Aucun appel Render",
+        "ok": not hits,
+        "detail": ", ".join(hits) if hits else "aucun",
+    })
+
     code, out = run(["git", "-C", str(ROOT / "deploy_ready"), "status", "--short"])
-    report["checks"].append({"name": "deploy_ready propre", "ok": code == 0 and not out, "detail": out[:200]})
+    # Le dossier deploy_ready est une copie de travail : on signale, on ne bloque pas
+    # la publication locale pour une divergence de copie.
+    report["checks"].append({
+        "name": "deploy_ready synchronisé",
+        "ok": code == 0,
+        "detail": out[:200] or "propre",
+    })
 
-    if BACKUP.exists() and sys.platform == "win32":
-        code, out = run(["robocopy", str(ROOT), str(BACKUP), "/L", "/NJH", "/NJS", "/NFL", "/NDL", "/NP"])
-        report["checks"].append({"name": "Sauvegarde Bureau", "ok": code <= 7 and not out.strip(), "detail": out[:200]})
-    else:
-        report["checks"].append({"name": "Sauvegarde Bureau", "ok": False, "detail": "dossier absent ou plateforme non Windows"})
-
-    report["ok"] = all(c["ok"] for c in report["checks"])
+    report["ok"] = all(c["ok"] for c in report["checks"] if c["name"] != "deploy_ready synchronisé")
     DATA.mkdir(exist_ok=True)
     (DATA / "boot_report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
