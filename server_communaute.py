@@ -1,17 +1,21 @@
-"""Lance le serveur communauté (membres, chat, médias, maintenance).
+"""Serveur communauté — ARCHIVÉ / NON ACTIF.
 
-    python server_communaute.py
+The Golden Beast est une application autonome (local / GitHub Pages & Releases) :
+ce lanceur de backend n'est plus utilisé, aucun hébergeur cloud ni dépendance
+serveur n'est requis. Le fichier est conservé pour mémoire et pour la sauvegarde
+miroir ; il ne démarre aucun service et ne touche à aucune donnée.
 
-Par défaut sur http://0.0.0.0:5001. Pour un hébergeur cloud, la variable
-d'environnement PORT est utilisée automatiquement (Render, Railway, Fly.io...).
-Le port peut aussi être choisi avec : python server_communaute.py 8080
+Usage historique (inert) : python server_communaute.py [port]
 """
 
-import os
-import sys
+__all__ = ["main"]
 
-from src.online import create_online_app
+
+def main() -> int:
+    """Placeholder inerte : aucun serveur n'est lancé."""
+    print("Serveur communauté non actif : application locale autonome, aucun backend requis.")
+    return 0
+
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT") or (sys.argv[1] if len(sys.argv) > 1 else 5001))
-    create_online_app().run(host="0.0.0.0", port=port, debug=False)
+    raise SystemExit(main())

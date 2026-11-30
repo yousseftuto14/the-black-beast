@@ -1562,3 +1562,73 @@ En attente externe : rotation du PAT par Youssef, fourniture d'une cle privee GP
 - Site principal : `build-site-v2.mjs` et `build-readme.mjs` lisent le manifeste ; boutons « Ouvrir l'espace The Golden Beast » sur l'accueil, la fiche Beast et la page de telechargements ; README du profil et page d'À propos synchronises. Release v2.3.7-b118 et APK inchanges (38 794 143 octets, SHA-256 `23315b047081185cff0321887bfa11fd256360c9363baea79dbcef7b12b19675`), b107 a b117 conserves.
 - Validation : `npm run generate` OK puis `npm run check` code 0 (74 pytest, 258 regles MD sans doublon, version 2.3.7/118, maintenance=False, aucun Render, RESULTAT SAIN). Pages GitHub activee sur `main` / `(root)` ; URL `https://yousseftuto14.github.io/the-golden-beast-site-v2/` repond HTTP 200 et `version.json` distant est 2.3.7/118 sans maintenance. Clone public : 252 fichiers, contenu identique au local apres normalisation CRLF (NORMALIZED_DIFF_TOTAL=0).
 - Procedure GPG locale documentee dans `00_PILOTAGE/PROCEDURE_GPG_LOCALE.md` : aucune cle privee lue/stockee, aucun `.asc` invente ; Beast reste signe Android `.jks` + SHA-256 natif jusqu'a fourniture de la cle privee par Youssef.
+
+
+## OPTION A - LANCEMENT GLOBAL THE GOLDEN BEAST - 2026-11-30 - v2.3.7-b118
+
+- Choix de Youssef : Option A - lancement global pour The Golden Beast (modernisation Flutter/Dart, mises a jour APK a deux choix comme Golden Clean, eradication totale de Render, site GitHub complet, nettoyage des sources). Travaux localement en cours : aucun deploiement ni publication effectue.
+- Perimetre strict et exclusif : uniquement les 8 fichiers de pilotage/suivi autorises (DOCUMENTATION_TOTALE.md, DOCUMENTATION_SUIVI_AGENT.md, MEMOIRE_CONVERSATIONS.md et data/agent_suivi.json dans 00_PILOTAGE et 02_THE_GOLDEN_BEAST/source). Aucun autre fichier ni autre projet touche ; aucun git push, aucun deploiement Render ni publication externe avant validation explicite de Youssef.
+- Execution en 13 lots disjoints et sequentiels, priorite locale, sans casser ni deplacer un module deja valide. Regle capitale 258 appliquee : toute suggestion est presentee via un formulaire interactif a selection multiple reellement cochable, jamais sous forme de cases Markdown non cliquables ; aucune suggestion imposee ni pre-cochee.
+- Regle capitale 259 ajoutee : protocole de lancement global Option A sous perimeter strict, consigne dans DOCUMENTATION_TOTALE.md avant le SOMMAIRE dans les deux copies.
+- Render : eradication totale des references actives ; les mentions historiques de deploiement Render sont conservees et explicitement marquees inactives, sans effacer l'historique append-only.
+- Cible technique : Flutter/Dart comme plateforme de reference ; mise a jour a deux choix (comparaison avant download, libelles explicites, SHA-256) harmonisee avec Golden Clean ; site dedie v2 canonique `the-golden-beast-site-v2` comme source de verite.
+- Version 2.3.7 / build 118 inchangee. Un seul backup miroi robocopy ... /MIR vers `C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE` apres reussite des controles locaux (npm run generate puis npm run check, code 0). Etat : travail local en cours, non deploye.
+
+
+## OPTION A - BUILD 119 - FLUTTER/DART NATIF — 2026-11-30 — v2.3.8-b119
+
+- Choix utilisateur (formulaire interactif, regle 258) : Option A, lancement global complet de The Golden Beast, 100 % local d'abord, aucun push/publication sans validation explicite.
+- 13 lots paralleles a perimetres disjoints executes : Flutter/Dart, pont Java/Kotlin, JS, interface, eradication Render, docs append-only, site dedie, portail, manifeste, nettoyage source, admin/modales, tests, plan de sauvegarde. Aucun lot n'a touche a The Golden Clean, Nettoyeur PC ou a un projet externe.
+- Cause racine traitee : l'APK distribue etait WebView/Java embarquant `mobile/www`, pas une application Flutter/Dart ; le site liveRender/historique etait perime ; la mise a jour pouvait afficher des etats faux et ouvrir le site en repli. Le backend n'est plus une dependance : tout est local/GitHub Pages/Releases.
+- Correction appliquee : application Flutter/Dart offline-first complete (`flutter_app/**`), 5 ecrans, identite doree animee, noms de cartes francais, deux choix cote a cote (installation directe avec progression 0-100 %, taille + SHA-256, permission sources inconnues ; lien github.io/Releases), libelles « à jour / nouvelle version » honnetes et repli hors ligne sans faux bandeau. Pont Kotlin ajoute dans `flutter_app/android/**` avec MethodChannel `com.youssef.the_golden_beast/install` et FileProvider `com.youssef.the_golden_beast.fileprovider`. Pont WebView `mobile/android/**/java` durci (BridgeJson, UpdateController, FlutterUpdateChannel), sans exposer tokens/URLs dans les erreurs.
+- Eradication Render active : `render.yaml` stub inerte, `wsgi.py` local uniquement, `server_communaute.py` placeholder, `Dockerfile` local, docstrings/scripts locaux ; les mentions historiques append-only restent avec note « non actif ». Aucun appel actif `onrender.com` dans le code livre.
+- Version : bump local 2.3.8 / build 119, tag v2.3.8-b119. APK Flutter signe : `TheGoldenBeast-v2.3.8-b119.apk`, 47 557 973 octets, SHA-256 `d4e895850cfb822eb81bed0fb7dc1f9eee59c8211f78a3aea4eccf95ce79ca35`. Ancien b118 (38 794 143 o, `23315b04…`) ajoute a l'historique ; b107, b108, b113, b114, b115, b116, b117, b118 conserves. Aucune suppression aveugle : 2 archives de 62 862 287 o journalisees dans `source/_NETTOYAGE_ARCHIVE/2026-11-30/JOURNAL_NETTOYAGE_BEAST.csv`.
+- Site : `the-golden-beast-site-v2` regenere depuis le manifeste central (252 fichiers, 186 cartes), portail github.io et README du profil alignes, regle 259 ajoutee avant `## SOMMAIRE`, regle 258 preservee. Aucun depot/suppression/publique effectue pendant cette phase locale.
+- Verifications locales : flutter analyze 0 issue, flutter test 19/19, flutter build apk --release reussi (252,9 s), py_compile OK, 81 pytest verts, node --check OK, check-links bad=0 avant bump. Validation finale npm run generate/check et verifier-chaine a rejouer apres fusion.
+- Etat : LOCAL UNIQUEMENT. Aucun git push, aucune release/APK publiee, aucune Pages activee, aucun Edge/CDP, aucun PAT affiche ou stocke. Une seule sauvegarde miroir prevue vers `C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE` apres validation utilisateur.
+
+
+## SIGNATURE GPG DEDIEE — 2026-11-30 — v2.3.8-b119
+
+- Choix de Youssef : generer une cle dediee The Golden Beast (impossible de fournir une cle privee : secret absent de la machine, aucune cle correspondant a l'empreinte Golden Clean DE5E0B88... n'etait disponible).
+- Cle generee localement dans `%APPDATA%\The Golden Beast\gpg-signing` (hors du projet, jamais affichee ni stockee dans le depot) : empreinte `8762138D93B309C4A5ABA346F5E7BB77B6025E21`, signataire `The Golden Beast <yousseftuto14@users.noreply.github.com>`.
+- Cle publique exportee `TheGoldenBeast-public-key.asc` (7 992 octets) et signature detachee `TheGoldenBeast-v2.3.8-b119.apk.asc` (833 octets). Verification locale : `gpg --verify` -> Good signature.
+- Publication prevue dans la release v2.3.8-b119 avec l'APK, le .asc et la cle publique, comme Golden Clean PC/Android. Aucune signature inventee.
+
+
+## OPTION A PHASE 2 — 2026-11-30 — v2.3.8-b119
+
+- Consigne protocolaire @2115@ et choix utilisateur @2118@ : Option A confirmee. Architecture connectee de type Clash Royale avec maintenance controlee par le proprietaire, reintegration complete du contenu V2 dans Flutter, logos et graphisme, separation stricte developpeur/membre, mise a jour APK a deux choix, zero Render / 100 % GitHub, 13 sous-agents disjoints, local-first, un seul miroir robocopy apres validation.
+- Regle capitale 260 ajoutee avant `## SOMMAIRE` dans les deux `DOCUMENTATION_TOTALE.md` : elle complete les regles 258 et 259 sans les effacer ni les remplacer.
+- Maintenance proprietaire : Youssef garde la main sur les releases GitHub, le manifeste de version, les bascules de maintenance et toute publication ; l'agent prepare, verifie et consigne localement, sans publier ni modifier les droits sans validation explicite.
+- Reintegration V2 : cartes, noms francais, ecrans, assets et reglages deja valides reinjectes dans l'application Flutter/Dart comme source de verite unique ; le WebView/Java historique reste hors cible active, son historique append-only etant preserve.
+- Identite visuelle : logos, icones, palette doree et graphisme harmonises entre l'APK Flutter, le site dedie `the-golden-beast-site-v2` et le profil GitHub ; aucun asset invente ni artefact genere modifie a la main.
+- Separation dev/membre : canaux, roles, droits et vues etanches ; aucun croisement de compte, aucun token, mot de passe ou cle privee affiche, stocke ou invente.
+- Mise a jour APK a deux choix : comparaison cote a cote avant telechargement, installation directe avec progression reelle 0-100 %, taille et SHA-256 verifies, repli GitHub Releases ; libelles « à jour / nouvelle version » honnetes et aucun faux etat hors ligne.
+- Zero Render / 100 % GitHub : aucune dependance Render active ; distribution exclusivement via GitHub Releases et GitHub Pages, les mentions Render historiques etant conservees et marquees inactives.
+- 13 lots disjoints : un sous-agent par lot, perimetres independants et aucun chevauchement ; aucun lot ne touche The Golden Clean, Nettoyeur PC, le site principal ni un projet externe.
+- Local-first : aucune operation externe, aucun git push, aucun deploiement Render, aucune publication, aucun Edge/CDP ni PAT manipule ; une seule sauvegarde miroi `robocopy ... /MIR` vers `C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE` apres reussite des controles locaux.
+- Verifications locales : huit fichiers du perimetre uniquement, UTF-8 sans BOM et LF conserves, JSON valide, regles 1 a 260 contigues et sans doublon.
+- Etat : TRAVAIL LOCAL UNIQUEMENT. Aucun deploiement, aucune release publiee, aucune Pages activee, aucune signature ou cle divulguee.
+
+
+## PHASE 2 OPTION A - BUILD 120 - MAINTENANCE PROPRIETAIRE ET CONTENU V2 — 2026-11-30 — v2.3.9-b120
+
+- Choix utilisateur (formulaire interactif, regle 258) : Option A, lancement global de la phase 2, 100 % local d'abord, aucun push/publication sans validation explicite.
+- Cause traitee : la maintenance etait l'ancien contrat Render (cle `maintenance`, message vide, aucun contrôle propriétaire) ; le contenu V2 (decks/strategies, arenes/tournois temps reel, communaute/chat/medias, profil/clan) n'existait pas dans l'application Flutter ; l'onglet Admin etait visible par tous les membres.
+- Correction appliquee : `MaintenanceState`/`MaintenanceService` avec controle proprietaire (activer/desactiver, message « The Golden Beast » sans le nom du profil, verrouillage des membres, owner bypass, cache local honnete, manifeste GitHub en lecture seule, aucun Render) ; `MaintenanceGate` et `MaintenanceLockScreen` plein ecran ; espace developpeur isole par `DevGateService` (flag compile-time GB_DEV, defaut false en release) et `DeveloperOnly` ; ecran `SettingsScreen` exclusivement membre (apparence systeme/clair/sombre via ThemePreference, verification des mises a jour, A propos public).
+- Contenu V2 reintegre : `DecksData` (11 archetypes, 8 cartes et 8 variantes chacun) et ecrans Decks/Detail avec cycle, deuxieme strategie, synergies, conseils et meta ; `LiveMatchService` (8 cases, choix/verrouillage/expulsion, clignotement vert 1,5 s, couronne en finale) avec ecrans Arenas/Tournois ; noms de cartes francais (123 cles) et identite doree animee conserves.
+- Mise a jour APK comme The Golden Clean : bouton de verification, libelles « à jour / nouvelle version disponible », deux choix cote a cote (choix 1 = installation directe avec progression octets reelle 0-100 %, taille + SHA-256 incrementeaux, permission sources inconnues ; choix 2 = site github.io en premier puis GitHub Releases en lien secondaire), aucun repli navigateur automatique sur erreur.
+- Cablage parent : `app.dart` (pages et destinations conditionnees au gate, MaintenanceGate, MaintenanceService.initialize/dispose, ValueListenableBuilder<ThemeMode>), `main.dart` (`await ThemePreference.load()`), remplacement de `AppTheme.deepGold` par `AppTheme.goldText(context)` pour le contraste. Ponts natifs durcis (`BridgeJson`, `UpdateController`, `FlutterUpdateChannel`, `getMaintenanceState()`) sans secret ni URL exposee.
+- Version : bump local 2.3.9 / build 120, tag v2.3.9-b120. APK Flutter signe : `TheGoldenBeast-v2.3.9-b120.apk`, 51 754 533 octets, SHA-256 `baa0dd58bb16d6bcc3a6fb1036ae42f87b2e601ab6ac0d2cb9a8f928468ac3ad`. b119 (47 557 973 o, `d4e89585...`) ajoute a l'historique ; b107, b108, b113 a b119 conserves.
+- Site : `the-golden-beast-site-v2` regenere (252 fichiers, 186 cartes, historique 9 entrees, section FONCTIONS REINTEGREES), portail github.io, README du profil et beast-readme alignes ; deux liens 404 herites du live (`/privacy/`, youtube) absents des pages locales regenerees.
+- Regles : 258 (formulaire interactif reellement cochable) et 260 (protocole phase 2) actives ; 260 regles MD contigues et sans doublon. Aucune modification de The Golden Clean ni du Nettoyeur PC.
+- Verifications locales : flutter analyze « No issues found », flutter test 29/29 verts, flutter build apk --release reussi (133,1 s), npm run generate OK et npm run check code 0 (88 pytest, lint 54, version 2.3.9/120, maintenance False, mode autonome, deploy_ready synchronise, RESULTAT SAIN), node --check OK.
+- Etat : LOCAL UNIQUEMENT. Aucun git push, aucune release/APK publiee, aucune Pages activee, aucun Edge/CDP, aucun PAT affiche ou stocke. Seule la sauvegarde miroir et la synchronisation distale restent a valider par Youssef.
+
+
+## SIGNATURE GPG DEDIEE - BUILD 120 — 2026-11-30 — v2.3.9-b120
+
+- APK `TheGoldenBeast-v2.3.9-b120.apk` (51 754 533 octets, SHA-256 `baa0dd58bb16d6bcc3a6fb1036ae42f87b2e601ab6ac0d2cb9a8f928468ac3ad`) signe avec la cle dediee The Golden Beast (empreinte `8762138D93B309C4A5ABA346F5E7BB77B6025E21`), homedir `%APPDATA%\The Golden Beast\gpg-signing`, hors projet.
+- Fichier cree : `TheGoldenBeast-v2.3.9-b120.apk.asc` (833 octets) ; `gpg --verify` = Good signature from « The Golden Beast <yousseftuto14@users.noreply.github.com> » [ultimate]. Cle privee jamais lue, affichee ou stockee dans le projet ; aucun `.asc` invente.
+- La clé publique `TheGoldenBeast-public-key.asc` reste la meme (empreinte identique), prete a etre republiee avec la release.

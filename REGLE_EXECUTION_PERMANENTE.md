@@ -11,7 +11,7 @@ Cette règle s'applique à **chaque demande de Youssef**, y compris les signalem
 
 ## 2. Modification, mise à jour, synchronisation
 
-- Modifier directement dans la source `C:\Users\youssef\Desktop\youssef clash royal api`, sans casser l'existant ni les éléments sensibles (`.env`, `Liban1998$`, clés API, identifiants techniques, URL, noms de dépôt).
+- Modifier directement dans la source `C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source`, sans casser l'existant ni les éléments sensibles (`.env`, `Liban1998$`, clés API, identifiants techniques, URL, noms de dépôt).
 - Incrémenter version/build/`noticeId` via `scripts/publish_release.py` quand requis.
 - Synchroniser `deploy_ready` et les fichiers de suivi en direct, dont `mobile/www/travail_live.json`.
 - Pousser/déployer selon les règles du projet ; vérifier local et Render avec `/api/version` et `/api/live/status`.
@@ -26,7 +26,7 @@ Cette règle s'applique à **chaque demande de Youssef**, y compris les signalem
 ## 4. Sauvegarde Bureau et réponse
 
 - Une seule sauvegarde miroir, à la fin, une fois les fichiers stabilisés :
-  `robocopy "C:\Users\youssef\Desktop\youssef clash royal api" "C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE" /MIR`
+  `robocopy "C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source" "C:\Users\youssef\Desktop\The Black Beast - SAUVEGARDE" /MIR`
 - Vérifier par simulation avec `robocopy ... /L` que source et sauvegarde sont identiques.
 - Réponse fluide et concrète : modifications/réparations, synchronisation local/Render, sauvegarde Bureau, page personnelle ouverte.
 

@@ -1,4 +1,4 @@
-"""Point d'entrée WSGI pour un hébergeur (Gunicorn / Render / Coolify)."""
+"""Point d'entrée WSGI local (Gunicorn/Flask) — usage local uniquement, aucun hébergeur cloud."""
 
 from src.online import create_online_app
 
