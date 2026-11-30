@@ -87,7 +87,7 @@
     /* On remplace le retrait direct par le petit panneau de substitution. */
     e.stopPropagation();
     openReplacement(cell.dataset.k);
-  }, true);
+  });
 
   /* ---------- Diagnostic complet et lisible ---------- */
   function diagnosticHTML(cards) {
