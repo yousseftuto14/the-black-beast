@@ -534,8 +534,11 @@ def test_external_apk_old_notice_id_resyncs_deletion_and_download(tmp_path, monk
 
     page = c.get("/mobile/install/")
     assert page.status_code == 200
-    assert b"releases/latest" in page.data
-    assert b"/mobile/version.json" in page.data
+    # Protocole site dédié : URL d'asset versionnée, jamais le tag agrégé "releases/latest".
+    assert b"releases/download/v" in page.data
+    assert b"releases/latest" not in page.data
+    assert b"golden-beast-downloads.html" in page.data
+    assert b"version.json" in page.data
     assert c.get("/mobile/version.json").get_json()["version"] == version["version"]
 
 
@@ -883,16 +886,14 @@ def test_native_direct_update_never_falls_back_to_site(tmp_path, monkeypatch):
     root = _Path(__file__).resolve().parent.parent
     js = (root / "mobile" / "www" / "js" / "app.js").read_text(encoding="utf-8")
     html = (root / "mobile" / "www" / "index.html").read_text(encoding="utf-8")
-    java = (root / "mobile" / "android" / "app" / "src" / "main" / "java" /
-            "com" / "youssef" / "clashintel" / "MainActivity.java").read_text(encoding="utf-8")
 
     start = js.index("async function startDirectUpdate(")
     end = js.index("async function startNativeUpdate(", start)
     body = js[start:end]
-    # The only allowed external link is the browser-only branch (no AndroidBridge).
-    assert body.count("openExternalUrl(") == 1
-    assert "if (!window.AndroidBridge)" in body
-    assert "openExternalUrl(url)" in body
+    # Protocole : zéro ouverture automatique du site ; l'option 2 reste un choix manuel.
+    assert body.count("openExternalUrl(") == 0
+    assert "if (!window.AndroidBridge)" not in body
+    assert "openExternalUrl(url)" not in body
     assert "githubReleasesUrl()" not in body
     assert "openApkLink()" not in body
     assert "siteDownloadsUrl()" not in body
@@ -908,8 +909,11 @@ def test_native_direct_update_never_falls_back_to_site(tmp_path, monkeypatch):
     assert "golden-beast-downloads.html" in js
     assert "about-update-direct" in html
     assert "about-update-github" in html
-    assert "canRequestPackageInstalls" in java
-    assert "ACTION_MANAGE_UNKNOWN_APP_SOURCES" in java
+    # La logique de permission a été extraite de MainActivity vers UpdateController.
+    controller = (root / "mobile" / "android" / "app" / "src" / "main" / "java" /
+                  "com" / "youssef" / "clashintel" / "UpdateController.java").read_text(encoding="utf-8")
+    assert "canRequestPackageInstalls" in controller
+    assert "ACTION_MANAGE_UNKNOWN_APP_SOURCES" in controller
 
 
 
@@ -937,3 +941,174 @@ def test_b118_bouton_manuel_ne_dit_plus_impossible_sur_fallback():
     assert "manifest.source === 'version-local-hors-ligne'" in btn
     assert "Hors ligne : version locale vérifiée v" in btn
     assert btn.index("manifest.source === 'version-local-hors-ligne'") < btn.index("toast('Hors ligne : version locale vérifiée v'")
+
+
+# ---------------------------------------------------------------------------
+# Protocole "site dédié, sans Render" (lots sites / mobile / natif)
+# Tests de lecture de sources : aucune exécution réseau, aucun effet de bord.
+# ---------------------------------------------------------------------------
+
+def _beast_root():
+    from pathlib import Path as _Path
+    return _Path(__file__).resolve().parent.parent
+
+
+def test_no_active_render_calls_in_shipping_code():
+    """Aucun appel onrender.com ne doit rester dans le code livré.
+
+    Les documentations historiques (*.md) et les archives sont exclues :
+    seuls les fichiers réellement chargés par l'app / le serveur comptent.
+    """
+    root = _beast_root()
+    code_ext = {".py", ".js", ".mjs", ".html", ".java", ".kt", ".json", ".webmanifest", ".css"}
+    excluded = {"__pycache__", ".git", ".pytest_cache", ".cache", "node_modules",
+                "archives", "build", "intermediates", "outputs", "tests"}
+    offenders = []
+    for path in root.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in code_ext:
+            continue
+        if any(part in excluded for part in path.parts):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        if "onrender.com" in text:
+            offenders.append(str(path.relative_to(root)))
+    assert offenders == [], "appels Render actifs : " + ", ".join(offenders)
+
+    key_files = (
+        root / "mobile" / "www" / "version.json",
+        root / "mobile" / "www" / "js" / "app.js",
+        root / "mobile" / "www" / "install" / "index.html",
+        root / "mobile" / "android" / "app" / "src" / "main" / "java" /
+        "com" / "youssef" / "clashintel" / "MainActivity.java",
+        root / "src" / "online" / "online_app.py",
+        root / "scripts" / "boot_check.py",
+    )
+    for path in key_files:
+        assert "onrender.com" not in path.read_text(encoding="utf-8"), str(path)
+
+
+def test_app_js_two_choice_update_ui_contract():
+    """Option 1 = installation native en direct, option 2 = page github.io du site."""
+    root = _beast_root()
+    js = (root / "mobile" / "www" / "js" / "app.js").read_text(encoding="utf-8")
+    html = (root / "mobile" / "www" / "index.html").read_text(encoding="utf-8")
+
+    # Option 2 : fonction dédiée, domaine github.io vérifié, repli explicite.
+    assert "function siteDownloadsUrl()" in js
+    site_fn = js[js.index("function siteDownloadsUrl()"):js.index("function openExternalUrl(")]
+    assert "golden-beast-downloads.html" in site_fn
+    assert "github.io" in site_fn
+    assert "state.config.siteTelechargements" in site_fn
+    # Les quatre boutons "site / GitHub" passent TOUS par siteDownloadsUrl().
+    assert js.count("openExternalUrl(siteDownloadsUrl())") >= 4
+
+    # Les deux choix sont bien présents dans l'UI, avec une barre de progression réelle.
+    for marker in ("about-update-options", "about-update-direct", "about-update-github",
+                   "about-update-percent", "about-update-progress"):
+        assert marker in html, marker
+    assert "setChoicesEnabled(false)" in js and "setChoicesEnabled(true)" in js
+
+    # Progression = octets téléchargés / octets totaux, puis vérification SHA-256 + install.
+    dstart = js.index("async function startDirectUpdate(")
+    dend = js.index("async function startNativeUpdate(", dstart)
+    direct = js[dstart:dend]
+    for marker in ("ensureUnknownSources", "downloadUpdate", "downloadStatus",
+                   "bytesTotal", "bytesDownloaded", "Math.round((doneBytes / total) * 100)",
+                   "installUpdate", "sha256"):
+        assert marker in direct, marker
+    assert "setDirectProgress(" in direct and "setDirectProgress(100, 'Installation lancée')" in direct
+
+    # Aucun repli automatique vers le site en cas d'erreur : l'option 2 reste manuelle.
+    for forbidden in ("siteDownloadsUrl(", "openExternalUrl(", "openApkLink(", "githubReleasesUrl()"):
+        assert forbidden not in direct, forbidden
+    assert "option 2" in direct
+
+
+def test_android_bridge_payload_is_json_string():
+    """Le pont Java exige une chaîne JSON, jamais un objet JS transmis tel quel."""
+    root = _beast_root()
+    js = (root / "mobile" / "www" / "js" / "app.js").read_text(encoding="utf-8")
+    start = js.index("function native(method, payload) {")
+    end = js.index("function networkUp()", start)
+    native_fn = js[start:end]
+    assert "JSON.stringify(payload)" in native_fn
+    assert "typeof payload === 'string'" in native_fn
+    assert "window.AndroidBridge.call(method, arg)" in native_fn
+
+    java = (root / "mobile" / "android" / "app" / "src" / "main" / "java" /
+            "com" / "youssef" / "clashintel" / "MainActivity.java").read_text(encoding="utf-8")
+    assert "public String call(String method, String payload)" in java
+    assert "BridgeJson.parsePayload(payload)" in java
+
+
+def test_java_unknown_sources_permission_contract():
+    """Les sources inconnues sont demandées avant l'installation, côté Java uniquement."""
+    root = _beast_root()
+    java_dir = root / "mobile" / "android" / "app" / "src" / "main" / "java" / \
+        "com" / "youssef" / "clashintel"
+    controller = (java_dir / "UpdateController.java").read_text(encoding="utf-8")
+    main = (java_dir / "MainActivity.java").read_text(encoding="utf-8")
+
+    # La logique de permission vit dans UpdateController ; MainActivity délègue.
+    assert "canRequestPackageInstalls()" in controller
+    assert "ACTION_MANAGE_UNKNOWN_APP_SOURCES" in controller
+    assert "openUnknownSourcesSettings()" in controller
+    assert 'o.put("granted", granted)' in controller
+    assert 'updates.callParsed("installUpdate"' in main
+    assert 'updates.callParsed("ensureUnknownSources"' in main
+
+
+def test_manifest_and_site_version_alignment():
+    """Le manifeste de l'app et le site généré annoncent exactement la même version."""
+    import json as _json
+    root = _beast_root()
+    app = _json.loads((root / "mobile" / "www" / "version.json").read_text(encoding="utf-8"))
+    site = _json.loads((root.parent / "site-build" / "version.json").read_text(encoding="utf-8"))
+    for key in ("version", "build", "maintenance", "noticeId", "apkUrl", "apkSha256",
+                "siteTelechargements", "siteDedie"):
+        assert app[key] == site[key], key
+    assert app["maintenance"] is False and site["maintenance"] is False
+
+    # Lien dédié site v2 et page de téléchargements du site officiel.
+    assert app["siteDedie"] == "https://yousseftuto14.github.io/the-golden-beast-site-v2/"
+    assert app["siteTelechargements"].endswith("golden-beast-downloads.html")
+
+
+def test_site_generator_uses_dedicated_site_and_versioned_apk():
+    """Le générateur lit site_dedie et ne produit pas d'URL 'releases/latest' agrégée."""
+    import re as _re
+    root = _beast_root()
+    gen = (root.parent / "site" / "build-site-beast.mjs").read_text(encoding="utf-8")
+    assert "VERSIONS_CENTRALES.json" in gen
+    assert "new URL(beast.site_dedie).pathname" in gen
+    assert "siteDedie: beast.site_dedie" in gen
+    assert "apkUrl: beast.apk_url" in gen
+    assert "releases/latest" not in gen
+
+    install = (root / "mobile" / "www" / "install" / "index.html").read_text(encoding="utf-8")
+    assert "releases/latest" not in install
+    assert "golden-beast-downloads.html" in install
+    assert _re.search(r"releases/download/v\d+\.\d+\.\d+-b\d+/.+\.apk", install)
+
+
+def test_no_fake_new_version_banner_and_honest_offline_fallback():
+    """À jour => aucun bandeau "Nouveautés" ; hors ligne => version locale vérifiée."""
+    root = _beast_root()
+    js = (root / "mobile" / "www" / "js" / "app.js").read_text(encoding="utf-8")
+
+    start = js.index("function showUpdateNotice(")
+    early = js[start:start + 900]
+    assert "if (!isNew)" in early
+    assert "classList.add('hidden')" in early
+
+    assert "'À jour — v" in js
+    assert "if (!isUpdateAvailable())" in js
+    assert "setChoicesEnabled(false)" in js
+
+    assert "source: 'version-local-hors-ligne'" in js
+    assert "Hors ligne : version locale vérifiée" in js
+    assert "aucune comparaison distante effectuée" in js
+
