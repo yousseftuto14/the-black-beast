@@ -1,7 +1,7 @@
 from PIL import Image
 import os
 src = r"C:\Users\youssef\Pictures\WhatsApp Image 2026-11-26 at 15.25.17.jpeg"
-root = r"C:\Users\youssef\Desktop\youssef clash royal api"
+root = r"C:\Users\youssef\Desktop\dossier complet github\02_THE_GOLDEN_BEAST\source"
 im = Image.open(src).convert("RGB")
 w,h = im.size
 s = min(w,h)
