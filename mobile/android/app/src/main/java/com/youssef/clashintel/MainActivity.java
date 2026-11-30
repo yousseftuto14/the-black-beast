@@ -1,7 +1,6 @@
 package com.youssef.clashintel;
 
 import android.app.Activity;
-import android.app.DownloadManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -32,6 +31,9 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -44,6 +46,8 @@ public class MainActivity extends Activity {
     private static final int REQUEST_NOTIFICATIONS = 1003;
     private static final String CHANNEL_ID = "blackbeast_chat";
     private static final String API_BASE = "https://api.clashroyale.com/v1/";
+    private static final Set<String> METHODS_WITH_PAYLOAD = new HashSet<>(Arrays.asList(
+            "saveSettings", "saveNick", "apiGet", "notify", "openExternal"));
     // L'APK final charge le site en ligne : les mises à jour de l'interface
     // sont visibles sur le téléphone sans réinstaller l'application.
     private static final String REMOTE_URL = "file:///android_asset/index.html";
@@ -51,11 +55,13 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
     private SharedPreferences prefs;
+    private UpdateController updates;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("clash_intel", Context.MODE_PRIVATE);
+        updates = new UpdateController(this);
         createNotificationChannel();
 
         web = new WebView(this);
@@ -76,6 +82,8 @@ public class MainActivity extends Activity {
         }
 
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        // Canal Flutter optionnel : sans SDK Flutter / BinaryMessenger, l'appel est un no-op sûr.
+        FlutterUpdateChannel.attachIfAvailable(this, updates);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -86,8 +94,11 @@ public class MainActivity extends Activity {
                         try {
                             JSONObject o = new JSONObject();
                             o.put("url", uri.toString());
-                            new Bridge().call("downloadUpdate", o.toString());
-                            Toast.makeText(MainActivity.this, "Téléchargement de la mise à jour lancé", Toast.LENGTH_SHORT).show();
+                            String result = new Bridge().call("downloadUpdate", o.toString());
+                            boolean started = result != null && result.contains("\"ok\":true");
+                            Toast.makeText(MainActivity.this, started
+                                    ? "Téléchargement de la mise à jour lancé"
+                                    : "Lien de mise à jour refusé (HTTPS requis)", Toast.LENGTH_SHORT).show();
                         } catch (Exception ignored) {}
                         return true;
                     }
@@ -197,6 +208,13 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // Le retour des « sources inconnues » n'est pas un onActivityResult : on relance ici.
+        if (updates != null) updates.flushPendingInstall();
+    }
+
+    @Override
     public void onBackPressed() {
         if (web != null && web.canGoBack()) web.goBack();
         else super.onBackPressed();
@@ -208,10 +226,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String call(String method, String payload) {
             try {
-                String safe = (payload == null || payload.trim().isEmpty()
-                        || "undefined".equals(payload) || "[object Object]".equals(payload)) ? "{}" : payload.trim();
-                JSONObject p = new JSONObject(safe);
-                switch (method) {
+                String m = method == null ? "" : method.trim();
+                if (m.isEmpty()) return BridgeJson.error("INVALID_METHOD", "Methode invalide");
+
+                boolean needsPayload = METHODS_WITH_PAYLOAD.contains(m) || UpdateController.needsPayload(m);
+                BridgeJson.Payload parsed = BridgeJson.parsePayload(payload);
+                JSONObject p;
+                if (parsed.error != null) {
+                    if (needsPayload) return parsed.error;
+                    // Les methodes sans argument sont appelees sans payload par le JS historique.
+                    p = new JSONObject();
+                } else {
+                    p = parsed.json;
+                }
+
+                if (UpdateController.isUpdateMethod(m)) return updates.callParsed(m, p);
+
+                switch (m) {
                     case "getConfig": return getConfig();
                     case "isOnline": return isOnline();
                     case "saveSettings": return saveSettings(p);
@@ -222,189 +253,32 @@ public class MainActivity extends Activity {
                     case "goOffline": return loadTarget(false);
                     case "openAppSettings": return openAppSettings();
                     case "openExternal": return openExternal(p);
-                    case "downloadUpdate": return downloadUpdate(p);
-                    case "downloadStatus": return downloadStatus();
-                    case "installUpdate": return installUpdate();
-                    case "ensureUnknownSources": return ensureUnknownSources();
-                    default: return "{\"error\":\"Methode inconnue\"}";
+                    default: return BridgeJson.error("UNKNOWN_METHOD", "Methode inconnue");
                 }
-            } catch (Exception e) {
-                return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
+            } catch (Throwable t) {
+                BridgeJson.log("GBBridge", "call", t);
+                return BridgeJson.error("NATIVE_ERROR", "Erreur interne (" + BridgeJson.typeOf(t) + ")");
             }
         }
 
-        /** Télécharge l'APK via DownloadManager : le téléchargement continue même si l'application est fermée. */
+        /** Délégation au contrôleur partagé (même payload {url,fileName,sha256,size} que le JS historique). */
         private String downloadUpdate(JSONObject p) {
-            try {
-                String url = p.optString("url", "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.7-b118/TheGoldenBeast-v2.3.7-b118.apk");
-                if (!url.startsWith("https://")) return "{\"error\":\"URL de téléchargement invalide\"}";
-                String fileName = p.optString("fileName", "TheGoldenBeast-update.apk");
-                fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
-                if (!fileName.toLowerCase().endsWith(".apk")) fileName = fileName + ".apk";
-                String sha256 = p.optString("sha256", "").trim().toLowerCase();
-                long expectedSize = p.optLong("size", 0);
-                // Un ancien fichier du même nom ferait choisir un suffixe "-1" à DownloadManager :
-                // on le supprime pour que le nom enregistré soit toujours le bon.
-                java.io.File downloads = android.os.Environment.getExternalStoragePublicDirectory(
-                        android.os.Environment.DIRECTORY_DOWNLOADS);
-                java.io.File previous = new java.io.File(downloads, fileName);
-                if (previous.exists()) { try { previous.delete(); } catch (Exception ignored) {} }
-                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                req.setTitle("The Golden Beast — mise à jour");
-                req.setDescription("Nouvelle version " + fileName + " prête à installer");
-                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, fileName);
-                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                if (dm == null) return "{\"error\":\"Gestionnaire de téléchargement indisponible\"}";
-                long id = dm.enqueue(req);
-                prefs.edit().putLong("updateDownloadId", id).putString("updateDownloadName", fileName)
-                        .putString("updateDownloadPath", "").putString("updateExpectedSha256", sha256)
-                        .putLong("updateExpectedSize", expectedSize).apply();
-                return "{\"ok\":true,\"id\":" + id + ",\"fileName\":\"" + escape(fileName) + "\"}";
-            } catch (Exception e) {
-                return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
-            }
+            return updates.callParsed("downloadUpdate", p);
         }
 
         /** État du téléchargement : 0 en attente, 1 en cours, 2 terminé, -1 échec. */
         private String downloadStatus() {
-            try {
-                long id = prefs.getLong("updateDownloadId", -1);
-                if (id < 0) return "{\"status\":0}";
-                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                DownloadManager.Query q = new DownloadManager.Query();
-                q.setFilterById(id);
-                android.database.Cursor c = dm.query(q);
-                if (c == null || !c.moveToFirst()) return "{\"status\":0}";
-                int colStatus = c.getColumnIndex(DownloadManager.COLUMN_STATUS);
-                int status = c.getInt(colStatus);
-                long done = 0, total = 0;
-                int colDone = c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
-                int colTotal = c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
-                if (colDone >= 0) done = c.getLong(colDone);
-                if (colTotal >= 0) total = c.getLong(colTotal);
-                // Le gestionnaire peut renommer le fichier (ex. "-1.apk") : on enregistre le vrai chemin.
-                String localPath = "";
-                int colLocal = c.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI);
-                if (status == DownloadManager.STATUS_SUCCESSFUL && colLocal >= 0) {
-                    String localUri = c.getString(colLocal);
-                    if (localUri != null && localUri.startsWith("file://")) {
-                        try { localPath = new java.io.File(java.net.URI.create(localUri)).getAbsolutePath(); }
-                        catch (Exception ignored) { localPath = localUri.substring(7); }
-                    }
-                }
-                c.close();
-                if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                    long expectedSize = prefs.getLong("updateExpectedSize", 0);
-                    if (expectedSize > 0 && done != expectedSize) {
-                        return "{\"status\":-1,\"error\":\"Taille APK invalide\"}";
-                    }
-                    if (!localPath.isEmpty()) prefs.edit().putString("updateDownloadPath", localPath).apply();
-                    return "{\"status\":2,\"done\":" + done + ",\"total\":" + total + "}";
-                }
-                if (status == DownloadManager.STATUS_FAILED) return "{\"status\":-1}";
-                return "{\"status\":1,\"done\":" + done + ",\"total\":" + total + "}";
-            } catch (Exception e) {
-                return "{\"status\":0,\"error\":\"" + escape(e.getMessage()) + "\"}";
-            }
+            return updates.callParsed("downloadStatus", new JSONObject());
         }
 
         /** Lance l'installation de l'APK téléchargé depuis l'application, sans navigateur. */
         private String installUpdate() {
-            try {
-                if (!getPackageManager().canRequestPackageInstalls()) {
-                    try {
-                        Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:" + getPackageName()));
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(intent);
-                    } catch (Exception ignored) {}
-                    return "{\"ok\":false,\"reason\":\"permission\"}";
-                }
-                java.io.File file = null;
-                String savedPath = prefs.getString("updateDownloadPath", "");
-                if (savedPath != null && !savedPath.isEmpty()) {
-                    java.io.File candidate = new java.io.File(savedPath);
-                    if (candidate.exists()) file = candidate;
-                }
-                if (file == null) {
-                    String fileName = prefs.getString("updateDownloadName", "TheGoldenBeast-update.apk");
-                    java.io.File candidate = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                            android.os.Environment.DIRECTORY_DOWNLOADS), fileName);
-                    if (candidate.exists()) file = candidate;
-                }
-                if (file == null) {
-                    long id = prefs.getLong("updateDownloadId", -1);
-                    if (id >= 0) {
-                        DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                        DownloadManager.Query q = new DownloadManager.Query();
-                        q.setFilterById(id);
-                        android.database.Cursor c = dm == null ? null : dm.query(q);
-                        if (c != null && c.moveToFirst()) {
-                            int col = c.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI);
-                            String uri = col >= 0 ? c.getString(col) : null;
-                            c.close();
-                            if (uri != null && uri.startsWith("file://")) {
-                                try {
-                                    java.io.File candidate = new java.io.File(java.net.URI.create(uri));
-                                    if (candidate.exists()) file = candidate;
-                                } catch (Exception ignored) {}
-                            }
-                        }
-                    }
-                }
-                if (file == null || !file.exists()) return "{\"error\":\"APK introuvable\"}";
-                String expected = prefs.getString("updateExpectedSha256", "");
-                if (expected != null && !expected.isEmpty()) {
-                    String actual = sha256File(file);
-                    if (actual == null || !actual.equalsIgnoreCase(expected)) {
-                        try { file.delete(); } catch (Exception ignored) {}
-                        return "{\"error\":\"Empreinte SHA-256 invalide - installation refusee\"}";
-                    }
-                }
-                Uri uri = androidx.core.content.FileProvider.getUriForFile(
-                        MainActivity.this, getPackageName() + ".fileprovider", file);
-                Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
-                intent.setData(uri);
-                intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                intent.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
-                startActivity(intent);
-                return "{\"ok\":true}";
-            } catch (Exception e) {
-                return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
-            }
-        }
-
-        /** Empreinte SHA-256 d'un fichier : verification de l'APK avant installation. */
-        private String sha256File(java.io.File file) {
-            try {
-                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-                java.io.FileInputStream in = new java.io.FileInputStream(file);
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = in.read(buf)) != -1) md.update(buf, 0, n);
-                in.close();
-                byte[] d = md.digest();
-                StringBuilder sb = new StringBuilder(d.length * 2);
-                for (byte b : d) sb.append(String.format("%02x", b & 0xff));
-                return sb.toString();
-            } catch (Exception e) {
-                return null;
-            }
+            return updates.callParsed("installUpdate", new JSONObject());
         }
 
         /** Vérifie et demande l'autorisation d'installer des APK hors Play Store. */
         private String ensureUnknownSources() {
-            try {
-                if (getPackageManager().canRequestPackageInstalls()) return "{\"granted\":true}";
-                Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + getPackageName()));
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(intent);
-                return "{\"granted\":false,\"pending\":true}";
-            } catch (Exception e) {
-                return "{\"granted\":false,\"error\":\"" + escape(e.getMessage()) + "\"}";
-            }
+            return updates.callParsed("ensureUnknownSources", new JSONObject());
         }
 
         /** Ouvre les réglages Android de l'application pour permettre de désinstaller un ancien doublon. */
@@ -424,14 +298,15 @@ public class MainActivity extends Activity {
         /** Ouvre un flux OAuth dans le navigateur système (Google interdit l'OAuth en WebView). */
         private String openExternal(JSONObject p) {
             String url = p.optString("url", "");
-            if (!url.startsWith("https://")) return "{\"error\":\"URL invalide\"}";
+            if (!UpdateController.isHttpsUrl(url)) return BridgeJson.error("INVALID_URL", "URL invalide");
             try {
                 Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(intent);
-                return "{\"ok\":true}";
-            } catch (Exception e) {
-                return "{\"error\":\"" + escape(e.getMessage()) + "\"}";
+                return BridgeJson.ok();
+            } catch (Throwable t) {
+                BridgeJson.log("GBBridge", "openExternal", t);
+                return BridgeJson.error("NATIVE_ERROR", "Erreur interne (" + BridgeJson.typeOf(t) + ")");
             }
         }
 
@@ -508,9 +383,11 @@ public class MainActivity extends Activity {
                         else out.put("data", new JSONObject(body));
                     }
                     result[0] = out.toString();
-                } catch (Exception e) {
+                } catch (Throwable t) {
+                    BridgeJson.log("GBBridge", "apiGet", t);
                     JSONObject out = new JSONObject();
-                    try { out.put("error", e.getMessage()); } catch (Exception ignored) { }
+                    try { out.put("error", "Erreur réseau (" + BridgeJson.typeOf(t) + ")"); }
+                    catch (Exception ignored) { }
                     result[0] = out.toString();
                 } finally {
                     if (conn != null) conn.disconnect();
@@ -526,8 +403,17 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Échappement JSON défensif (aucune valeur sensible n'est journalisée). */
     private static String escape(String s) {
         if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ");
+        StringBuilder b = new StringBuilder(s.length() + 16);
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\') b.append("\\\\");
+            else if (c == '"') b.append("\\\"");
+            else if (c < 0x20 || c == 0x7f) b.append(' ');
+            else b.append(c);
+        }
+        return b.toString();
     }
 }
