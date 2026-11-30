@@ -1,25 +1,28 @@
 /* Service worker de The Golden Beast : installation iPhone/Android et mode hors ligne. */
 importScripts('./sw-icons.js');
-const CACHE = 'blackbeast-v2.3.1';
+/* Toutes les ressources sont relatives à la base du site dédié : aucun
+   chemin absolu de l'ancien dossier, quel que soit le préfixe d'hébergement. */
+const CACHE = 'goldenbeast-v2.3.9-b120';
+const BASE = self.location.pathname.replace(/[^/]*$/, '');
 const SHELL = [
-  '/mobile/',
-  '/mobile/index.html',
-  '/mobile/css/app.css',
-  '/mobile/js/app.js',
-  '/mobile/js/data.js',
-  '/mobile/js/engine.js',
-  '/mobile/js/french.js',
-  '/mobile/js/icons.js',
-  '/mobile/js/annotate.js',
-  '/mobile/js/sounds.js',
-  '/mobile/sw-icons.js',
-  '/mobile/assets/youssef_avatar.png',
-  '/mobile/travail.html',
-  '/mobile/travail_live.json',
-  '/mobile/manifest.webmanifest',
-  '/mobile/assets/icon-192.png',
-  '/mobile/assets/icon-512.png',
-  '/mobile/version.json'
+  './',
+  'index.html',
+  'css/app.css',
+  'js/app.js',
+  'js/data.js',
+  'js/engine.js',
+  'js/french.js',
+  'js/icons.js',
+  'js/annotate.js',
+  'js/sounds.js',
+  'sw-icons.js',
+  'assets/youssef_avatar.png',
+  'travail.html',
+  'travail_live.json',
+  'manifest.webmanifest',
+  'assets/icon-192.png',
+  'assets/icon-512.png',
+  'version.json'
 ].concat(ICON_SHELL);
 
 self.addEventListener('install', event => {
@@ -41,7 +44,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/api/') || url.pathname === '/health') return;
   // Images de cartes : cache d'abord (économie de forfait 4G). Une fois
   // téléchargées, elles sont intégrées à l'application et ne se rechargent plus.
-  if (url.pathname.startsWith('/mobile/assets/cards/')) {
+  if (url.pathname.indexOf(BASE + 'assets/cards/') === 0) {
     event.respondWith(
       caches.open(CACHE).then(async cache => {
         const hit = await cache.match(event.request);
