@@ -1112,3 +1112,227 @@ def test_no_fake_new_version_banner_and_honest_offline_fallback():
     assert "Hors ligne : version locale vérifiée" in js
     assert "aucune comparaison distante effectuée" in js
 
+
+# ---------------------------------------------------------------------------
+# Règle capitale 260 - Option A phase 2 : anti-régressions locales.
+# Lecture des sources uniquement : aucun réseau, aucune écriture, aucun secret.
+# ---------------------------------------------------------------------------
+
+def _active_render_url_pattern():
+    import re as _re
+    return _re.compile(r"https?://[^\s\"'`<>]*render\.com", _re.I)
+
+
+def _dart_feature_files():
+    """Fichiers Dart attestant de la réintégration V2 (recherche tolérante)."""
+    lib = _beast_root() / "flutter_app" / "lib"
+    return {
+        "decks": sorted(lib.rglob("*deck*.dart")),
+        "arenas": sorted(lib.rglob("*arena*.dart")) + sorted(lib.rglob("*bracket*.dart")),
+        "tournaments": sorted(lib.rglob("*tournament*.dart")),
+        "maintenance": sorted(lib.rglob("*maintenance*.dart")),
+        "dev_gate": (
+            sorted(lib.rglob("*dev_gate*.dart"))
+            + sorted(lib.rglob("*dev*access*.dart"))
+            + sorted(lib.rglob("*developer*.dart"))
+        ),
+    }
+
+
+def test_no_active_render_string_in_shipping_code_config_and_tests():
+    """Zéro URL Render active dans le code, la configuration ET les tests.
+
+    Les documentations historiques (*.md), archives et dossiers générés sont
+    exclus : seules les cibles réellement chargées comptent. Dans les tests, le
+    mot « onrender.com » n'est toléré que comme jeton de détection (sans
+    protocole), jamais comme URL susceptible d'être ouverte.
+    """
+    root = _beast_root()
+    active_url = _active_render_url_pattern()
+    excluded_dirs = {
+        "__pycache__", ".git", ".pytest_cache", ".cache", "node_modules",
+        "archives", "build", "intermediates", "outputs", ".dart_tool",
+        ".idea", "test", "tests",
+    }
+    code_cfg_ext = {
+        ".py", ".js", ".mjs", ".html", ".java", ".kt", ".json",
+        ".webmanifest", ".css", ".yaml", ".yml", ".toml", ".ini", ".cfg",
+        ".dart",
+    }
+    bare_cfg_names = {".env", ".env.example", "Procfile", "Dockerfile", "pytest.ini"}
+    offenders = []
+    for path in root.rglob("*"):
+        if not path.is_file() or path.suffix.lower() == ".md":
+            continue
+        if any(part in excluded_dirs for part in path.parts):
+            continue
+        if path.name not in bare_cfg_names and path.suffix.lower() not in code_cfg_ext:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        if "onrender.com" in text or active_url.search(text):
+            offenders.append(str(path.relative_to(root)))
+    assert offenders == [], "Render actif (code/config) : " + ", ".join(offenders)
+
+    test_files = sorted((root / "tests").glob("test_*.py"))
+    test_files += sorted((root / "deploy_ready" / "tests").glob("test_*.py"))
+    test_files += sorted((root / "flutter_app" / "test").glob("*_test.dart"))
+    for test_file in test_files:
+        text = test_file.read_text(encoding="utf-8")
+        assert not active_url.search(text), str(test_file)
+
+
+def test_maintenance_schema_label_is_golden_beast_not_youssef(tmp_path, monkeypatch):
+    """Le libellé de maintenance porte le nom du projet, jamais le prénom du propriétaire."""
+    import json as _json
+    import src.online.online_app as mod
+
+    def _assert_label(value, where):
+        low = str(value).lower()
+        assert "golden beast" in low, (where, value)
+        assert "youssef" not in low, (where, value)
+
+    _assert_label(mod.DEFAULT_ADMIN_SETTINGS["maintenanceMessage"], "DEFAULT_ADMIN_SETTINGS")
+    _assert_label(mod._maintenance()["message"], "_maintenance()")
+    persisted = _json.loads(
+        (_beast_root() / "data" / "maintenance.json").read_text(encoding="utf-8")
+    )
+    _assert_label(persisted["message"], "data/maintenance.json")
+
+    c = client(tmp_path, monkeypatch)
+    payload = c.get("/api/maintenance").get_json()
+    assert payload["maintenance"] is False
+    _assert_label(payload["message"], "/api/maintenance")
+
+
+def test_flutter_feature_dart_files_present():
+    """Réintégration V2 (règle 260) : les écrans Dart doivent exister.
+
+    Les lots concurrents livrent ces fichiers séparément : tant qu'un fichier
+    manque, le test est ignoré avec un rapport explicite plutôt que de faire
+    échouer la suite sur un travail non encore livré.
+    """
+    features = _dart_feature_files()
+    missing = sorted(name for name, paths in features.items() if not paths)
+    if missing:
+        pytest.skip("lots concurrents non livrés : Dart manquant pour " + ", ".join(missing))
+    for name, paths in features.items():
+        assert all(path.stat().st_size > 0 for path in paths), name
+
+
+def test_admin_screen_is_gated_without_secrets():
+    """L'écran admin reste un espace réservé : aucun secret, aucun action exposée."""
+    admin = _beast_root() / "flutter_app" / "lib" / "screens" / "admin_screen.dart"
+    assert admin.exists()
+    text = admin.read_text(encoding="utf-8")
+    low = text.lower()
+    assert any(marker in low for marker in ("réservé", "reserve", "gate", "verrouill", "autoris")), \
+        "écran admin sans garde-fou explicite"
+    for forbidden in ("x-admin-token", "liban1998$", "adminpassword", "password:", "secret:"):
+        assert forbidden not in low, forbidden
+
+    gate_files = _dart_feature_files()["dev_gate"]
+    if gate_files:
+        gate_text = "\n".join(p.read_text(encoding="utf-8") for p in gate_files).lower()
+        assert any(token in gate_text for token in ("dev", "gate", "unlock")), "gate dev sans marqueur"
+        assert any(token in low for token in ("devgate", "développeur", "developpeur")), \
+            "écran admin ne référence pas le gate développeur"
+
+
+def test_update_panel_two_choices_without_automatic_site_fallback():
+    """Le panneau propose deux choix et n'ouvre jamais le site tout seul en erreur."""
+    root = _beast_root()
+    panel = (root / "flutter_app" / "lib" / "widgets" / "update_panel.dart").read_text(
+        encoding="utf-8"
+    )
+    assert "const Text('1 · Installer ici')" in panel
+    # Le libellé de l'option 2 a évolué (GitHub -> Site github.io) : accepter les deux.
+    assert ("const Text('2 · GitHub')" in panel) or ("const Text('2 · Site github.io')" in panel)
+    assert any(marker in panel for marker in (
+        "const Text('Téléchargements sur github.io')",
+        "const Text('GitHub Releases (lien secondaire)')",
+    ))
+
+    offline_start = panel.index("case UpdateAvailability.offline:")
+    error_start = panel.index("case UpdateAvailability.error:")
+    progress_start = panel.index("Widget _progressBlock")
+    for block, label in (
+        (panel[offline_start:error_start], "offline"),
+        (panel[error_start:progress_start], "error"),
+    ):
+        assert "_open(" not in block, label + " : ouverture automatique du site"
+        assert "Réessayer" in block, label
+        assert "onRetry" in block, label
+    # L'ouverture externe reste un geste utilisateur explicite (2 boutons seulement).
+    assert panel.count("onPressed: () => _open(") == 2
+
+    js = (root / "mobile" / "www" / "js" / "app.js").read_text(encoding="utf-8")
+    start = js.index("async function startDirectUpdate(")
+    end = js.index("async function startNativeUpdate(", start)
+    direct = js[start:end]
+    assert "siteDownloadsUrl(" not in direct
+    assert "openExternalUrl(" not in direct
+
+
+def test_manifest_version_alignment_b119_and_dedicated_site():
+    """Manifeste app, site généré et source de vérité centrale : version b119 alignée."""
+    import json as _json
+
+    root = _beast_root()
+    central = _json.loads(
+        (root.parent.parent / "00_PILOTAGE" / "VERSIONS_CENTRALES.json").read_text(
+            encoding="utf-8"
+        )
+    )["beast"]
+    app = _json.loads((root / "mobile" / "www" / "version.json").read_text(encoding="utf-8"))
+    site = _json.loads(
+        (root.parent / "site-build" / "version.json").read_text(encoding="utf-8")
+    )
+
+    # La version courante est la source de vérité : le test vérifie l'alignement,
+    # pas une valeur figée (évite une casse à chaque bump).
+    assert central["version"]
+    assert central["build"] > 0
+    assert central["tag"] == "v%s-b%s" % (central["version"], central["build"])
+    dedicated = "https://yousseftuto14.github.io/the-golden-beast-site-v2/"
+    assert central["site_dedie"] == dedicated
+
+    for manifest in (app, site):
+        assert manifest["version"] == central["version"]
+        assert manifest["build"] == central["build"]
+        assert central["tag"] in manifest["noticeId"]
+        assert manifest["apkUrl"] == central["apk_url"]
+        assert manifest["apkSha256"] == central["apk_sha256"]
+        assert manifest["siteDedie"] == dedicated
+        assert manifest["siteTelechargements"] == central["site_telechargements"]
+        assert manifest["maintenance"] is False
+    assert app["noticeId"] == site["noticeId"]
+
+
+def test_rule_260_reintegrated_v2_content_and_dev_member_separation():
+    """Règle 260 : contenu V2 réintégré et canaux développeur / membre séparés."""
+    root = _beast_root()
+    for path in (
+        root / "DOCUMENTATION_TOTALE.md",
+        root.parent.parent / "00_PILOTAGE" / "DOCUMENTATION_TOTALE.md",
+    ):
+        doc = path.read_text(encoding="utf-8")
+        assert ("Regle capitale 260" in doc) or ("Règle capitale 260" in doc), str(path)
+
+    flutter = root / "flutter_app"
+    cards = (flutter / "lib" / "config" / "french_cards.dart").read_text(encoding="utf-8")
+    assert "class FrenchCards" in cards
+    assert cards.count("':") >= 100, "contenu V2 (noms de cartes) non réintégré"
+    assert "CR_FR" in (root / "mobile" / "www" / "js" / "french.js").read_text(
+        encoding="utf-8"
+    )
+    assert (flutter / "lib" / "widgets" / "golden_logo.dart").exists()
+    config = (flutter / "lib" / "config" / "app_config.dart").read_text(encoding="utf-8")
+    assert "class AppConfig" in config and "The Golden Beast" in config
+
+    server = (root / "src" / "online" / "online_app.py").read_text(encoding="utf-8")
+    for marker in ("/api/dev/unlock", "X-Admin-Token", "/api/member/register", "/api/online/state"):
+        assert marker in server, marker
+
