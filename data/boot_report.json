@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-28 19:32:40",
+  "at": "2026-11-30 07:00:08",
   "checks": [
     {
       "name": "Syntaxe Python",
@@ -7,19 +7,24 @@
       "detail": ""
     },
     {
-      "name": "Version local / Render",
+      "name": "Version locale / sources de vérité",
       "ok": true,
-      "detail": "Render indisponible (503) — cohérence statique vérifiée — 2.3.0/111 · 2.3.0/111 · notice 2026-11-28-v2.3.0-b111/2026-11-28-v2.3.0-b111"
+      "detail": "local 2.3.9/120 · sources 2.3.9/120 · apk 2.3.9/120 · notice 2026-11-30-v2.3.9-b120/2026-11-30-v2.3.9-b120"
     },
     {
-      "name": "deploy_ready propre",
+      "name": "Maintenance désactivée",
       "ok": true,
-      "detail": ""
+      "detail": "maintenance=False"
     },
     {
-      "name": "Sauvegarde Bureau",
+      "name": "Mode autonome (local / GitHub)",
       "ok": true,
-      "detail": ""
+      "detail": "application locale et GitHub Releases"
+    },
+    {
+      "name": "deploy_ready synchronisé",
+      "ok": true,
+      "detail": "propre"
     }
   ],
   "ok": true

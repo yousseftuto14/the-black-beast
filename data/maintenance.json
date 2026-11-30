@@ -1,9 +1,8 @@
 {
-  "maintenance": false,
-  "full": false,
-  "message": "",
+  "enabled": false,
+  "message": "The Golden Beast est en maintenance",
   "started_at": 0,
-  "estimate_minutes": 0.0,
-  "tasks": [],
-  "updated_at": 0
+  "full": false,
+  "owner_bypass": true,
+  "note": "controle via espace developpeur"
 }

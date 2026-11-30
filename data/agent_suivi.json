@@ -1,9 +1,9 @@
 {
   "titre": "Suivi configuration locale Ollama / OpenCode",
   "projet": "The Golden Beast / The Black Beast",
-  "version_projet": "2.3.7",
-  "build": 118,
-  "regle": 258,
+  "version_projet": "2.3.9",
+  "build": 120,
+  "regle": 260,
   "entrees": [
     {
       "date": "2026-11-27",
@@ -1073,6 +1073,60 @@
       "details": "Depot the-golden-beast-site-v2 publie avec 252 fichiers et arborescence complete, Pages activee main/root, URL live HTTP 200, version.json 2.3.7/118 sans maintenance, site principal et README profil synchronises, release b118 inchangee, b107-b117 conserves.",
       "version_projet": "2.3.7",
       "build": 118
+    },
+    {
+      "date": "2026-11-30",
+      "tache": "Option A - lancement global The Golden Beast (perimetre strict, 13 lots disjoints, local-first)",
+      "statut": "en_cours_local",
+      "regle": 259,
+      "details": "Modernisation Flutter/Dart, mises a jour APK a deux choix comme Golden Clean, eradication totale de Render (mentions historiques conservees et marquees inactives), site v2 canonique the-golden-beast-site-v2, nettoyage des sources. Uniquement les 8 fichiers de pilotage autorises, aucun autre projet, aucun git push ni publication avant validation explicite de Youssef. Version 2.3.7/build 118 inchangee, travail local en cours, un seul backup robocopy /MIR apres controles.",
+      "version_projet": "2.3.7",
+      "build": 118
+    },
+    {
+      "date": "2026-11-30",
+      "tache": "Option A globale The Golden Beast - Flutter/Dart natif et build 119",
+      "statut": "en_cours_local",
+      "regle": 259,
+      "details": "13 lots disjoints, Flutter/Dart offline-first, deux choix de mise a jour, pont Kotlin et Java durcis, Render actif eradique, site dedie v2 regenere, APK b119 signe 47557973 octets sha d4e89585..., b107-b118 conserves, aucune publication ni push.",
+      "version_projet": "2.3.8",
+      "build": 119
+    },
+    {
+      "date": "2026-11-30",
+      "tache": "Signature GPG dediee The Golden Beast b119",
+      "statut": "termine_local",
+      "regle": 259,
+      "details": "Cle dediee generee hors projet, empreinte 8762138D93B309C4A5ABA346F5E7BB77B6025E21, APK .asc verifie Good signature, publication release en attente de deploiement.",
+      "version_projet": "2.3.8",
+      "build": 119
+    },
+    {
+      "date": "2026-11-30",
+      "tache": "Regle capitale 260 - Option A phase 2 : architecture connectee, maintenance proprietaire et reintegration V2",
+      "statut": "en_cours_local",
+      "regle": 260,
+      "details": "Consigne @2115@ et choix @2118@ : architecture type Clash Royale, maintenance controlee par Youssef, reintegration V2 dans Flutter, logos/graphisme, separation dev/membre, mise a jour APK a deux choix, zero Render/100% GitHub, 13 sous-agents disjoints, local-first. Un seul miroir robocopy /MIR apres validation. Aucun push ni publication.",
+      "version_projet": "2.3.8",
+      "build": 119
+    },
+    {
+      "date": "2026-11-30",
+      "tache": "Phase 2 Option A The Golden Beast - maintenance proprietaire et contenu V2 - build 120",
+      "statut": "en_cours_local",
+      "regle": 260,
+      "details": "Maintenance controlee par le proprietaire, message The Golden Beast, lock membres, gate dev/membre, decks 11 archetypes, arenes/tournois 8 cases, MAJ deux choix, APK b120 51754533 octets sha baa0dd58..., flutter analyze 0 issue, 29 tests Flutter, npm check code 0 avec 88 pytest, aucune publication ni push.",
+      "version_projet": "2.3.9",
+      "build": 120
+    },
+    {
+      "date": "2026-11-30",
+      "tache": "Signature GPG dediee build 120 - The Golden Beast",
+      "statut": "termine_local",
+      "regle": 260,
+      "details": "APK b120 signe avec empreinte 8762138D93B309C4A5ABA346F5E7BB77B6025E21, .apk.asc 833 octets, verify OK, cle privee hors projet.",
+      "version_projet": "2.3.9",
+      "build": 120
     }
   ],
   "entre": [

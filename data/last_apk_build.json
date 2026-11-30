@@ -1,8 +1,8 @@
 {
-    "build":  118,
-    "version":  "2.3.7",
-    "size":  38794143,
-    "sha256":  "23315b047081185cff0321887bfa11fd256360c9363baea79dbcef7b12b19675",
-    "builtAt":  "2026-11-29T22:38:10",
-    "file":  "TheGoldenBeast-v2.3.7-b118.apk"
+  "build": 120,
+  "version": "2.3.9",
+  "size": 51754533,
+  "sha256": "baa0dd58bb16d6bcc3a6fb1036ae42f87b2e601ab6ac0d2cb9a8f928468ac3ad",
+  "builtAt": "2026-11-30",
+  "file": "TheGoldenBeast-v2.3.9-b120.apk"
 }
