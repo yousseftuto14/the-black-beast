@@ -7,7 +7,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# PORT est fourni par l'hébergeur (Render, Railway, Fly.io...).
+# PORT peut être défini localement (par défaut 5001) ; aucun hébergeur cloud requis.
 ENV PORT=5001
 EXPOSE 5001
 
