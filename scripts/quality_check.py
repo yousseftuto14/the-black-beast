@@ -41,7 +41,13 @@ checks.append({
 })
 checks.append({
     "name": "Mise à jour en arrière-plan",
-    "ok": ("reg.update()" in js or "registration.update()" in js) and "DOWNLOAD_SERVICE" in (ROOT / "mobile" / "android" / "app" / "src" / "main" / "java" / "com" / "youssef" / "clashintel" / "MainActivity.java").read_text(encoding="utf-8"),
+    "ok": ("reg.update()" in js or "registration.update()" in js) and any(
+        "DOWNLOAD_SERVICE" in p.read_text(encoding="utf-8")
+        for p in (
+            ROOT / "mobile" / "android" / "app" / "src" / "main" / "java" / "com" / "youssef" / "clashintel" / "MainActivity.java",
+            ROOT / "mobile" / "android" / "app" / "src" / "main" / "java" / "com" / "youssef" / "clashintel" / "UpdateController.java",
+        )
+    ),
     "detail": "service worker + DownloadManager",
 })
 
