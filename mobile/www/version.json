@@ -1,11 +1,11 @@
 {
-  "version": "2.3.7",
-  "build": 118,
+  "version": "2.3.8",
+  "build": 119,
   "maintenance": false,
   "maintenanceMessage": "",
   "serverUrl": "",
   "minSupportedVersion": "1.2.0",
-  "releaseNotes": "The Golden Beast 2.3.6 : bug d'affichage corrige, historique complet des versions installables et site synchronise.",
+  "releaseNotes": "The Golden Beast 2.3.8 : application Flutter/Dart native, double choix de mise à jour, sans Render ni maintenance.",
   "suggestions": [
     "Tester l'installation native",
     "Verifier le logo de mise a jour",
@@ -13,10 +13,11 @@
     "Controle automatique de l'asset APK",
     "Verification SHA-256 native"
   ],
-  "noticeId": "2026-11-29-v2.3.7-b118",
-  "apkUrl": "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.7-b118/TheGoldenBeast-v2.3.7-b118.apk",
-  "apkSha256": "23315b047081185cff0321887bfa11fd256360c9363baea79dbcef7b12b19675",
-  "apkTaille": 38794143,
+  "noticeId": "2026-11-30-v2.3.8-b119",
+  "apkUrl": "https://github.com/yousseftuto14/the-black-beast/releases/download/v2.3.8-b119/TheGoldenBeast-v2.3.8-b119.apk",
+  "apkSha256": "d4e895850cfb822eb81bed0fb7dc1f9eee59c8211f78a3aea4eccf95ce79ca35",
+  "apkTaille": 47557973,
   "siteTelechargements": "https://yousseftuto14.github.io/golden-beast-downloads.html",
+  "siteDedie": "https://yousseftuto14.github.io/the-golden-beast-site-v2/",
   "apk": "TheGoldenBeast-v2.3.7-b118.apk"
 }
