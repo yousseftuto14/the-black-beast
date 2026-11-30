@@ -1064,6 +1064,15 @@
       "details": "Bandeau masque quand a jour, repli version locale hors ligne, libelle honnete, 2 tests anti-regression, 74 pytest verts, release v2.3.7-b118 avec asset SHA conforme, site github.io synchronise, b107-b117 conserves. Aucune suppression.",
       "version_projet": "2.3.7",
       "build": 118
+    },
+    {
+      "date": "2026-11-30",
+      "tache": "Site dedie The Golden Beast sur GitHub Pages (v2) depuis le manifeste central",
+      "statut": "termine_verifie",
+      "regle": 258,
+      "details": "Depot the-golden-beast-site-v2 publie avec 252 fichiers et arborescence complete, Pages activee main/root, URL live HTTP 200, version.json 2.3.7/118 sans maintenance, site principal et README profil synchronises, release b118 inchangee, b107-b117 conserves.",
+      "version_projet": "2.3.7",
+      "build": 118
     }
   ],
   "entre": [
