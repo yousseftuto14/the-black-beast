@@ -1,7 +1,7 @@
 """Vérifications complémentaires : santé du projet et contrôle qualité global.
 
 Enchaîne :
-  1. scripts/boot_check.py   — syntaxe, tests, cohérence version local/Render,
+  1. scripts/boot_check.py   — syntaxe, tests, cohérence version locale / sources de vérité,
                               propreté de deploy_ready, sauvegarde ;
   2. scripts/quality_check.py — invariants d'identité, de règles et d'interface.
 
