@@ -15,7 +15,7 @@ OUT = WWW / "sw-icons.js"
 SW = WWW / "sw.js"
 
 icons = sorted(p.name for p in CARDS.glob("*.png"))
-paths = ["/mobile/assets/cards/" + name for name in icons]
+paths = ["assets/cards/" + name for name in icons]
 OUT.write_text(
     "/* Généré par scripts/generate_icon_preload.py — ne pas modifier à la main. */\n"
     "const ICON_SHELL = " + json.dumps(paths, ensure_ascii=False) + ";\n",
