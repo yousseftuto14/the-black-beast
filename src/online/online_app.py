@@ -430,7 +430,7 @@ def _official_nick(conn: sqlite3.Connection, raw: str) -> str:
 
 
 def _client_ip(req) -> str:
-    """IP réelle derrière un reverse-proxy (Render), sans crash si l'en-tête est absent."""
+    """IP réelle derrière un reverse-proxy local, sans crash si l'en-tête est absent."""
     forwarded = str(req.headers.get("X-Forwarded-For", "") or "").split(",")[0].strip()
     if forwarded:
         return forwarded[:64]
