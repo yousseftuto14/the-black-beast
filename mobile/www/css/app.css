@@ -351,7 +351,7 @@ body[data-theme="nuit"] .topbar { background: var(--panel-2); }
   animation: maintGlow 2.6s ease-in-out infinite alternate;
 }
 @keyframes maintGlow { from { box-shadow: 0 12px 34px rgba(169,109,0,.24), inset 0 0 0 4px rgba(255,255,255,.5); } to { box-shadow: 0 16px 44px rgba(169,109,0,.42), inset 0 0 0 4px rgba(255,255,255,.75); } }
-.maintenance-full .maint-crown svg { width: 34px; height: 34px; }
+.maintenance-full .maint-crown svg { width: 34px; height: auto; } /* ratio 4:3 préservé */
 .maintenance-full .script { font-size: 22px; line-height: 1.15; }
 .maintenance-full .maint-full-suffix { font-size: 11px; color: var(--gold-2); letter-spacing: 1.5px; text-transform: uppercase; }
 .maintenance-full small { color: #6b5a2a; font-size: 10px; margin-top: 4px; }
@@ -445,7 +445,10 @@ body.maintenance-lock #maintenance-full .maint-eta { margin-top: 6px; }
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   text-align: center; width: auto;
 }
-.brand-crown { width: 26px; height: 26px; display: block; }
+/* Le SVG mesure 32x24 : le conteneur doit s'adapter, sinon la couronne
+   déborde de 6 px vers la droite et paraît désaxée sous le titre. */
+.brand-crown { display: flex; align-items: center; justify-content: center; }
+.brand-crown .crown-svg.small { width: 26px; height: auto; }
 .brand-script { font-size: clamp(20px, 5.2vw, 30px); line-height: 1.05; white-space: nowrap; }
 .brand-sub { font-size: 9px; letter-spacing: 3px; text-indent: 3px; white-space: nowrap; color: var(--muted); }
 .topbar-right { position: absolute; right: 10px; top: 26px; display: flex; align-items: center; gap: 7px; }
@@ -1295,7 +1298,7 @@ body.on-decks #deck-builder.vertical { margin-left: auto; margin-right: auto; }
   box-shadow: 0 0 0 5px rgba(255,248,225,.7), 0 10px 28px rgba(169,118,5,.26);
   animation: avatar-breathe 4.5s ease-in-out infinite;
 }
-.avatar-wrap .emblem-gold svg { width: 66px; height: 52px; }
+.avatar-wrap .emblem-gold svg { width: 66px; height: auto; } /* ratio 4:3, plus d'étirement */
 .about-seal {
   max-width: 620px; margin: 14px auto 4px; padding: 14px 18px; text-align: center;
   border-radius: 24px; border: 1.5px solid var(--gold-dark);
@@ -1303,8 +1306,9 @@ body.on-decks #deck-builder.vertical { margin-left: auto; margin-right: auto; }
   box-shadow: 0 6px 20px rgba(18,42,68,.08);
 }
 .about-seal .seal-title { display: block; font: 700 13px 'Cinzel', Georgia, serif; color: var(--gold-2); letter-spacing: .4px; }
-.about-seal .seal-crown { display: block; margin: 2px auto 4px; }
-.about-seal .seal-crown svg { width: 28px; height: 22px; }
+/* `margin:auto` ne centre pas un enfant de type block : flex le center réellement. */
+.about-seal .seal-crown { display: flex; justify-content: center; margin: 2px auto 4px; }
+.about-seal .seal-crown svg { width: 28px; height: 21px; } /* ratio 4:3 */
 .about-seal p { margin: 3px 0 0; font-size: 10px; line-height: 1.6; color: var(--muted); }
 .about-seal a { color: var(--gold-2); text-decoration: none; font-size: 10px; font-weight: 700; }
 /* Antidote : outils de suppression développeur */
