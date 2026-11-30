@@ -105,29 +105,33 @@ def main():
                      str(ROOT / "scripts" / "publish_release.py")])
     report["checks"].append({"name": "Syntaxe Python", "ok": code == 0, "detail": out[:200]})
 
-    server = start_local_server()
+    # Application autonome : aucune dépendance à un serveur local.
+    # La cohérence est vérifiée directement entre les fichiers sources.
+    local = {}
+    last_build = {}
     try:
-        local = fetch_json(LOCAL)
-        static = static_expected()
-        ok = bool(local) and bool(static) and all(
-            local.get(k) == static.get(k) for k in ("version", "build", "noticeId")
-        )
-        detail = (f"local {local.get('version', '—')}/{local.get('build', '—')} "
-                  f"· sources {static.get('version', '—')}/{static.get('build', '—')} "
-                  f"· notice {local.get('noticeId', '—')}/{static.get('noticeId', '—')}")
-        if not local:
-            detail = "serveur local indisponible — " + detail
-        report["checks"].append({
-            "name": "Version locale / sources de vérité",
-            "ok": ok,
-            "detail": detail,
-        })
-    finally:
-        stop_local_server(server)
+        local = json.loads((ROOT / "mobile" / "www" / "version.json").read_text(encoding="utf-8"))
+        last_build = json.loads((DATA / "last_apk_build.json").read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    static = static_expected()
+    ok = bool(local) and bool(static) and bool(last_build) and all(
+        local.get(k) == static.get(k) for k in ("version", "build", "noticeId")
+    ) and local.get("version") == last_build.get("version") \
+        and local.get("build") == last_build.get("build")
+    detail = (f"local {local.get('version', '—')}/{local.get('build', '—')} "
+              f"· sources {static.get('version', '—')}/{static.get('build', '—')} "
+              f"· apk {last_build.get('version', '—')}/{last_build.get('build', '—')} "
+              f"· notice {local.get('noticeId', '—')}/{static.get('noticeId', '—')}")
+    report["checks"].append({
+        "name": "Version locale / sources de vérité",
+        "ok": ok,
+        "detail": detail,
+    })
 
     try:
         maint = json.loads((DATA / "maintenance.json").read_text(encoding="utf-8"))
-        active = bool(maint.get("maintenance"))
+        active = bool(maint.get("enabled", maint.get("maintenance", False)))
     except Exception:
         active = True
     report["checks"].append({
