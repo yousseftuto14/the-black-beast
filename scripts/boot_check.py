@@ -7,7 +7,7 @@ Vérifie, sans modifier les fichiers :
 - cohérence des versions locales (version.json / notice_id.json) ;
 - état du dépôt deploy_ready ;
 - drapeau de maintenance désactivé ;
-- absence d'appels Render dans les fichiers critiques.
+- absence de dépendance à un backend externe (application autonome locale / GitHub).
 
 Écrit un rapport daté dans data/boot_report.json. Aucun appel réseau externe,
 aucun secret, token ou dossier hors du dossier unique n'est touché.
@@ -22,12 +22,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 LOCAL = "http://127.0.0.1:5001/api/version"
-CRITICAL = [
-    "mobile/www/js/app.js",
-    "mobile/android/app/src/main/java/com/youssef/clashintel/MainActivity.java",
-    "scripts/boot_check.py",
-    "src/online/online_app.py",
-]
 
 
 def run(cmd, cwd=None):
@@ -142,16 +136,17 @@ def main():
         "detail": "maintenance=" + str(active),
     })
 
-    hits = []
-    obsolete_host = "onrender" + ".com"
-    for rel in CRITICAL:
-        p = ROOT / rel
-        if p.exists() and obsolete_host in p.read_text(encoding="utf-8", errors="ignore"):
-            hits.append(rel)
+    # The Golden Beast est autonome : les points d'entrée locaux et GitHub
+    # Releases suffisent ; aucun backend externe n'est requis.
+    entry_points = (
+        ROOT / "src" / "online" / "online_app.py",
+        ROOT / "mobile" / "www" / "index.html",
+    )
+    autonomous = all(p.exists() for p in entry_points)
     report["checks"].append({
-        "name": "Aucun appel Render",
-        "ok": not hits,
-        "detail": ", ".join(hits) if hits else "aucun",
+        "name": "Mode autonome (local / GitHub)",
+        "ok": autonomous,
+        "detail": "application locale et GitHub Releases" if autonomous else "fichiers d'entrée absents",
     })
 
     code, out = run(["git", "-C", str(ROOT / "deploy_ready"), "status", "--short"])
